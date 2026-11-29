@@ -10,23 +10,22 @@ import hashlib
 import sys
 from pathlib import Path
 
-from common import EXPORTS as EXP, LAB, RUNS, TWIN
+from common import BUILDINGS, DEM, EXPORTS as EXP, LAB, RUNS, SCENARIOS, TWIN, WATERWAYS
 
 
 # (layer id, path, licence, publish?)
 SOURCES = [
-    ("dem_10m",   TWIN / "02_processed/terrain/dem_hydro_enforced_10m.tif", "FABDEM CC BY-NC-SA 4.0", "y"),
-    ("buildings", EXP / "buildings_3d.gpkg", "Google Open Buildings CC BY 4.0 + OSM ODbL", "y"),
+    ("dem_10m",   DEM, "Copernicus DEM GLO-30 (derived ground model), (c) DLR/Airbus, free licence", "y"),
+    ("buildings", BUILDINGS, "Google Open Buildings CC BY 4.0 + OSM ODbL (no satellite-traced footprints)", "y"),
     ("roads",     EXP / "roads_transportation.gpkg", "unverified (looks like Copernicus EMS, not OSM)", "n"),
-    ("rivers",    EXP / "rivers_streams.gpkg", "HydroRIVERS + derived", "y"),
+    ("rivers",    WATERWAYS, "OSM ODbL (Geofabrik extract)", "y"),
     ("bridges",   EXP / "critical_bridges.gpkg", "OSM ODbL", "y"),
     ("admin",     EXP / "administrative_boundaries.gpkg", "OSM ODbL", "y"),
     ("chm_1m",    TWIN / "vegetation/processed/meta_chm_1m_domain.tif", "Meta/WRI CC BY 4.0", "derived"),
     ("trees",     TWIN / "vegetation/processed/trees_detected.csv", "Meta/WRI CC BY 4.0 (CHM-detected)", "y"),
     ("worldpop", LAB / "01_raw/population/bdi_ppp_2020_UNadj_constrained.tif", "WorldPop CC BY 4.0", "n"),
-    ("s1", RUNS / "rain10_lake2024/max_water_depth_10m.tif", "own CC BY 4.0", "y"),
-    ("s2", RUNS / "cnfix_rain100_lake2024/max_water_depth_10m.tif", "own CC BY 4.0", "y"),
-    ("s3", RUNS / "cnfix_bench_cop_s4/max_water_depth_10m.tif", "own CC BY 4.0", "y"),
+    *[(sid, RUNS / rid / "max_water_depth_10m.tif", "own CC BY 4.0 (SFINCS on Copernicus GLO-30)", "y")
+      for sid, rid in SCENARIOS.items()],
 ]
 BLOCKLIST = ("CV_", ".env", "credentials")
 

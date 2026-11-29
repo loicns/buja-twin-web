@@ -7,7 +7,8 @@ Sources (both CC BY 4.0, Meta & WRI High Resolution Canopy Height, co-registered
 Run:  python pipelines/vegetation.py --dist dist/v20261126      (after rollups.py)
 Writes <dist>/tmp/canopy_rgba.tif and <dist>/tmp/trees.geojsonl (make_tiles.sh turns them into PMTiles), and adds
 canopy_pct and trees_ha to each neighbourhood in exposure/exposure_zones.csv and exposure/zones.geojson.
-Legacy random-point vegetation is never used. The flood model does not use this canopy (see LIMITATIONS.md).
+Legacy random-point vegetation is never used. The flood runs read this same canopy as roughness (the lab's
+mannings_n_10m_canopy_measured_nosat.tif, tree-cover fraction per 10 m cell); the layers here are descriptive.
 """
 import argparse
 import json
@@ -21,12 +22,9 @@ import rasterio
 from pyproj import Transformer
 from rasterio.features import rasterize
 
-from common import LAB, TWIN
+from common import TWIN
 
 VEG = TWIN / "vegetation/processed"
-# The roughness grid SFINCS read for every published run holds a 4 x 4 km synthetic "forest" test block
-# (compute_canopy_roughness.py, synthetic mode). Until the runs are redone, each zone carries its overlap with it.
-ROUGHNESS_TEST = LAB / "02_processed/vegetation/canopy_cover_fraction_10m.tif"
 EDGES = [2.0, 5.0, 10.0, 20.0]  # metres of canopy height: shrub and young trees, then three tree classes
 HEX = ["#d5dfc9", "#a9c09a", "#6f9a68", "#3e6b4b"]
 ALPHA = [170, 190, 210, 230]
@@ -89,14 +87,8 @@ def zone_vegetation(exposure: Path) -> None:
     stats = pd.DataFrame({"id": ids,
                           "canopy_pct": np.round(100 * can[ids] / np.maximum(tot[ids], 1), 1),
                           "trees_ha": np.round(n.reindex(ids, fill_value=0).to_numpy() / (zones.geometry.area.to_numpy() / 1e4), 1)})
-    if ROUGHNESS_TEST.exists():
-        with rasterio.open(ROUGHNESS_TEST) as r:
-            block = r.read(1) == 1
-            zl = rasterize([(g, int(i)) for i, g in zip(zones.to_crs(r.crs)["id"], zones.to_crs(r.crs).geometry)],
-                           out_shape=block.shape, transform=r.transform, fill=0)
-        inside = np.bincount(zl.ravel(), weights=block.ravel(), minlength=ids.max() + 1)
-        cells = np.bincount(zl.ravel(), minlength=ids.max() + 1)
-        stats["roughness_test_pct"] = np.round(100 * inside[ids] / np.maximum(cells[ids], 1), 0)
+    # roughness_test_pct (overlap with the synthetic roughness block, releases v20261127 and older) is gone: the
+    # GLO-30 runs read measured canopy, so the column is dropped if an older table carries it
     cols = ["canopy_pct", "trees_ha", "roughness_test_pct"]
     table = pd.read_csv(csv).drop(columns=cols, errors="ignore").merge(stats, on="id", how="left")
     table.to_csv(csv, index=False)

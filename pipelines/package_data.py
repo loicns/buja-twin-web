@@ -12,17 +12,17 @@ import numpy as np
 import rasterio
 from rasterio.warp import transform_bounds
 
-from common import RUNS, SCENARIOS, TWIN
+from common import DEM, RUNS, SCENARIOS
 
 EDGES = [0.10, 0.50, 1.50, 3.00, 5.00]  # depth class edges (m): five navy-blue classes
 HEX = ["#d4e1f0", "#a6c1e2", "#6c95c9", "#3866a6", "#163d78"]
 ALPHA = [150, 175, 195, 215, 235]
 COLOURS = [(*(int(h[i:i + 2], 16) for i in (1, 3, 5)), a) for h, a in zip(HEX, ALPHA)]
 NODATA = -9999
-# The hydro-enforced DEM flattens open Lake Tanganyika at exactly 770.0 m, and SFINCS reports
-# lake stage minus 770 (about 2.5 m) over those cells. That is open water, not flooding.
+# The GLO-30 ground DEM holds open Lake Tanganyika flat at exactly 770.0 m (land is at least 770.05 m), and SFINCS
+# reports lake stage minus 770 (about 2.5 m) over those cells. That is open water, not flooding.
 LAKE_DEM_M = 770.01
-DEM_SRC = TWIN / "02_processed/terrain/dem_hydro_enforced_10m.tif"
+DEM_SRC = DEM  # Copernicus DEM GLO-30 ground (morph, open-data footprints); see common.py
 
 
 def sh(*cmd: str) -> None:
@@ -92,6 +92,7 @@ def main() -> None:
                "depth_classes": [{"min": lo, "max": EDGES[i + 1] if i + 1 < len(EDGES) else None, "colour": HEX[i]}
                                  for i, lo in enumerate(EDGES)],
                "stats_note": "wet areas are land cells only; open Lake Tanganyika (DEM at 770.0 m) is excluded",
+               "terrain": "Copernicus DEM GLO-30 (ground model: morphological opening on built-up and tree cells)",
                "scenarios": []}
     for sid, run_id in SCENARIOS.items():
         run = RUNS / run_id

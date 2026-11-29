@@ -42,13 +42,10 @@ export interface Zone {
   /** Share of ground under canopy of 2 m or more, and detected trees per hectare (descriptive; not a model input). */
   canopyPct: number | null;
   treesHa: number | null;
-  /** Share of the zone inside the synthetic roughness test block of the published runs (see LIMITATIONS.md). */
-  roughPct: number | null;
 }
 export interface Validation {
   sfincs_vs_copernicus_s4: { csi: number; hit_rate: number; far: number; model_km2: number; copernicus_km2: number };
   sfincs_rain100_vs_gfm_2024: { observed_km2: number; model_km2: number; hit_rate: number };
-  surrogate: { csi_unseen_storms: [number, number]; csi_unseen_catchment: [number, number] };
 }
 export interface Release {
   base: string;
@@ -90,9 +87,16 @@ export function parseCsv(text: string): Record<string, string>[] {
   return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
 }
 
+/**
+ * Oldest release a link may pin. Releases before v20261128 are built on FABDEM terrain (non-commercial licence) and
+ * include satellite-traced building footprints, so a pin to one of them opens the live release instead.
+ */
+export const MIN_RELEASE = "v20261128";
+const pinnable = (v: string | null): v is string => !!v && /^v\d{8}[a-z]?$/.test(v) && v >= MIN_RELEASE;
+
 export async function loadRelease(pin: string | null = null): Promise<Release> {
   // Never hard-code a version: current.json names the live release. A link may pin one (?release=v...).
-  const current = pin ?? (await getJson<{ current: string }>(`${DATA_BASE}/current.json`)).current;
+  const current = pinnable(pin) ? pin : (await getJson<{ current: string }>(`${DATA_BASE}/current.json`)).current;
   const base = `${DATA_BASE}/${current}`;
   const [catalog, summary, zonesCsv, validation] = await Promise.all([
     getJson<Catalog>(`${base}/catalog.json`),
@@ -112,7 +116,6 @@ export async function loadRelease(pin: string | null = null): Promise<Release> {
     at: opt(r.lon) === null ? null : [Number(r.lon), Number(r.lat)],
     canopyPct: opt(r.canopy_pct),
     treesHa: opt(r.trees_ha),
-    roughPct: opt(r.roughness_test_pct),
   }));
   return { base, catalog, summary, zones, validation };
 }
