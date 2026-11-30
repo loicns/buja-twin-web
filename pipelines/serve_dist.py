@@ -20,16 +20,26 @@ class H(SimpleHTTPRequestHandler):
         if self.path.split("?")[0].endswith("current.json"):  # as on R2: the release pointer is never cached
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
-    def do_OPTIONS(self): self.send_response(204); self.end_headers()
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.end_headers()
     def do_GET(self):
         m = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
         path = self.translate_path(self.path)
-        if not m or not os.path.isfile(path): return super().do_GET()
-        size = os.path.getsize(path); a = int(m.group(1)); b = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
-        with open(path, "rb") as f: f.seek(a); data = f.read(b - a + 1)
-        self.send_response(206); self.send_header("Content-Type", self.guess_type(path))
-        self.send_header("Content-Range", f"bytes {a}-{b}/{size}"); self.send_header("Content-Length", str(len(data)))
-        self.end_headers(); self.wfile.write(data)
+        if not m or not os.path.isfile(path):
+            return super().do_GET()
+        size = os.path.getsize(path)
+        a = int(m.group(1))
+        b = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+        with open(path, "rb") as f:
+            f.seek(a)
+            data = f.read(b - a + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Range", f"bytes {a}-{b}/{size}")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
     def log_message(self, *a): pass
 
 print(f"serving {os.path.abspath(ROOT)} on http://127.0.0.1:{PORT}", flush=True)

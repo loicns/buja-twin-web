@@ -90,7 +90,9 @@ def main() -> None:
                         str(tif), str(mbt)], check=True)
         subprocess.run(["gdaladdo", "-q", "-r", "average", str(mbt), "2", "4", "8"], check=True)  # z12, z11, z10
         subprocess.run(["pmtiles", "convert", str(mbt), str(pm)], check=True, capture_output=True)
-        tif.unlink(); mbt.unlink()  # intermediates: only the PMTiles are part of the release
+        # intermediates: only the PMTiles are part of the release
+        tif.unlink()
+        mbt.unlink()
         files[sid] = f"pmtiles/{pm.name}"
         info[sid] = {"pixels_with_buildings": int(on.sum()), "kb": round(pm.stat().st_size / 1024)}
 
