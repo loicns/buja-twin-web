@@ -20,6 +20,8 @@ export interface Catalog {
   depth_classes: ClassDef[];
   vegetation: { trees: number; canopy_km2_ge_2m: number; canopy_classes: ClassDef[] };
   scenarios: Scenario[];
+  /** From v20261128: zoomed-out building fabric rasters, one per scenario (pipelines/building_preview.py). */
+  building_preview?: { files: Record<ScenarioId, string>; min_zoom: number; max_zoom: number };
 }
 export interface ScenarioExposure {
   buildings_ge_0p1m: number;

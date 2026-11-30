@@ -3,12 +3,19 @@ import { PMTiles, Protocol } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BASEMAP_STYLE } from "./config";
 import type { Release, ScenarioId, Zone } from "./data";
-import { ElevationSampler } from "./elevation";
+import { SCENARIO_IDS } from "./data";
+import { AlphaClassSampler, ElevationSampler } from "./elevation";
 import { LAYERS } from "./layers";
 import type { AppState, View } from "./state";
 
 export type FeatureKind = "building" | "bridge" | "hex" | "zone";
 export type Props = Record<string, number | string>;
+export interface Pick { at: [number, number]; zone: Props | null; hex: Props | null; building: (Props & { id: number }) | null; bridge: Props | null }
+export interface Selection {
+  at?: [number, number]; hex?: string | null; zone?: { id: number | null; name: string } | null; building?: number | null;
+  /** The key-fact flag beside the pin (aria-hidden: the card and the announcement carry the same fact). */
+  flag?: HTMLElement | null;
+}
 
 export interface MapApi {
   map: maplibregl.Map;
@@ -21,6 +28,24 @@ export interface MapApi {
   view(): View;
   elevationAt(lng: number, lat: number): Promise<number | null>;
   onFeature(cb: (kind: FeatureKind, props: Props, at: maplibregl.LngLat) => void): void;
+  /** A click or tap anywhere, with what lies under it (any layer, visible or not). */
+  onPick(cb: (pick: Pick, keyboard: boolean) => void): void;
+  /** What lies under a point; for keyboard use (Enter on the map picks its centre). */
+  pickAt(at: [number, number]): Pick;
+  /** Pin and highlights for an area insight; null clears them. */
+  select(sel: Selection | null): void;
+  /** The pin was clicked (closes the insight, as in Google and Apple Maps). */
+  onPinClick(cb: () => void): void;
+  /** The flag was clicked (brings the full card into view). */
+  onFlagClick(cb: () => void): void;
+  /** Drone shot on the real map: close beside the point, low and from the side, then up to a top view of the area. */
+  flyOver(at: [number, number], threeD: boolean): void;
+  /** Replace the flag's content (the scenario or the reading changed); the pin does not drop again. */
+  setFlag(el: HTMLElement | null): void;
+  /** Modelled depth class (0 = under 0.1 m, 1 to 5) per scenario at a point; null outside the model. */
+  depthAt(lng: number, lat: number): Promise<Record<ScenarioId, number | null>>;
+  /** Zoom from which each building is drawn (below it, the building fabric preview). */
+  readonly buildingZoom: number;
   onCursor(cb: (at: maplibregl.LngLat | null) => void): void;
   onMoveEnd(cb: () => void): void;
   /** Frames a neighbourhood and outlines it, whatever layers are on. */
@@ -39,10 +64,15 @@ interface Options { state: AppState; reduceMotion: boolean; t: (k: string) => st
 
 /** The opening view: the whole city, slightly south-east of the domain centre (the lake fills the west). */
 const HOME = { center: [29.3779, -3.3646] as [number, number], zoom: 12.3, width: 920 };
-/** The opening 3D view: over the centre, looking north-north-west to the most affected areas (Quartier Industriel,
- *  Buterere), close enough for the buildings to stand up (building tiles start at z13, extruded by z13.6). */
-const START_3D = { center: [29.3575, -3.3745] as [number, number], zoom: 14.1, pitch: 60, bearing: -22 };
-const BUILDINGS_3D_ZOOM = 13.7;
+/** The opening 3D view: framed on the most affected cluster, around Buyenzi (the 19 hexagons with the most people in
+ *  over 0.5 m of water; the same cluster in all three storms), with the lake on the left and the blocks in front. */
+const START_3D = { center: [29.3575, -3.3660] as [number, number], zoom: 14.4, pitch: 60, bearing: -35 };
+/** Building tiles are complete from z14 (tippecanoe drops about half at z13), so each building is drawn from 13.6,
+ *  fading in by 14 while the fabric preview fades out. The opening 3D view is never below 14. */
+const BUILDING_ZOOM = 13.6;
+const BUILDINGS_3D_ZOOM = 14;
+/** Phones get a gentler tilt: at 60 degrees the washed-out horizon took about a third of a narrow screen. */
+const startPitch = (): number => ((document.getElementById("map")?.clientWidth ?? 1000) < 600 ? 50 : START_3D.pitch);
 const start3DZoom = (): number => {
   const w = document.getElementById("map")?.clientWidth || HOME.width;
   return Math.min(14.6, Math.max(BUILDINGS_3D_ZOOM, START_3D.zoom + Math.log2(w / HOME.width)));
@@ -54,6 +84,7 @@ const homeZoom = (): number => {
 };
 const FADE_MS = 300;
 const DRY = "#cfccc4"; // warm grey: reads as "not flooded", not as the lightest depth class
+/** Layers whose features get a pointer cursor; a click anywhere opens the area insight. */
 const CLICKABLE: [FeatureKind, string][] = [["bridge", "bridges"], ["building", "buildings-3d"], ["building", "buildings-flat"], ["hex", "hex-fill"], ["zone", "zones-fill"]];
 const SIDS: ScenarioId[] = ["s1", "s2", "s3"];
 
@@ -66,7 +97,7 @@ export function createMap(o: Options): MapApi {
     style: BASEMAP_STYLE,
     center: v ? [v.x, v.y] : o.state.threeD ? START_3D.center : HOME.center,
     zoom: v?.z ?? (o.state.threeD ? start3DZoom() : homeZoom()),
-    pitch: v?.p ?? (o.state.threeD ? START_3D.pitch : 0),
+    pitch: v?.p ?? (o.state.threeD ? startPitch() : 0),
     bearing: v?.b ?? (o.state.threeD ? START_3D.bearing : 0),
     maxPitch: 75,
     attributionControl: false, // credits live in the collar bar and the limits dialog
@@ -83,13 +114,40 @@ export function createMap(o: Options): MapApi {
   if (new URLSearchParams(location.search).has("debug")) (window as unknown as { __map: maplibregl.Map }).__map = map;
   map.on("error", (ev) => console.error("map error:", (ev as { sourceId?: string }).sourceId ?? "", ev.error?.message ?? ev.error));
 
-  let featureCb: Parameters<MapApi["onFeature"]>[0] = () => {};
+  let pickCb: (pick: Pick, keyboard: boolean) => void = () => {};
+  let pinCb: () => void = () => {};
+  let flagCb: () => void = () => {};
+  let lastClick = { t: 0, x: 0, y: 0 };
   let cursorCb: Parameters<MapApi["onCursor"]>[0] = () => {};
   let moveCb: () => void = () => {};
   let toggleCb: (on: boolean) => void = () => {};
   let last: AppState = o.state;
   let release: Release | null = null;
   let sampler: ElevationSampler | null = null;
+  const depthSamplers: Partial<Record<ScenarioId, AlphaClassSampler>> = {};
+  // one marker for the whole session: the pin (a navy square on a stem) and its key-fact flag; moved, never rebuilt
+  let marker: maplibregl.Marker | null = null;
+  const markEl = document.createElement("div");
+  markEl.className = "pick-mark";
+  markEl.setAttribute("aria-hidden", "true");
+  const pinEl = document.createElement("div");
+  pinEl.className = "pick-pin";
+  pinEl.addEventListener("click", (e) => { e.stopPropagation(); pinCb(); });
+  const flagEl = document.createElement("div");
+  flagEl.className = "pick-flag";
+  flagEl.addEventListener("click", (e) => { e.stopPropagation(); flagCb(); });
+  markEl.append(pinEl, flagEl);
+  /** The flag goes on the side away from the screen edge it is nearest, and hides when zoomed far out or while zooming. */
+  const placeFlag = (): void => {
+    if (!marker) return;
+    const p = map.project(marker.getLngLat());
+    const w = map.getContainer().clientWidth;
+    markEl.classList.toggle("flag-left", p.x > w * 0.62);
+    markEl.classList.toggle("flag-off", map.getZoom() < 12.5);
+  };
+  map.on("zoomstart", () => markEl.classList.add("flag-moving"));
+  map.on("moveend", () => { markEl.classList.remove("flag-moving"); placeFlag(); });
+  let selBuilding: number | null = null;
   let styleReady = false;
   let firstSymbol: string | undefined;
   let firstLine: string | undefined;
@@ -105,6 +163,9 @@ export function createMap(o: Options): MapApi {
     for (const c of release!.catalog.depth_classes) steps.push(c.min, c.colour);
     return ["step", d, ...steps] as unknown as ExpressionSpecification;
   };
+  /** The selected building turns amber (the accent of the "modelled" chip), whatever its depth. */
+  const selectable = (colour: ExpressionSpecification): ExpressionSpecification =>
+    ["case", ["boolean", ["feature-state", "sel"], false], "#dc9a4c", colour] as ExpressionSpecification;
   const focusFilter = (): FilterSpecification => (focus
     ? (focus.id !== null ? ["==", ["get", "id"], focus.id] : ["==", ["get", "name"], focus.name])
     : ["==", ["get", "id"], -1]) as FilterSpecification;
@@ -112,6 +173,7 @@ export function createMap(o: Options): MapApi {
   // ---- sources and layers, created on first use: hidden layers cost nothing, not even the archive header ------------
   const url = (f: string): string => `${release!.base}/pmtiles/${f}`;
   const pm = (f: string): string => `pmtiles://${url(f)}`;
+  const pmRel = (rel: string): string => `pmtiles://${release!.base}/${rel}`;
   const SOURCES: Record<string, () => SourceSpecification> = {
     "terrain": () => ({ type: "raster-dem", url: pm("terrain.pmtiles"), encoding: "terrarium", tileSize: 256 }),
     // a separate source for the hillshade avoids a MapLibre rendering warning; the 3D source asks for other zooms anyway
@@ -121,7 +183,9 @@ export function createMap(o: Options): MapApi {
     "flood_s2": () => ({ type: "raster", url: pm("depth_s2.pmtiles"), tileSize: 256 }),
     "flood_s3": () => ({ type: "raster", url: pm("depth_s3.pmtiles"), tileSize: 256 }),
     "buildings": () => ({ type: "vector", url: pm("buildings.pmtiles") }),
-    "hex": () => ({ type: "vector", url: pm("hex.pmtiles") }),
+    ...Object.fromEntries(SIDS.map((sid) => [`bprev_${sid}`, (): SourceSpecification =>
+      ({ type: "raster", url: pmRel(release!.catalog.building_preview!.files[sid]), tileSize: 256 })])),
+    "hex": () => ({ type: "vector", url: pm("hex.pmtiles"), promoteId: { hex: "h3" } }),
     "zones": () => ({ type: "vector", url: pm("zones.pmtiles") }),
     "trees": () => ({ type: "vector", url: pm("trees.pmtiles") }),
     "context": () => ({ type: "vector", url: pm("context.pmtiles") }),
@@ -140,6 +204,9 @@ export function createMap(o: Options): MapApi {
     ["rivers-casing", () => casing("rivers-casing", "context", "rivers", ["interpolate", ["linear"], ["zoom"], 10, 1.6, 15, 3.6], 0.7)],
     ["rivers", () => ({ id: "rivers", type: "line", source: "context", "source-layer": "rivers",
       paint: { "line-color": "#3866a6", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 2] } })],
+    // invisible hit layers: a click anywhere finds its neighbourhood and hexagon, whatever layers are switched on
+    ["zones-hit", () => ({ id: "zones-hit", type: "fill", source: "zones", "source-layer": "zones", paint: { "fill-opacity": 0 } })],
+    ["hex-hit", () => ({ id: "hex-hit", type: "fill", source: "hex", "source-layer": "hex", paint: { "fill-opacity": 0 } })],
     ["zones-fill", () => ({ id: "zones-fill", type: "fill", source: "zones", "source-layer": "zones", paint: { "fill-color": "#22416a", "fill-opacity": 0.03 } })],
     ["zones-casing", () => casing("zones-casing", "zones", "zones", 2.6)],
     ["zones-line", () => ({ id: "zones-line", type: "line", source: "zones", "source-layer": "zones",
@@ -148,17 +215,28 @@ export function createMap(o: Options): MapApi {
       paint: { "fill-color": ["step", ["coalesce", ["get", "priority"], 0], "#f3d9b5", 0.5, "#e6ab62", 0.8, "#c8693a", 0.95, "#8f2f1f"] } })],
     ["hex-line", () => ({ id: "hex-line", type: "line", source: "hex", "source-layer": "hex", filter: [">", ["coalesce", ["get", "p_s2"], 0], 0],
       paint: { "line-color": "#7a2f1f", "line-width": 0.5, "line-opacity": 0.45 } })],
-    ["buildings-flat", () => ({ id: "buildings-flat", type: "fill", source: "buildings", "source-layer": "buildings", minzoom: 13,
-      paint: { "fill-color": depthStep(last.scenario), "fill-outline-color": "rgba(15,27,43,0.18)" } })],
-    // extruded as soon as building tiles exist (z13); they grow in over the first half zoom so the switch is not abrupt
-    ["buildings-3d", () => ({ id: "buildings-3d", type: "fill-extrusion", source: "buildings", "source-layer": "buildings", minzoom: 13,
-      paint: { "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.6, ["coalesce", ["get", "h"], 3]], "fill-extrusion-base": 0, "fill-extrusion-color": depthStep(last.scenario) } })],
+    // zoomed out: the building fabric (every footprint, rasterised), fading out as each building fades in
+    ...SIDS.map((sid): [string, () => LayerSpecification] => [`bprev_${sid}`, () => ({ id: `bprev_${sid}`, type: "raster", source: `bprev_${sid}`,
+      maxzoom: 14.2, paint: { "raster-resampling": "linear" } })]),
+    ["buildings-flat", () => ({ id: "buildings-flat", type: "fill", source: "buildings", "source-layer": "buildings", minzoom: BUILDING_ZOOM,
+      paint: { "fill-color": selectable(depthStep(last.scenario)), "fill-outline-color": "rgba(15,27,43,0.18)" } })],
+    // each building stands up over the first 0.4 zoom, as the fabric preview fades out
+    ["buildings-3d", () => ({ id: "buildings-3d", type: "fill-extrusion", source: "buildings", "source-layer": "buildings", minzoom: BUILDING_ZOOM,
+      paint: { "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], BUILDING_ZOOM, 0, 14, ["coalesce", ["get", "h"], 3]], "fill-extrusion-base": 0,
+        "fill-extrusion-color": selectable(depthStep(last.scenario)) } })],
     ["trees", () => ({ id: "trees", type: "circle", source: "trees", "source-layer": "trees", minzoom: 15,
       paint: {
         "circle-pitch-alignment": "map",
         "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 15, ["max", 1, ["*", ["coalesce", ["get", "d"], 4], 0.105]], 19, ["max", 2, ["*", ["coalesce", ["get", "d"], 4], 1.68]]],
         "circle-color": ["step", ["coalesce", ["get", "h"], 0], "#a9c09a", 5, "#6f9a68", 10, "#3e6b4b", 20, "#27492f"],
       } })],
+    // selection: the clicked hexagon (white casing under a navy line), above the buildings so it reads in 3D too
+    ["hex-sel-fill", () => ({ id: "hex-sel-fill", type: "fill", source: "hex", "source-layer": "hex", filter: ["==", ["get", "h3"], ""],
+      paint: { "fill-color": "#071426", "fill-opacity": 0.1 } })],
+    ["hex-sel-casing", () => ({ id: "hex-sel-casing", type: "line", source: "hex", "source-layer": "hex", filter: ["==", ["get", "h3"], ""],
+      paint: { "line-color": "#ffffff", "line-width": 5, "line-opacity": 0.9 } })],
+    ["hex-sel", () => ({ id: "hex-sel", type: "line", source: "hex", "source-layer": "hex", filter: ["==", ["get", "h3"], ""],
+      paint: { "line-color": "#071426", "line-width": 2, "line-dasharray": [2, 1] } })],
     ["zone-focus-casing", () => ({ ...casing("zone-focus-casing", "zones", "zones", 6, 0.95), filter: focusFilter() } as LayerSpecification)],
     ["zone-focus", () => ({ id: "zone-focus", type: "line", source: "zones", "source-layer": "zones", filter: focusFilter(),
       paint: { "line-color": "#071426", "line-width": 2.5 } })],
@@ -231,16 +309,29 @@ export function createMap(o: Options): MapApi {
     show("rivers-casing", L.rivers.on); show("rivers", L.rivers.on);
     for (const id of ["zones-fill", "zones-casing", "zones-line"]) show(id, L.zones.on);
     show("hex-fill", L.priority.on); show("hex-line", L.priority.on);
+    const hasPreview = !!release?.catalog.building_preview;
+    for (const sid of SIDS) show(`bprev_${sid}`, hasPreview && L.buildings.on && st.scenario === sid);
     show("buildings-flat", L.buildings.on && !st.threeD);
     show("buildings-3d", L.buildings.on && st.threeD);
+    show("zones-hit", true); show("hex-hit", true);
     show("trees", L.trees.on);
     show("bridges", L.bridges.on);
     for (const l of LAYERS) {
-      if (l.id === "flood") continue; // handled above, with the fade
+      if (l.id === "flood" || l.id === "buildings") continue; // handled with their fades
       for (const t of l.opacity) if (map.getLayer(t.layer)) map.setPaintProperty(t.layer, t.prop, L[l.id].opacity * (t.scale ?? 1));
     }
-    if (map.getLayer("buildings-flat")) map.setPaintProperty("buildings-flat", "fill-color", depthStep(st.scenario));
-    if (map.getLayer("buildings-3d")) map.setPaintProperty("buildings-3d", "fill-extrusion-color", depthStep(st.scenario));
+    // buildings and their fabric preview hand over between 13.6 and 14.1 (the opacity slider scales both)
+    const bo = L.buildings.opacity;
+    const ramp = (a: number, b: number, from: number, to: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], a, from, b, to];
+    if (map.getLayer(`bprev_${st.scenario}`)) map.setPaintProperty(`bprev_${st.scenario}`, "raster-opacity", ramp(13.7, 14.1, bo, 0));
+    if (map.getLayer("buildings-flat")) {
+      map.setPaintProperty("buildings-flat", "fill-color", selectable(depthStep(st.scenario)));
+      map.setPaintProperty("buildings-flat", "fill-opacity", hasPreview ? ramp(BUILDING_ZOOM, 14, 0, bo) : bo);
+    }
+    if (map.getLayer("buildings-3d")) {
+      map.setPaintProperty("buildings-3d", "fill-extrusion-color", selectable(depthStep(st.scenario)));
+      map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", bo);
+    }
     if (st.threeD && !map.getTerrain()) { ensureSource("terrain"); map.setTerrain({ source: "terrain", exaggeration: 1.3 }); }
     if (!st.threeD && map.getTerrain()) map.setTerrain(null);
     gestures(st.threeD);
@@ -282,12 +373,46 @@ export function createMap(o: Options): MapApi {
   });
 
   map.once("load", () => performance.mark("bft:first-render")); // timing marks: performance.getEntriesByType("mark")
-  map.on("click", (ev) => {
-    for (const [kind, layer] of CLICKABLE) {
-      if (!visible(layer)) continue;
-      const f: MapGeoJSONFeature | undefined = map.queryRenderedFeatures(ev.point, { layers: [layer] })[0];
-      if (f) { featureCb(kind, (f.properties ?? {}) as Props, ev.lngLat); return; }
+  /** Everything under a point: the building, the hexagon and neighbourhood (from the invisible hit layers), a bridge. */
+  const pickAt = (at: [number, number]): Pick => {
+    const pt = map.project(at);
+    const first = (layers: string[], pad = 0): MapGeoJSONFeature | undefined => {
+      const ls = layers.filter(visible);
+      if (!ls.length) return undefined;
+      const box: [maplibregl.PointLike, maplibregl.PointLike] = [[pt.x - pad, pt.y - pad], [pt.x + pad, pt.y + pad]];
+      return map.queryRenderedFeatures(pad ? box : pt, { layers: ls })[0];
+    };
+    const props = (f?: MapGeoJSONFeature): Props | null => (f ? (f.properties ?? {}) as Props : null);
+    const b = first(["buildings-3d", "buildings-flat"]);
+    // on a tilted map a click on a roof unprojects to the ground behind it: read the building's own centre instead
+    if (b && (b.geometry.type === "Polygon" || b.geometry.type === "MultiPolygon")) {
+      const ring = (b.geometry.type === "Polygon" ? b.geometry.coordinates[0] : b.geometry.coordinates[0][0]) as number[][];
+      const n = ring.length - 1 || 1;
+      at = [ring.slice(0, n).reduce((a, c) => a + c[0], 0) / n, ring.slice(0, n).reduce((a, c) => a + c[1], 0) / n];
+      const p2 = map.project(at);
+      pt.x = p2.x; pt.y = p2.y;
     }
+    return {
+      at,
+      building: b ? { ...(b.properties as Props), id: Number(b.id) } : null,
+      hex: props(first(["hex-hit"])),
+      zone: props(first(["zones-hit"])),
+      bridge: props(first(["bridges"], 6)),
+    };
+  };
+  map.on("click", (ev) => {
+    // a double tap zooms: the second click of it must not re-open the card (MapLibre fires both clicks)
+    const now = performance.now();
+    const near = Math.hypot(ev.point.x - lastClick.x, ev.point.y - lastClick.y) < 12;
+    if (near && now - lastClick.t < 300) return;
+    lastClick = { t: now, x: ev.point.x, y: ev.point.y };
+    pickCb(pickAt([ev.lngLat.lng, ev.lngLat.lat]), false);
+  });
+  // keyboard: Enter on the focused map inspects its centre (the same insight as a click)
+  map.getCanvas().addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const c = map.getCenter();
+    pickCb(pickAt([c.lng, c.lat]), true);
   });
   for (const [, layer] of CLICKABLE) {
     map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
@@ -306,6 +431,11 @@ export function createMap(o: Options): MapApi {
       const terrainPm = new PMTiles(url("terrain.pmtiles"));
       protocol.add(terrainPm); // one header fetch serves the map and the elevation readout
       sampler = new ElevationSampler(terrainPm);
+      for (const sid of SCENARIO_IDS) { // registered with the protocol, so the map and the point query share one header
+        const depthPm = new PMTiles(url(`depth_${sid}.pmtiles`));
+        protocol.add(depthPm);
+        depthSamplers[sid] = new AlphaClassSampler(depthPm, [150, 175, 195, 215, 235]);
+      }
       start();
     },
     apply(st) {
@@ -317,7 +447,7 @@ export function createMap(o: Options): MapApi {
       viewCtl.sync(on);
       // 3D means houses: from far out, also come close enough for the buildings to stand up
       const zoom = on && map.getZoom() < BUILDINGS_3D_ZOOM ? start3DZoom() : undefined;
-      map.easeTo({ pitch: on ? START_3D.pitch : 0, bearing: on ? START_3D.bearing : 0, zoom, duration: o.reduceMotion ? 0 : 900 });
+      map.easeTo({ pitch: on ? startPitch() : 0, bearing: on ? START_3D.bearing : 0, zoom, duration: o.reduceMotion ? 0 : 900 });
     },
     onToggle3D: (cb) => { toggleCb = cb; },
     view() {
@@ -325,7 +455,76 @@ export function createMap(o: Options): MapApi {
       return { z: map.getZoom(), x: c.lng, y: c.lat, b: map.getBearing(), p: map.getPitch() };
     },
     elevationAt: (lng, lat) => (sampler ? sampler.at(lng, lat) : Promise.resolve(null)),
-    onFeature: (cb) => { featureCb = cb; },
+    onFeature: () => {},
+    onPick: (cb) => { pickCb = cb; },
+    onPinClick: (cb) => { pinCb = cb; },
+    onFlagClick: (cb) => { flagCb = cb; },
+    flyOver(at, threeD) {
+      // stops at once if the user touches the map (MapLibre cancels camera animations on input)
+      if (o.reduceMotion) { map.jumpTo({ center: at, zoom: 15.4, pitch: threeD ? 45 : 0 }); return; }
+      let cancelled = false;
+      const stop = (): void => { cancelled = true; };
+      map.once("mousedown", stop); map.once("touchstart", stop); map.once("wheel", stop);
+      const bearing = map.getBearing();
+      map.flyTo({ center: at, zoom: 17.4, pitch: threeD ? 72 : 0, bearing, duration: 1600, curve: 1.2 });
+      map.once("moveend", () => {
+        if (cancelled) return;
+        window.setTimeout(() => {
+          if (cancelled) return;
+          map.easeTo({ center: at, zoom: 15.2, pitch: 0, bearing, duration: 2600, easing: (t) => 1 - (1 - t) ** 3 });
+          window.setTimeout(() => { map.off("mousedown", stop); map.off("touchstart", stop); map.off("wheel", stop); }, 2700);
+        }, 700);
+      });
+    },
+    setFlag(el) {
+      flagEl.replaceChildren(...(el ? [el] : []));
+      markEl.classList.toggle("has-flag", !!el);
+      placeFlag();
+    },
+    pickAt,
+    buildingZoom: BUILDING_ZOOM,
+    async depthAt(lng, lat) {
+      // the depth archives leave out tiles that are entirely dry: inside the model's bounds a missing tile means dry
+      const [w, s, e, n] = release?.catalog.bounds_4326 ?? [0, 0, 0, 0];
+      const inside = lng >= w && lng <= e && lat >= s && lat <= n;
+      const out = {} as Record<ScenarioId, number | null>;
+      await Promise.all(SCENARIO_IDS.map(async (sid) => {
+        const k = depthSamplers[sid] ? await depthSamplers[sid]!.at(lng, lat) : null;
+        out[sid] = k ?? (inside ? 0 : null);
+      }));
+      return out;
+    },
+    select(sel) {
+      if (!sel?.at && marker) { marker.remove(); marker = null; }
+      if (selBuilding !== null && map.getSource("buildings")) map.setFeatureState({ source: "buildings", sourceLayer: "buildings", id: selBuilding }, { sel: false });
+      selBuilding = null;
+      const h3 = sel?.hex ?? "";
+      if (styleReady && release) {
+        for (const id of ["hex-sel-fill", "hex-sel-casing", "hex-sel"]) { show(id, !!h3); if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "h3"], h3]); }
+      }
+      focus = sel?.zone ? { ...sel.zone } as Zone : null;
+      if (styleReady && release) {
+        show("zone-focus-casing", !!focus); show("zone-focus", !!focus);
+        if (map.getLayer("zone-focus")) { map.setFilter("zone-focus-casing", focusFilter()); map.setFilter("zone-focus", focusFilter()); }
+      }
+      if (sel?.building !== undefined && sel.building !== null && map.getSource("buildings")) {
+        selBuilding = sel.building;
+        map.setFeatureState({ source: "buildings", sourceLayer: "buildings", id: selBuilding }, { sel: true });
+      }
+      if (sel?.at) {
+        // a selected building is its own marker (amber): then only the flag shows, on a short stem
+        markEl.classList.toggle("pinless", selBuilding !== null);
+        flagEl.replaceChildren(...(sel.flag ? [sel.flag] : []));
+        markEl.classList.toggle("has-flag", !!sel.flag);
+        if (!marker) marker = new maplibregl.Marker({ element: markEl, anchor: "bottom" }).setLngLat(sel.at).addTo(map);
+        else marker.setLngLat(sel.at);
+        marker.setOpacity("1", "0.35"); // see-through when 3D buildings hide the point
+        markEl.classList.remove("dropped");
+        void markEl.offsetWidth; // restart the drop
+        markEl.classList.add("dropped");
+        placeFlag();
+      }
+    },
     onCursor: (cb) => { cursorCb = cb; },
     onMoveEnd: (cb) => { moveCb = cb; },
     focusZone(z) {

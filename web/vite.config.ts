@@ -3,7 +3,9 @@ import { defineConfig } from "vite";
 export default defineConfig({
   build: {
     target: "es2022",
-    chunkSizeWarningLimit: 1200, // maplibre-gl alone is about 800 kB before gzip
+    chunkSizeWarningLimit: 1200, // maplibre-gl alone is about 1 MB before gzip
+    // MapLibre in a chunk of its own: its hash only changes when the library does, so returning visitors keep it cached
+    rollupOptions: { output: { manualChunks: { maplibre: ["maplibre-gl"] } } },
   },
   // `npx vercel dev --listen 3000` serves /api/chat locally (needs web/.env.local with the key)
   server: { proxy: { "/api": "http://localhost:3000" } },

@@ -144,7 +144,168 @@ Keep back: velocity and depth × velocity hazard (spikes up to 10.8 m/s need che
 missed all three > 20 mm days in the 2024 hindcast, so the map stays scenario-only); the canyon-cliff layers, the 775 m
 legacy lake layers, the quarantined random-point trees, and `roads_transportation` / `water_bodies` (unverified source).
 
-## 5. Backlog, ranked by value for effort
+## 5. Buildings when zoomed out, and the area insight (2026-11-28)
+
+### Buildings at every scale: what was compared
+Measured on the building tiles: at z13 tippecanoe already keeps only about 139,000 of the 254,532 footprints (densest
+dropped to stay under the tile size limit), and some z13 tiles are still 869 KB. z14 to z16 are complete.
+
+| Option | Verdict |
+|---|---|
+| Vector footprints at lower zooms | Rejected: z12 would keep a small fraction, so the city looks patchy and misleading, and fill-extrusion of that many polygons is heavy |
+| One point per building | Rejected: 250,000 points have the same dropping problem and read as noise |
+| Dissolved building blocks | Rejected for now: dense informal areas merge into large blobs, one colour per blob misleads, heavy pipeline |
+| H3 hexagons | Honest but reads as a chart, not a city. Used instead for the area insight |
+| **Raster building fabric from every footprint** | **Chosen**: the real texture of the city at a fixed, tiny cost (about 1 MB per scenario for z10–13), drapes on the 3D terrain at no GPU cost, same depth palette as the buildings |
+
+`pipelines/building_preview.py` makes one raster per scenario. Each ~19 m pixel (z13) is coloured by the deepest water
+under any building in it, which is the vector buildings' own rule. Its opacity follows building coverage, so dense
+areas read darker than scattered houses. The map fades the fabric out between zoom 13.7 and 14.1 while each building
+fades in and stands up (13.6 to 14). The opening 3D view is never below zoom 14, where the building tiles are complete.
+
+### The area insight: a place card, not a tooltip
+Pattern: Google Maps and Apple Maps place cards. Both now put the card on top of the previous view and return there
+on close ([9to5google](https://9to5google.com/2025/03/07/google-maps-iphone-sheet-redesign/),
+[Apple HIG sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). Hazard tools show bands,
+not exact numbers, for a single place ([GOV.UK long-term flood risk](https://check-long-term-flood-risk.service.gov.uk/risk-data)).
+
+- **Desktop:** a click anywhere turns the left panel into the card. "← Overview" and "Share" sit at the top. The
+  overview stays mounted with its own scroll position, so going back keeps your place.
+- **Phone:** one sheet, two views. The card opens at half height, so the pin and hexagon stay visible above it. The
+  handle (or a swipe) moves it to full; a swipe down leaves a title-and-one-line strip. An X closes it.
+- **Card content, answer first:**
+  1. Neighbourhood name, with coordinates, elevation and height above the lake (assumed at 772.50 m).
+  2. "Water here" for the current storm: depth class and body term (ankle to knee, etc.).
+  3. The three storms side by side; each cell switches the map's scenario.
+  4. The clicked building: height, footprint and its depth class.
+  5. The ~10 ha hexagon: a one-line headline (people in over 0.5 m of water), buildings, residents, screening rank,
+     and a table for the three storms.
+  6. The neighbourhood: residents, the share in over 0.5 m of water, canopy.
+  7. "Where these numbers come from": modelled / assumed / observed tags and a link to the limits dialog.
+- **Empty states:**
+  - Lake: "open lake water, left out of the flood figures".
+  - Outside the model: says so and offers "Whole city".
+  - Dry in all three storms: one line, plus "a dry spot can still flood".
+- **Depth at the point:**
+  - Read from the depth tiles' alpha byte (one alpha per class), so the card claims a class, never exact metres.
+  - Inside the model bounds, a missing tile means dry.
+- **Picking:**
+  - Invisible hit layers find the neighbourhood and hexagon under any click, whatever layers are on.
+  - On a tilted map a click on a roof reads the building's own centre, not the ground behind it.
+  - If the tiles had not drawn yet, the card looks again once the depth reading arrives.
+- **Highlights:**
+  - Hexagon: white casing, dashed navy line, 10 % navy fill.
+  - Neighbourhood: outline.
+  - Building: turns amber (it is then its own marker, so no pin).
+  - Otherwise a navy square pin on a stem; clicking the pin closes the card.
+- **History and sharing:**
+  - Opening a card adds one history entry, so Back (Android, browser) closes it; replacing it does not add more.
+  - `?at=lng,lat` opens the card for a shared point.
+- **Keyboard and screen readers:**
+  - Enter on the focused map opens the card for the map centre and moves focus to its heading. Focus survives
+    re-renders and returns on close.
+  - A mouse click does not move focus; the card is announced through the polite status region.
+  - Escape closes the card.
+
+### Picture first: the area card's graphics (2026-11-29)
+The card now leads with a picture that reads without words, for low-literacy and multilingual users; the text details
+sit behind an "i · more details" toggle. Graphics live in `web/src/ui/graphics.ts` (framework-free SVG builders).
+
+- **People.**
+  - An adult of 1.60 m (Burundi: women 154 cm, men 167 cm) and a child under five (0.95 m; 56 % of under-fives are
+    stunted), always together at one scale. They are flat neutral silhouettes, arms down, no faces.
+  - Water is a translucent band from the class minimum to its maximum, edged by a dashed double wave, never one line
+    at a metre value. Ankle, knee, hip, chest and head ticks light as the water passes them.
+  - From 1.5 m the building leads and the people stay small beside it, so the card never shows a submerged person.
+- **Buildings.**
+  - The clicked building is drawn to its height. Under 5 m it is the local single-storey house (plinth, door, window,
+    shallow corrugated roof); from 5 m a flat-roofed block, labelled "about N floors", never an exact count.
+  - Water fills the door and the windows up to its level.
+  - With no building clicked, the person gauge leads, and the typical house (4.5 m) appears beside the people from
+    1.5 m.
+  - A clicked building shows its own water (the deepest under its footprint): 34 % of buildings in 0.1 m or more of
+    water have a dry point at their centre.
+- **Counts.**
+  - Icon arrays of the clicked ~10 ha hexagon: filled = more than 0.5 m of water, outline = the rest.
+  - The unit is the smallest of 1, 2, 5 … 5,000 that keeps 40 icons or fewer. It stays the same across the three
+    storms, so they compare.
+  - The last icon is filled by its fraction, so a small count never vanishes or rounds up. The building gauge zooms
+    out to buildings and the person gauge to people; the other count sits below, so both always show.
+- **Motion.**
+  - Once, about 2 s: the water rises, the view zooms out to the count, the number counts up.
+  - Switching storms moves the water from the old band to the new one, on the same drawing, and counts the new number.
+  - It never loops. A replay button and the caption "maximum modelled depth" keep it from reading as a timeline.
+  - Under reduced motion the end state shows at once.
+- **Panel.**
+  - Storm buttons carry a cloud with 1, 2 or 3 rain streaks (no lightning: the model has none) and a rising water
+    glyph. S3 says "benchmark case", since it has no return period.
+  - The depth legend is a row of pictograms from dry to over 5 m on a metre scale, with the words below.
+  - The most affected neighbourhoods are buttons with a bar of people glyphs on one shared unit.
+- **Label fix.** 0.5–1.5 m now reads "knee to shoulders": on a 160 cm adult 1.5 m reaches the shoulders, and over a
+  young child's head.
+- **First view.**
+  - The map opens tilted in 3D on the most affected cluster (Buyenzi, the same 19 hexagons in all three storms), with
+    the lake on the left.
+  - A one-time tip under the storm buttons invites a switch (`bft:compare:v1`).
+  - Each switch then says what changed against S1, for the open neighbourhood or the city, in absolute numbers with a
+    sign both ways (a storm can flood a given place less). Screen readers hear it too.
+  - No autoplay, no cycling.
+
+Text alternatives: every graphic is `role="img"` with a title and a description written by the caller in the user's
+language ("an adult of 1.60 m and a child under five … water 0.5–1.5 m, knee to shoulders on an adult; over a young
+child's head …"). The big label under the picture is real text.
+
+### The pin flag, the card's picture and smoother interaction (2026-11-30)
+A brainstorm compared three placements. It drafted each, critiqued it as a senior map-UX reviewer would, and kept the
+winner:
+- **Panel only:** accessible, but the answer appears away from the click.
+- **An animated popup at the click:** rejected. It covers the hexagon being inspected, jitters while the 3D camera
+  moves, and cannot hold interactive content accessibly (WCAG 1.4.13; NN/g on tooltips). Esri docks popups at 544 px
+  or less for the same reason.
+- **Hybrid, the winner:** a small key-fact flag on the pin, and the full card in the panel.
+
+What the app now does:
+- **Flag at the click.**
+  - One pin marker, moved rather than rebuilt, drops in 160 ms.
+  - Its flag shows the storm, a swatch and the depth band, and on wide screens the people in more than 0.5 m of water.
+  - It flips away from the screen edge, fades while zooming, goes see-through when 3D buildings hide it, and is
+    aria-hidden (the card and the announcement carry the same fact).
+  - Clicking the flag brings the full card into view; clicking the pin closes it.
+- **One picture in the card, then one answer (2026-11-30, after trying more).**
+  - Tried and removed: an SVG "drone shot" that pulled back from the house to a plan of the area's buildings and
+    people, and then a 3D shot (three.js) built from the real buildings and water around the click. Both put a second,
+    smaller map next to the map: more to read, more to wait for, and the 3D looked crude beside the real 3D map. The
+    map is the place for "how much of the area"; the card answers "what does the water do here".
+  - The picture: a street-level side view framed on the people, an adult (1.60 m) and a child under five (0.95 m)
+    beside the building's wall (or a typical house's), with its door and window. The vertical scale follows the water
+    bands of the three storms (2 to 2.5 m in most places), not the building, so the people fill the frame; deep water
+    widens the frame to the whole house. The water rises once (0.9 s, swelling 3 px past the level and settling); a
+    storm switch moves the same water in 0.45 s. Figures are smooth pictograms (the pedestrian-sign family), solid
+    above the water and, below it, one clean outline with a faint fill, so the waterline on the body reads in any
+    language. The door and window always fit in the frame (the window is dropped rather than cut).
+  - Under it: the band in large type with one plain line ("knee to shoulders"), the storm switch drawn as rain clouds
+    with one, two or three streaks (each with its colour and band), the area's two counts with icons (buildings and
+    people over 0.5 m), then "On the map" (the real 3D fly-over) and "More details". Coordinates and altitude moved
+    into the details. The lake and "outside the model" cards have no fly-over and do not repeat the title.
+  - A neighbourhood (from search or the most affected list) uses the same grammar: people in large type, the same
+    rain-cloud switch with the people for each storm, and the buildings as one count with its icon. The icon arrays
+    are gone.
+  - Checked against the UI/UX Pro Max rules (animate one or two key elements per view, motion must show cause and
+    effect, interruptible, transform and opacity only). The animation-skills repository renders video reels, which
+    cannot show a different place and storm on every click, so it does not apply here.
+- **"On the map".** The same move on the real 3D map: in close and low beside the building (zoom 17.4, 72°), then up to
+  a top view of the area (zoom 15.2, straight down). It only runs when asked, and stops as soon as the map is touched.
+- **Smoother interaction.**
+  - The card renders a clicked building at once from its own tile data, without waiting for the depth reading.
+  - A gauge-sized placeholder replaces the loading line, so nothing jumps.
+  - The second click of a double tap no longer re-opens the card.
+  - On desktop the camera pans (never zooms or tilts) only when the point would be cut off.
+  - The phone sheet follows the finger and settles on the nearest detent, or the next one on a flick. Detents: a
+    128 px strip, 56 %, and full minus a strip of map.
+  - Phones open at a gentler 50° tilt.
+  - 3D is the default everywhere except without WebGL2 or with Data Saver on.
+
+## 6. Backlog, ranked by value for effort
 
 1. **Redo the SFINCS runs with a measured-canopy roughness** (lab work, see LIMITATIONS.md). Until then the most
    affected neighbourhoods carry a reliability flag.
