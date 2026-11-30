@@ -60,8 +60,10 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 - **Data release `v20261127` is live** (`current.json` points to it). It adds neighbourhood ids, boxes, canopy share and
   the roughness-block flag, and fixes the duplicate Mutimbuzi. `v20261126b` stays in the bucket for pinned links.
 - **Synthetic roughness block in every published run** (see `LIMITATIONS.md`): fixed by the GLO-30 clean runs of v20261128.
-- Local testing against an unpublished release: serve `dist/` with a CORS + Range static server on port 5181 and run
-  Vite with `VITE_DATA_URL=http://127.0.0.1:5181` (R2's CORS policy only allows `localhost:5173`).
+- Local testing against an unpublished release: `python3 pipelines/serve_dist.py dist 5181` (CORS + Range; set
+  `dist/current.json` to the release) and run Vite with `VITE_DATA_URL=http://127.0.0.1:5181`. The `web-localdata`
+  entry of `.claude/launch.json` does both. For the published data use plain `npm run dev` (R2's CORS policy only
+  allows `localhost:5173`). "Could not load the data" in development names the address it tried.
 
 ## Rules and decisions that must not be undone
 
@@ -102,7 +104,7 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
    `aws configure sso`, Docker Desktop, then ECR, Lambda container, Function URL, reserved concurrency (commands are in the Phase 4 doc),
    set `VITE_API_URL` on Vercel. The Dockerfile has never been built here and the Lambda cold start is unmeasured.
 2. Lighthouse (mobile), a throttled Fast 3G run, Safari and Firefox checks, a screen-reader pass (a keyboard pass was
-   done for the redesign). Move the data off `r2.dev` (see `UX_RESEARCH.md` §5).
+   done for the redesign). Move the data off `r2.dev` (see `UX_RESEARCH.md` §6).
 3. Rate limiting for `/api/chat` beyond the best-effort per-IP check (Vercel Firewall), and a quota alert in Google AI Studio.
 4. Decide on the free-tier Gemini privacy note (Google may use free-tier prompts) before wide sharing.
 5. Optional: swipe compare, contours, a post-curve-number-fix S1 run, an A4 priority map.

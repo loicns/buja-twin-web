@@ -1,10 +1,11 @@
 import { h } from "../dom";
 import { CODE_URL, FEEDBACK_URL } from "../config";
 import { SCENARIO_IDS, type ClassDef, type Release, type ScenarioId, type Zone } from "../data";
-import { nf, people, t } from "../i18n";
+import { getLang, nf, people, t } from "../i18n";
 import { GROUPS, LAYER_BY_ID, type Basis, type LayerId } from "../layers";
 import type { AppState } from "../state";
 import { searchBox } from "./search";
+import { depthLegend, ensureStyles, scenarioButtons as storms, topAreas } from "./graphics";
 
 export interface PanelHandlers {
   scenario(id: ScenarioId): void;
@@ -68,7 +69,19 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     radioKeys(list, (i) => hd.scenario(SCENARIO_IDS[i]));
     return list;
   };
-  const radios = scenarioButtons(false);
+  ensureStyles();
+  const lang = getLang();
+  const gxWidth = Math.min(328, Math.max(280, window.innerWidth - 32));
+  // the panel's storm choice: rain pictogram (1, 2, 3 streaks), a rising water glyph, code, rain, name, yearly chance
+  const scen = (id: ScenarioId) => release.catalog.scenarios.find((x) => x.id === id)!;
+  const stormCtl = storms({
+    items: SCENARIO_IDS.map((id, i) => ({ id, code: id.toUpperCase(), label: t(`sc_${id}`), chance: id === "s3" ? t("gx_scen_s3_chance") : t(`sc_${id}_note`),
+      rainMm: Math.round(scen(id).rain_mm), level: (i + 1) as 1 | 2 | 3, title: `${t(`sc_${id}`)} · ${t("sc_detail", { rain: nf(scen(id).rain_mm, 0), h: nf(scen(id).storm_hours), lake: nf(scen(id).lake_stage_m_egm2008, 2) })}` })),
+    value: st0.scenario, ariaLabel: t("scenarios_aria"), onChange: (id) => hd.scenario(id as ScenarioId), lang,
+  });
+  stormCtl.classList.add("scenario-segs");
+  const radios = [...stormCtl.querySelectorAll<HTMLElement>("button")];
+  radios.forEach((b, i) => { b.dataset.id = SCENARIO_IDS[i]; });
   const sheetRadios = scenarioButtons(true);
   const detail = h("p", { class: "mono-line" });
   const stats = h("dl", { class: "stats" });
@@ -98,21 +111,17 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
   if (!panelEl.dataset.sheet) setSheet(false);
   else setSheet(panelEl.dataset.sheet === "open");
 
-  // --- depth legend ------------------------------------------------------------------------------------------------
-  const depthList = h("ul", { class: "depth" },
-    ...depth.map((c, i) => {
-      const sw = h("span", { class: "sw", "aria-hidden": "true" });
-      sw.style.background = c.colour;
-      return h("li", {}, sw, h("span", { class: "rng" }, range(c)), h("span", { class: "body" }, t(`depth_b${i + 1}`)));
-    }),
-    (() => {
-      const sw = h("span", { class: "sw", "aria-hidden": "true" });
-      sw.style.background = "var(--depth-dry)";
-      return h("li", {}, sw, h("span", { class: "rng" }, `< ${nf(depth[0].min, 1)} m`),h("span", { class: "body" }, t("depth_dry")));
-    })());
+  // --- depth legend: a pictogram per class, dry to over 5 m, read left to right like a scale ------------------------------
+  const depthList = depthLegend({
+    classes: depth.map((c) => ({ min: c.min, max: c.max, colour: c.colour })),
+    labels: [t("depth_dry"), ...depth.map((_, i) => t(`depth_b${i + 1}`))],
+    ariaLabel: t("gx_legend_aria"), width: gxWidth, lang,
+  });
+  // the words under the pictures, for every class (the pictures carry them as labels too)
+  const depthWords = h("ul", { class: "depth depth-words" }, ...depth.map((c, i) => h("li", {}, h("span", { class: "rng" }, range(c)), h("span", { class: "body" }, t(`depth_b${i + 1}`)))));
 
   // --- most affected neighbourhoods ----------------------------------------------------------------------------------
-  const bars = h("ol", { class: "top" });
+  const bars = h("div", { class: "top-host" });
   let currentZone: Zone | null = null;
 
   // --- layers, each with its legend and settings right under its switch --------------------------------------------
@@ -158,8 +167,8 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
   const main = h("div", { class: "panel-main", id: "panel-main" },
     h("section", { class: "first" }, searchBox(release.zones, (z) => hd.zone(z))),
     h("section", {}, h("h2", { class: "label", id: "sc-label" }, t("sec_scenario")),
-      h("div", { class: "segs scenario-segs", role: "radiogroup", "aria-labelledby": "sc-label" }, ...radios), detail, stats),
-    h("section", {}, h("h2", { class: "label" }, t("sec_depth")), depthList, h("p", { class: "note" }, t("depth_note"))),
+      stormCtl, detail, stats),
+    h("section", {}, h("h2", { class: "label" }, t("sec_depth")), depthList, depthWords, h("p", { class: "note" }, t("depth_note"))),
     h("section", {}, h("h2", { class: "label" }, t("sec_top")), bars, h("p", { class: "note" }, flyable ? t("top_note") : t("top_note").split(". ")[0] + ".")),
     fold(t("sec_layers"), ...layerGroups),
     extra.length ? fold(t("sec_view"), ...extra) : null, // the 3D / 2D switch is on the map
@@ -180,7 +189,7 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
 
   function current(z: Zone | null): void {
     currentZone = z;
-    for (const b of bars.querySelectorAll<HTMLElement>("button")) b.setAttribute("aria-current", String(!!z && b.dataset.zone === zoneKey(z)));
+    for (const b of bars.querySelectorAll<HTMLElement>(".gx-top-b")) b.setAttribute("aria-current", String(!!z && b.dataset.zone === zoneKey(z)));
   }
   const zoneKey = (z: Zone): string => String(z.id ?? z.name);
 
@@ -209,17 +218,19 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     }
     zoom(zoomNow);
 
+    // most affected: each row a button (name, a bar of people glyphs on one shared unit, the rounded count)
     const top = [...release.zones].sort((a, b) => b.people05[st.scenario] - a.people05[st.scenario]).slice(0, 5);
-    const max = Math.max(...top.map((z) => z.people05[st.scenario]), 1);
-    bars.replaceChildren(...top.map((z) => {
-      const fill = h("span", { class: "bar-fill" });
-      fill.style.width = `${(z.people05[st.scenario] / max) * 100}%`;
-      const b = h("button", { type: "button", class: "top-btn", "data-zone": zoneKey(z), disabled: !z.bbox, "aria-label": z.bbox ? `${t("top_go", { name: z.name })}, ${t("approx")} ${people(z.people05[st.scenario])}` : undefined },
-        h("span", { class: "bar-name", title: z.name }, z.name), h("span", { class: "bar-track", "aria-hidden": "true" }, fill),
-        h("span", { class: "bar-val" }, people(z.people05[st.scenario])));
-      b.addEventListener("click", () => hd.zone(z));
-      return h("li", {}, b);
-    }));
+    const list = topAreas({
+      items: top.map((z) => ({ id: zoneKey(z), name: z.name, people: z.people05[st.scenario] })),
+      ariaLabel: t("gx_top_aria"), width: gxWidth, lang,
+      onPick: flyable ? (key) => { const z = top.find((x) => zoneKey(x) === key); if (z) hd.zone(z); } : undefined,
+    });
+    list.querySelectorAll<HTMLElement>(".gx-top-b").forEach((b, i) => {
+      const z = top[i];
+      b.dataset.zone = zoneKey(z);
+      b.setAttribute("aria-label", `${t("top_go", { name: z.name })}, ${t("approx")} ${people(z.people05[st.scenario])}`);
+    });
+    bars.replaceChildren(list);
     current(currentZone);
   }
   refresh(st0);

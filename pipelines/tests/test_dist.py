@@ -192,6 +192,23 @@ def test_zones_have_unique_ids_bounds_and_canopy():
     assert {"id", "name", "canopy_pct"} <= set(props)
 
 
+def test_building_preview_covers_z10_to_z13_and_is_light():
+    """The zoomed-out building fabric: one small raster per scenario, handing over to the vector footprints at z14."""
+    cat = catalog()
+    if "building_preview" not in cat:
+        pytest.skip("release before v20261128")
+    from PIL import Image
+
+    for sid, rel in cat["building_preview"]["files"].items():
+        tiles, header = _tiles(Path(rel).stem)
+        assert (header["min_zoom"], header["max_zoom"]) == (10, 13), sid
+        assert (DIST / rel).stat().st_size < 3 * 1024**2, sid
+        alphas = set()
+        for _, data in tiles:
+            alphas |= set(np.unique(np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))[..., 3]).tolist())
+        assert max(alphas) == 255 and min(a for a in alphas if a) >= 20, (sid, min(alphas), max(alphas))
+
+
 def test_licence_clean_sources():
     """From v20261128: GLO-30 terrain and runs only, open-data buildings only (no FABDEM, no satellite-traced parcels)."""
     import pandas as pd
