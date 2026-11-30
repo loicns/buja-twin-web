@@ -1,13 +1,13 @@
 layer,path,bytes,sha256,licence,publish
-dem_10m,twin:02_processed/terrain/dem_hydro_enforced_10m.tif,12018274,3b794f5e19dfff22b47738115b756579243255a7b4a5d003937883f24c0db2ac,FABDEM CC BY-NC-SA 4.0,y
-buildings,twin:exports/blender_flood_twin/buildings_3d.gpkg,135753728,eec5edf709815ea1c6ad91ee6af96436016234cc1be968d3878aef915585fd12,Google Open Buildings CC BY 4.0 + OSM ODbL,y
+dem_10m,lab:02_processed/terrain/dem_glo30_morph_10m_nosat.tif,7701190,a151993aa04ada0e6e38321a14365b6fd5996e5ea5a24cd71871f7ea59a83ac7,"Copernicus DEM GLO-30 (derived ground model), (c) DLR/Airbus, free licence",y
+buildings,lab:02_processed/buildings/bujumbura_buildings_3d_no_satai.shp,93384156,333578e506d041f561d398ffaffd61f18bdb96795c33cfb8e586c1970b6fa401,Google Open Buildings CC BY 4.0 + OSM ODbL (no satellite-traced footprints),y
 roads,twin:exports/blender_flood_twin/roads_transportation.gpkg,2494464,a70bcb5ba260194bd138af614aaa2fd4f0d7b3cd6323aed43cac52d750bedbf5,"unverified (looks like Copernicus EMS, not OSM)",n
-rivers,twin:exports/blender_flood_twin/rivers_streams.gpkg,1527808,d9ff1dde0ab89d9190df96272c6d887dc70dac4591629dadbb77e08d6edb911f,HydroRIVERS + derived,y
+rivers,twin:01_raw/hydrography/osm/gis_osm_waterways_free_1.shp,10002644,4539b59a2deb92cf27d166496e238fdcc49870d970b138730c23feba2ff9d15a,OSM ODbL (Geofabrik extract),y
 bridges,twin:exports/blender_flood_twin/critical_bridges.gpkg,98304,31f5cf28db8a7a6c0f4569b631158823998f769278c67e982563976358de1f9e,OSM ODbL,y
 admin,twin:exports/blender_flood_twin/administrative_boundaries.gpkg,176128,f79f5f73f1d0bd4c5fcddd1e5ac3b91fd4583c17a1f0bd01bb0590c2b54d9ceb,OSM ODbL,y
 chm_1m,twin:vegetation/processed/meta_chm_1m_domain.tif,28547359,3d767ede029896ed32fdca7566c657c4738ab9bfeea2d1b0388683d94f1aa6fd,Meta/WRI CC BY 4.0,derived
 trees,twin:vegetation/processed/trees_detected.csv,28215462,29fb2e25b97451e5b5a049a68216a3b122025d206fb3abe8b81d007b9b9209dc,Meta/WRI CC BY 4.0 (CHM-detected),y
 worldpop,lab:01_raw/population/bdi_ppp_2020_UNadj_constrained.tif,5861544,a5d2a346aa9aa859f8d2df8ff52251e7de5467e1536848262881701f4c6bfefa,WorldPop CC BY 4.0,n
-s1,lab:04_models/sfincs/runs/rain10_lake2024/max_water_depth_10m.tif,3493289,58fb2fbf2a6c21914925188460a9bd1204e115c66ffc0c796c58a820cec73d9d,own CC BY 4.0,y
-s2,lab:04_models/sfincs/runs/cnfix_rain100_lake2024/max_water_depth_10m.tif,3990228,152c3221c6c586f88298b00698ec9286b2a42fd2cf87c68a81a8f419a3e03f6b,own CC BY 4.0,y
-s3,lab:04_models/sfincs/runs/cnfix_bench_cop_s4/max_water_depth_10m.tif,3963124,9c55a3f4898bf4fe9a1279fd817ff01c7dc64320e3cc8fd9e09eb30dbc986493,own CC BY 4.0,y
+s1,lab:04_models/sfincs/runs/glo30morph_rain10_lake2024_clean/max_water_depth_10m.tif,3161174,24a94b839cb15a24792df5c7baf20a8f688941fee282a1be6ed6c0f0ee19c76b,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+s2,lab:04_models/sfincs/runs/glo30morph_rain100_lake2024_clean/max_water_depth_10m.tif,3697693,819d5c0f6e39a5dfe4e3eb9ab47bc309538e2d231fe64711d888fe35c01ece0c,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+s3,lab:04_models/sfincs/runs/glo30morph_bench_cop_s4_clean/max_water_depth_10m.tif,3739503,e0188eae11671299540db4de5814a44b3cb90ed2a20913d8be49c6027be20a91,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y

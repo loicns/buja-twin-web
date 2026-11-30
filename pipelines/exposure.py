@@ -17,11 +17,10 @@ from exactextract import exact_extract
 from rasterio.io import MemoryFile
 from rasterio.transform import rowcol
 
-from common import EXPORTS, RUNS, SCENARIOS, TWIN
+from common import DEM, RUNS, SCENARIOS, load_buildings
 
 CLASS_EDGES = [0.10, 0.50, 1.50]   # 0 dry (<0.1 m) | 1 low | 2 moderate (>=0.5 m) | 3 high (>=1.5 m)
-DEM = TWIN / "02_processed/terrain/dem_hydro_enforced_10m.tif"
-LAKE_LEVEL_M = 770.01              # the DEM holds open Lake Tanganyika flat at 770.0 m
+LAKE_LEVEL_M = 770.01              # the GLO-30 ground DEM holds open Lake Tanganyika flat at 770.0 m
 H3_RES = 9                         # about 0.1 km2 per cell
 
 
@@ -111,14 +110,13 @@ def main() -> None:
     if a.reuse_depths and cache.exists():
         b = pd.read_parquet(cache)
     else:
-        b = gpd.read_file(EXPORTS / "buildings_3d.gpkg", columns=["fclass", "height_m", "area_m2"],
-                          fid_as_index=True).rename_axis("bid").reset_index()  # bid = GeoPackage fid (1-based)
+        b = load_buildings()  # open data only; bid = 1-based id shared with building_layer.py
         pts = b.geometry.representative_point().to_crs(4326)
         b["lon"], b["lat"] = pts.x.round(6), pts.y.round(6)
         b = add_depths(b)
         b.drop(columns="geometry").to_parquet(cache)
         b = pd.DataFrame(b.drop(columns="geometry"))
-    assert len(b) == 254_532, len(b)
+    assert len(b) > 200_000 and b["bid"].is_unique, len(b)
     info = {}
     if a.pop:
         b, info = add_people(b, a.pop)
