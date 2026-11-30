@@ -10,6 +10,8 @@ export interface AppState {
   /** Pinned data release from the link, else the one current.json names. */
   release: string | null;
   view: View | null;
+  /** The point of an open area insight (shareable as ?at=lng,lat), else null. */
+  at: [number, number] | null;
 }
 
 export function defaultState(): AppState {
@@ -19,6 +21,7 @@ export function defaultState(): AppState {
     threeD: true,
     release: null,
     view: null,
+    at: null,
   };
 }
 
@@ -56,6 +59,8 @@ export function parseUrl(search: string, base: AppState): AppState {
     st.view = { z, x, y, b: num(q.get("b")) ?? 0, p: Math.min(75, Math.max(0, num(q.get("p")) ?? 0)) };
     st.threeD = st.view.p > 0;
   }
+  const at = (q.get("at") ?? "").split(",").map(num);
+  if (at.length === 2 && at[0] !== null && at[1] !== null && Math.abs(at[0]) <= 180 && Math.abs(at[1]) <= 85) st.at = [at[0], at[1]];
   const rel = q.get("release");
   if (rel && /^v\d{8}[a-z]?$/.test(rel)) st.release = rel;
   return st;
@@ -73,6 +78,7 @@ export function toUrl(st: AppState, view: View): string {
   q.set("y", view.y.toFixed(4));
   if (Math.abs(view.b) > 0.5) q.set("b", view.b.toFixed(0));
   q.set("p", view.p.toFixed(0));
+  if (st.at) q.set("at", `${st.at[0].toFixed(5)},${st.at[1].toFixed(5)}`);
   if (st.release) q.set("release", st.release);
   return `?${q.toString().replace(/%2C/g, ",").replace(/%3A/g, ":")}`;
 }

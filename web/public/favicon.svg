@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Buja Flood Twin: the header's mark (a square frame with water) made legible at 16 px: navy tile, white frame,
+       the water in the map's 1.5-3 m blue with a white wave on top. Strokes sit on even units, crisp at 16 and 32 px. -->
+  <rect width="32" height="32" fill="#071426"/>
+  <path d="M4 17c2.67-2.67 5.33 2.67 8 0s5.33 2.67 8 0 5.33 2.67 8 0V28H4Z" fill="#6c95c9"/>
+  <path d="M4 17c2.67-2.67 5.33 2.67 8 0s5.33 2.67 8 0 5.33 2.67 8 0" fill="none" stroke="#fff" stroke-width="2"/>
+  <rect x="3" y="3" width="26" height="26" fill="none" stroke="#fff" stroke-width="2"/>
+</svg>
