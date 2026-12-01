@@ -320,14 +320,11 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
   .sheet-head { display: grid; gap: 8px; padding: 0 12px 12px; position: sticky; top: 0; z-index: 1; background: var(--navy-950); border-bottom: 1px solid var(--rule-dark); touch-action: none; }
   .sheet-handle { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 30px; padding: 6px 0 0; background: none; border: 0; color: var(--on-dark-3); font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: var(--track); text-transform: uppercase; }
   .sheet-handle::before { content: ""; width: 40px; height: 4px; background: rgba(255,255,255,.45); }
-  .sheet-segs { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--edge-dark); }
-  .sheet-segs .seg { display: block; text-align: center; min-height: var(--hit); padding: 6px 4px; border-bottom: 0; border-right: 1px solid var(--rule-dark-2); }
-  .sheet-segs .seg:last-child { border-right: 0; }
-  .sheet-segs .seg-name { font-size: var(--fs-md); display: block; }
-  .sheet-segs .seg-id { display: block; font-size: var(--fs-xs); }
+  .sheet-segs .gx-scrub { margin-top: 0; }
   .sheet-fig { margin: 0; font-size: var(--fs-md); color: var(--on-dark-2); }
   .sheet-fig strong { color: var(--white); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-  .panel-main .scenario-segs { display: none; }
+  .panel-main .storm-switch { display: none; }
+  #map .maplibregl-ctrl-bottom-left { bottom: var(--peek-h); } /* above the sheet's peek strip */
   .loading { left: 12px; bottom: calc(var(--peek-h) + 12px); }
   .map-hint { bottom: calc(var(--peek-h) + 56px); min-height: var(--hit); }
   .toast { left: 50%; top: 8px; max-width: calc(100% - 132px); }
@@ -479,3 +476,60 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
 .ins-labelrow .gx-replay { margin-right: -8px; }
 .ins-place { margin-bottom: 8px; }
 .ins-stats > :only-child { grid-column: 1 / -1; }
+
+/* storms: the place card's switch, a cloud and one word */
+.sheet-segs { display: block; }
+.storm-switch button { justify-content: center; gap: 8px; }
+.storm-switch .gx-scrub-v { margin-left: 0; font-family: var(--sans); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.label-row .label { margin: 0; }
+.info-i { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: var(--hit); height: var(--hit); margin: -12px -11px -12px 0; padding: 0; background: none; border: 0; color: var(--white); cursor: pointer; font: italic 700 13px/1 var(--sans); }
+.info-i::before { content: ""; position: absolute; inset: 11px; border: 1.5px solid currentColor; z-index: -1; }
+.info-i[aria-expanded="true"] { color: var(--navy-950); }
+.info-i[aria-expanded="true"]::before { background: var(--white); border-color: var(--white); }
+.info-box { margin-top: 10px; padding: 12px; border: 1px solid var(--rule-dark-2); background: var(--navy-900); display: grid; gap: 10px; }
+.info-box[hidden] { display: none; }
+.info-scen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--on-dark-2); }
+.info-scen li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; }
+.info-scen .gx-cloud { width: 24px; height: 19px; color: var(--white); margin-top: 1px; }
+.info-scen strong { color: var(--white); }
+.info-chance { display: block; font-family: var(--mono); font-size: var(--fs-xs); color: var(--on-dark-3); }
+.info-docs { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--edge-dark); color: var(--white); text-decoration: none; font-weight: 600; font-size: var(--fs-base); }
+.info-docs:hover { background: var(--navy-800); }
+.info-docs .note { font-weight: 400; margin: 0; }
+.info-box .label { margin: 0; }
+.info-src { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); }
+.info-src a { color: var(--on-dark-2); text-underline-offset: 3px; }
+.info-src a:hover { color: var(--white); }
+/* most affected: water bars (people over 0.5 m, on the largest), the share of residents under each */
+.wbars { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.wbar-b { display: grid; gap: 5px; width: 100%; padding: 8px 6px; background: none; border: 0; color: var(--white); text-align: left; cursor: pointer; font: inherit; transition: background var(--dur) var(--ease); }
+.wbar-b:hover { background: var(--navy-900); }
+.wbar-b[aria-current="true"] { background: var(--navy-800); box-shadow: inset 2px 0 0 var(--white); }
+.wbar-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wbar-name { font-size: var(--fs-base); font-weight: 600; }
+.wbar-v { font-size: var(--fs-base); font-weight: 700; white-space: nowrap; }
+.wbar-track { position: relative; display: block; height: 8px; background: rgba(255,255,255,.08); overflow: hidden; }
+.wbar-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, #3866a6, #6c95c9 70%, #a6c1e2); }
+.wbar-fill::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 2px; background: #fff; opacity: .85; }
+.wbar-share { font-family: var(--mono); font-size: var(--fs-xs); color: var(--on-dark-3); }
+/* the water depth key on the map */
+.dkey-host { margin: 0 0 6px 10px !important; }
+.dkey { background: rgba(7,20,38,.92); color: var(--white); border: 1px solid var(--edge-dark); max-width: 300px; }
+.dkey-sum { display: flex; align-items: center; gap: 10px; min-height: var(--hit); padding: 4px 10px; cursor: pointer; list-style: none; }
+.dkey-sum::-webkit-details-marker { display: none; }
+.dkey-label { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: var(--track); text-transform: uppercase; }
+.dkey-scale { display: grid; gap: 2px; }
+.dkey-strip { display: flex; }
+.dkey-sw { width: 34px; height: 8px; }
+/* each class bound under the start of its colour (the first one left-aligned) */
+.dkey-ticks { position: relative; display: block; width: 170px; height: 12px; font-family: var(--mono); font-size: 10px; line-height: 12px; color: var(--on-dark-2); }
+.dkey-ticks span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); }
+.dkey-ticks span:first-child { transform: none; }
+.dkey[open] .dkey-sum { border-bottom: 1px solid var(--rule-dark-2); }
+.dkey-body { display: grid; gap: 8px; padding: 10px; max-height: 60vh; overflow: auto; }
+.dkey-body .label { margin: 0; }
+.dkey-words { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--fs-sm); color: var(--on-dark-2); }
+.dkey-words li { display: grid; grid-template-columns: 64px 1fr; gap: 6px; }
+.dkey-rng { color: var(--white); font-family: var(--mono); font-size: var(--fs-xs); }
+.dkey-body .note { margin: 0; }

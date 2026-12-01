@@ -4,6 +4,7 @@ import { getLang, nf, people, t } from "../i18n";
 import type { Props } from "../map";
 import type { AppState } from "../state";
 import { buildingGauge, ensureStyles, play, scrubber, setState } from "./graphics";
+import { waterReading, type Reading } from "./reading";
 
 /** Lake Tanganyika stands at 772.50 m (EGM2008, 2024 peak) in the published scenarios. */
 const LAKE_M = 772.5;
@@ -69,7 +70,8 @@ const classOf = (release: Release, d: number): number => {
  * The live gauge of the open card. Kept across re-renders, so a storm switch moves the water and counts up instead of
  * redrawing, and a language or detail toggle does not replay the reveal.
  */
-interface GaugeMemo { key: string; fig: HTMLElement; svg: SVGSVGElement; k: number }
+/** The picture kept across re-renders of the same place: the street-level gauge (desktop) or the compact reading (phones). */
+interface GaugeMemo { key: string; fig: HTMLElement; svg: SVGSVGElement | null; reading: Reading | null; k: number }
 let memo: GaugeMemo | null = null;
 let detailsOpen = false;
 /** The open card changed place: the next gauge plays its reveal again. */
@@ -144,21 +146,33 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
           : t("gx_person_desc", { range: d.range, adult: d.body, child: childWords(k) });
       canFly = true;
       const roundP = (n: number): number => (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
-      // one picture: the building (or a typical house) with an adult and a young child beside it, and the water rising to
-      // the modelled band. A storm switch moves the same water instead of replaying, so the change itself is the message
-      const key = `${b?.id ?? x?.h3 ?? ins.at?.join(",")}:${lang}:${width}`;
+      // one picture of the water on people, moving in place when the storm changes (so the change is the message):
+      // on desktop the street-level view beside the building; on phones the compact reading (two badges and the band
+      // beside them), which leaves the half sheet room for the storm switch and the counts
+      const readingText = {
+        band: allDry ? t("ins_dry_all") : k === 0 ? t("ins_dry") : d.range,
+        adult: k === 0 ? t("wr_dry_line") : d.body,
+        child: k === 0 ? "" : childWords(k),
+      };
+      const key = `${b?.id ?? x?.h3 ?? ins.at?.join(",")}:${lang}:${width}:${compact}`;
       let fig: HTMLElement;
       if (memo && memo.key === key) {
         fig = memo.fig;
-        if (memo.k !== k) setState(memo.svg, { k, prevK: memo.k, title, desc });
+        if (memo.reading) memo.reading.update(k, readingText);
+        else if (memo.svg && memo.k !== k) setState(memo.svg, { k, prevK: memo.k, title, desc });
         memo.k = k;
+      } else if (compact) {
+        const r = waterReading({ classes, k, text: readingText, labels: { person: desc, house: title } });
+        fig = h("figure", { class: "gx-fig" }, r.el);
+        memo = { key, fig, svg: null, reading: r, k };
+        requestAnimationFrame(() => r.play());
       } else {
-        const opts = { classes, k, scaleKs: ks, width, lang, plotH: compact ? 112 : 144 }; // phones: fits the half sheet
+        const opts = { classes, k, scaleKs: ks, width, lang, plotH: 144 };
         const svg = b
           ? buildingGauge({ ...opts, title, desc, heightM: num(b.h) || 3, footprintM2: num(b.a) || undefined })
           : buildingGauge({ ...opts, title: t("gx_house_title", { sc: scTag, range: d.range }), desc: t("gx_house_desc", { range: d.range }), heightM: 4.5, footprintM2: 73 });
         fig = h("figure", { class: "gx-fig" }, svg);
-        memo = { key, fig, svg, k };
+        memo = { key, fig, svg, reading: null, k };
         requestAnimationFrame(() => play(svg)); // once it is in the document
       }
       // the hexagon's counts, as two quiet figures with icons (no second picture: the map is the place for the area)
@@ -177,9 +191,10 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
       });
       scrub?.querySelectorAll("button").forEach((btn, i) => { btn.id = `ins-sc-${SCENARIO_IDS[i]}`; }); // focus survives re-renders
       const replay = h("button", { type: "button", class: "gx-replay", "aria-label": t("gx_replay"), title: t("gx_replay") }, icon("M12.5 9.5A4.5 4.5 0 1 1 11 4.6M8.5 2.5H12.5V6.5"));
-      const svgNow = memo!.svg;
-      replay.addEventListener("click", () => play(svgNow));
-      lead = h("section", { class: "ins-answer ins-lead-gx" }, h("div", { class: "ins-labelrow" }, label, replay), fig, ...big, scrub, stats);
+      const now = memo!;
+      replay.addEventListener("click", () => { if (now.reading) now.reading.play(); else if (now.svg) play(now.svg); });
+      // the compact reading carries the band and its words itself
+      lead = h("section", { class: "ins-answer ins-lead-gx" }, h("div", { class: "ins-labelrow" }, label, replay), fig, ...(now.reading ? [] : big), scrub, stats);
     }
   } else {
     const z = ins.zone!;
