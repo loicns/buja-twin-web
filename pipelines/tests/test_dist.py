@@ -215,8 +215,15 @@ def test_licence_clean_sources():
 
     cat = catalog()
     assert "GLO-30" in cat.get("terrain", ""), cat.get("terrain")
+    import sys
+
+    sys.path.insert(0, str(ROOT / "pipelines"))
+    from common import RUNS                      # the lab run behind each scenario must use licence-clean inputs
+
     for s in cat["scenarios"]:
-        assert s["run_id"].startswith("glo30morph_") and s["run_id"].endswith("_clean"), s["run_id"]
+        model = json.loads((RUNS / s["run_id"] / "run.json").read_text())["model"]
+        assert "glo30_morph" in model["dem"] and model["dem"].endswith("_nosat.tif"), (s["run_id"], model["dem"])
+        assert model["manning_file"].endswith("canopy_measured_nosat.tif"), (s["run_id"], model["manning_file"])
     b = pd.read_parquet(DIST / "exposure" / "exposure_buildings.parquet", columns=["source"])
     assert set(b["source"]) <= {"google_ai_extracted", "google_vrt", "default_3.5m"}, set(b["source"])
     text = " ".join(p.read_text(errors="ignore") for p in DIST.rglob("*.json"))
