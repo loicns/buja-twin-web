@@ -39,6 +39,21 @@ SCENARIOS = {"s1": "r20_s1_central_full",
              "s2": "r20_s2_central_full",
              "s3": "r20_s3_central_full"}
 
+# Calibration status of the published SFINCS runs: the one place to change when a calibration is accepted.
+# status: "none" (no run tuned against an observation), "partial" (only some part, say the lake edge, tested against
+# observations) or "calibrated" (tuned on calibration events and scored on held-out events). The app reads this from
+# validation.json, so its wording follows. "basis" says what was tested; "events" lists dated observations used.
+# Only move off "none" once the held-out scores meet the thresholds agreed in docs/LIMITATIONS.md.
+CALIBRATION = {
+    "status": "none",
+    "basis": "none: no observed flood was used to tune the model; drainage and inflow timing are assumed (drainage_and_inflow_rebuild.md)",
+    "events": [],
+    "metrics": None,
+    "date": None,
+}
+MODEL_LABEL = {"none": "SFINCS 20 m", "partial": "SFINCS 20 m (partly calibrated)",
+               "calibrated": "SFINCS 20 m (calibrated)"}
+
 
 def load_buildings(columns: list[str] | None = None):
     """Open-data buildings inside the map area, with a stable 1-based id `bid` and area_m2.

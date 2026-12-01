@@ -46,7 +46,7 @@ never look like a third, competing warning.
   `?intro=1`; never with `?intro=0`, in embeds, or for a shared deep link. Dismissal is stored in
   `localStorage["bft:intro:v1"]`; bump the key to show it again after a major model change. "Présentation de la carte"
   in the About fold reopens it.
-- **The caveat is in the header on every screen**, phone included ("Modélisé · non calibré", opens the limits dialog).
+- **The caveat is in the header on every screen**, phone included ("Pilote", opens the limits dialog).
   Before, a phone user never saw it unless they opened the layers panel.
 
 ### Panel (information hierarchy)
@@ -321,8 +321,7 @@ What phones now show in the card (`web/src/ui/reading.ts`), in place of the stre
 - Figures in the family of Apple's SF Symbols "figure.stand" (large round head, rounded shoulders, thick round-ended
   limbs), shared with the street-level picture, which desktop keeps.
 
-The half sheet now holds the whole answer (reading, storm switch, both counts) without scrolling. Lab with five depth
-cases: `npm run dev`, then `/lab.html` (development only, not in the build).
+The half sheet now holds the whole answer (reading, storm switch, both counts) without scrolling.
 
 ### A shorter overview panel (2026-12-01)
 

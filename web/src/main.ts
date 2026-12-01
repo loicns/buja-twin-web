@@ -3,8 +3,8 @@ import "@fontsource-variable/geist-mono/wght.css";
 import "./style.css";
 import { DATA_BASE } from "./config";
 import { $, h } from "./dom";
-import { loadRelease, type Release, type ScenarioId, type Zone } from "./data";
-import { applyStatic, people, t, toggleLang } from "./i18n";
+import { calibrationStatus, loadRelease, type Release, type ScenarioId, type Zone } from "./data";
+import { applyStatic, people, setCalibration, t, toggleLang } from "./i18n";
 import type { MapApi, Pick, Props } from "./map";
 import { defaultState, parseUrl, toUrl, type AppState } from "./state";
 import { Collar } from "./ui/collar";
@@ -72,6 +72,8 @@ async function main(): Promise<void> {
     loading.replaceChildren(t("error"), import.meta.env.DEV ? ` (${DATA_BASE})` : "", retry);
     return;
   }
+  setCalibration(calibrationStatus(release.validation));
+  applyStatic(); // the header chip and cover text follow the release's calibration status
   intro.fill(release);
   const api = await apiP;
   api.attach(release);

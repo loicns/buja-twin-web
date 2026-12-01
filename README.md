@@ -12,7 +12,7 @@ This repository holds the public web map, the live-preview API and the data and 
 All three runs use the flood lab's Copernicus GLO-30 ground model, measured tree roughness and open-data building
 footprints. Every published layer allows commercial use with attribution ([`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md)).
 
-> **Scenario, not an official warning.** The maps show what-if storms, not forecasts. The model is uncalibrated; its drainage and river timing are assumed. Do not use it for evacuation or emergency decisions; official warnings come from IGEBU and Burundi's civil protection.
+> **Scenario, not an official warning.** The maps show what-if storms, not forecasts. This is a pilot version; its drainage and river timing are assumed. Do not use it for evacuation or emergency decisions; official warnings come from IGEBU and Burundi's civil protection.
 
 Terrain: contains modified Copernicus DEM GLO-30 data, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.

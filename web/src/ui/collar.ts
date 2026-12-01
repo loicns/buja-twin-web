@@ -6,18 +6,23 @@ import type { AppState } from "../state";
 
 const hemi = (v: number, pos: string, neg: string): string => `${nf(Math.abs(v), 4)}° ${v >= 0 ? pos : neg}`;
 
-/** The bar under the map: figure caption, live coordinate and elevation readout (mouse only), credits of the visible layers. */
+/** The bar under the map: live coordinate and elevation readout (mouse only), credits of the visible layers in a strip that scrolls sideways, version. */
 export class Collar {
   private frame = 0;
   private hint = "";
-  constructor(private readonly release: Release) {}
+  constructor(private readonly release: Release) {
+    // a plain mouse wheel scrolls the credits strip sideways (trackpads and touch already do)
+    const strip = $("collar-scroll");
+    strip.addEventListener("wheel", (e) => {
+      if (strip.scrollWidth <= strip.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      strip.scrollLeft += e.deltaY;
+    }, { passive: false });
+  }
 
   render(st: AppState): void {
-    $("collar-caption").replaceChildren(
-      Object.assign(document.createElement("span"), { className: "collar-strong", textContent: `${st.scenario.toUpperCase()} ${t(`sc_${st.scenario}`)}` }),
-      Object.assign(document.createElement("span"), { className: "collar-sep", textContent: "/" }),
-      document.createTextNode(t("collar_caption", { scenario: "" }).replace(/^\s*·\s*/, "")));
     $("collar-sources").title = t("limits_title");
+    $("collar-scroll").setAttribute("aria-label", t("collar_sources"));
     this.hint = t("collar_hint");
     if (!$("collar-readout").dataset.live) $("collar-readout").textContent = this.hint;
     const credits = new Set<string>([BASEMAP_CREDIT]);

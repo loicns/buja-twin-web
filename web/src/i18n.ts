@@ -14,8 +14,15 @@ function initial(): Lang {
 let lang: Lang = initial();
 
 export const getLang = (): Lang => lang;
+
+/** Calibration status of the loaded release. A string may have a variant "key@partial" or "key@calibrated" in the
+ * table (web/scripts/i18n.py); with status "none", or no variant, the plain key is used. */
+let calibration: "none" | "partial" | "calibrated" = "none";
+export function setCalibration(status: "none" | "partial" | "calibrated"): void { calibration = status; }
+
 export function t(key: string, vars: Record<string, string | number> = {}): string {
-  const s = dict[lang][key] ?? dict.fr[key] ?? key;
+  const vk = calibration === "none" ? key : `${key}@${calibration}`;
+  const s = dict[lang][vk] ?? dict[lang][key] ?? dict.fr[vk] ?? dict.fr[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 }
 export function applyStatic(): void {

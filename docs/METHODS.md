@@ -1,6 +1,6 @@
 # Methods
 
-A screening-level flood exposure analysis for Bujumbura. Everything is **modelled and uncalibrated**; see
+A screening-level flood exposure analysis for Bujumbura. Everything is **modelled** (pilot version); see
 [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Scenarios

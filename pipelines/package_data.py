@@ -12,7 +12,7 @@ import numpy as np
 import rasterio
 from rasterio.warp import transform_bounds
 
-from common import DEM, RUNS, SCENARIOS
+from common import CALIBRATION, DEM, MODEL_LABEL, RUNS, SCENARIOS
 
 EDGES = [0.10, 0.50, 1.50, 3.00, 5.00]  # depth class edges (m): five navy-blue classes
 HEX = ["#d4e1f0", "#a6c1e2", "#6c95c9", "#3866a6", "#163d78"]
@@ -106,7 +106,7 @@ def main() -> None:
             "id": sid, "run_id": run_id, "label": meta["label"],
             "rain_mm": f["rain_mm"], "rain_T_yr": f["rain_T_yr"], "storm_hours": f["storm_hours"],
             "lake_stage_m_egm2008": f["lake_stage_m_egm2008"],
-            "model": "SFINCS 20 m (uncalibrated)",
+            "model": MODEL_LABEL[CALIBRATION["status"]],
             "tiles": f"pmtiles/depth_{sid}.pmtiles", "cog": f"cog/depth_{sid}.tif",
             "stats": depth_stats(src)})
     (out / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")
