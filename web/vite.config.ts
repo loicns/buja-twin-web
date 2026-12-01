@@ -5,7 +5,7 @@ export default defineConfig({
     target: "es2022",
     chunkSizeWarningLimit: 1200, // maplibre-gl alone is about 1 MB before gzip
     // MapLibre in a chunk of its own: its hash only changes when the library does, so returning visitors keep it cached
-    // the app and the method page (lab.html is development only and stays out)
+    // the app and the method page
     rollupOptions: { input: { main: "index.html", scenarios: "scenarios.html" }, output: { manualChunks: { maplibre: ["maplibre-gl"] } } },
   },
   // `npx vercel dev --listen 3000` serves /api/chat locally (needs web/.env.local with the key)

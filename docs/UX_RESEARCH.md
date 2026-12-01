@@ -321,8 +321,7 @@ What phones now show in the card (`web/src/ui/reading.ts`), in place of the stre
 - Figures in the family of Apple's SF Symbols "figure.stand" (large round head, rounded shoulders, thick round-ended
   limbs), shared with the street-level picture, which desktop keeps.
 
-The half sheet now holds the whole answer (reading, storm switch, both counts) without scrolling. Lab with five depth
-cases: `npm run dev`, then `/lab.html` (development only, not in the build).
+The half sheet now holds the whole answer (reading, storm switch, both counts) without scrolling.
 
 ### A shorter overview panel (2026-12-01)
 
