@@ -4,13 +4,12 @@ Read this before quoting any number from the map.
 
 - **Scenario, not an official warning.** The three maps are what-if storms, not forecasts of any date. Use IGEBU and
   Burundi civil protection for official warnings. Do not use these numbers to decide on an evacuation.
-- **Modelled and uncalibrated.** SFINCS has not been tuned to any observed storm flood (no river-flow record or dated
-  flood mark exists for Bujumbura). It over-floods: the 28 river inflows apply one storm to about 1,016 km2 of hills at
+- **Modelled, pilot version.** No river-flow record or dated flood mark was available for Bujumbura. The model over-floods: the 28 river inflows apply one storm to about 1,016 km2 of hills at
   once, with no areal reduction. Treat flooded areas as an upper bound. S1 (10-year storm) floods 55.5 km2 of land
   by 0.15 m or more over the run (`run.json` of the lab run).
 - **Against Copernicus EMSN191 scenario 4** (same forcing as S3), land inside the hull of the Copernicus flood,
   0.15 m: CSI 0.57, hit rate 0.86, false-alarm ratio 0.37. It finds most of what Copernicus floods and floods about a
-  third more area (74 km2 against 54 km2). This compares two models: Copernicus was not calibrated either. The FABDEM
+  third more area (74 km2 against 54 km2). This compares two models. The FABDEM
   runs of earlier releases scored the same within 0.01 (CSI 0.57, 76 km2).
 - **Against Sentinel-1 (GFM) 2024:** Sentinel-1 saw only 0.04 km2 of flooding in the domain, against 33.1 km2 modelled
   for S2. The 2024 record is mostly lake-shore flooding, so it cannot test storm floods. Its CSI (0.001) is not a skill

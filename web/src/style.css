@@ -195,15 +195,16 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
 .btn-link { background: none; border: 0; padding: 8px 0; color: var(--white); font-size: var(--fs-md); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---- collar ------------------------------------------------------------------------------------------------- */
-.collar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr); align-items: center; gap: 20px; padding: 0 var(--s-4); min-height: var(--collar-h); background: var(--navy-950); color: var(--on-dark-3); border-top: 1px solid var(--rule-dark); font-size: var(--fs-xs); }
+.collar { display: grid; grid-template-columns: 36ch minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 0 var(--s-4); min-height: var(--collar-h); background: var(--navy-950); color: var(--on-dark-3); border-top: 1px solid var(--rule-dark); font-size: var(--fs-xs); }
 .collar p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.collar-strong { color: var(--white); }
-.collar-sep { margin: 0 8px; color: rgba(255,255,255,.3); }
 .collar-readout { color: var(--on-dark-2); font-variant-numeric: tabular-nums; }
 .collar-meta { text-transform: none; letter-spacing: .02em; text-align: right; }
-.collar-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+/* credits: one line that scrolls sideways, fading out at the right edge while there is more to see */
+.collar-scroll { min-width: 0; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.collar-scroll::-webkit-scrollbar { display: none; }
+.collar-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; white-space: nowrap; }
 .collar-link:hover { color: var(--white); }
-@media not ((hover: hover) and (pointer: fine)) { .collar-readout { display: none; } .collar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media not ((hover: hover) and (pointer: fine)) { .collar-readout { display: none; } .collar { grid-template-columns: minmax(0, 1fr) auto; } }
 
 /* status lines over the map */
 .loading, .toast { position: absolute; z-index: var(--z-map-ui); margin: 0; padding: 7px 11px; background: var(--navy-950); color: var(--white); font-size: var(--fs-xs); border: 1px solid var(--edge-dark); }
@@ -289,7 +290,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
 /* ---- mobile sheet head (hidden on desktop) -------------------------------------------------------------------- */
 .sheet-head { display: none; }
 
-@media (max-width: 1180px) and (min-width: 861px) { .collar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .collar-readout { display: none; } }
+@media (max-width: 1180px) and (min-width: 861px) { .collar { grid-template-columns: minmax(0, 1fr) auto; } .collar-readout { display: none; } }
 
 @media (max-width: 860px) {
   :root { --header-h: 52px; --panel-w: 100%; --peek-h: 132px; }
@@ -328,9 +329,8 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
   .loading { left: 12px; bottom: calc(var(--peek-h) + 12px); }
   .map-hint { bottom: calc(var(--peek-h) + 56px); min-height: var(--hit); }
   .toast { left: 50%; top: 8px; max-width: calc(100% - 132px); }
-  .collar { grid-template-columns: 1fr; gap: 2px; padding: 6px 10px; }
-  .collar-caption, .collar-readout { display: none; }
-  .collar-meta { text-align: left; }
+  .collar { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 6px 10px; }
+  .collar-readout { display: none; }
   .chat { left: 0; right: 0; bottom: 0; width: auto; max-height: 75%; z-index: calc(var(--z-sheet) + 2); }
   #map .maplibregl-ctrl-group button { width: 40px; height: 40px; }
   #map .ctrl-view button { height: var(--hit); min-width: var(--hit); }

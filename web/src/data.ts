@@ -45,9 +45,17 @@ export interface Zone {
   canopyPct: number | null;
   treesHa: number | null;
 }
+export type CalibrationStatus = "none" | "partial" | "calibrated";
 export interface Validation {
+  /** Older releases (up to v20261128) carry a plain string here; read it with calibrationStatus(). */
+  calibration?: string | { status: CalibrationStatus; basis: string; events: string[]; metrics: unknown; date: string | null };
   sfincs_vs_copernicus_s4: { csi: number; hit_rate: number; far: number; model_km2: number; copernicus_km2: number };
   sfincs_rain100_vs_gfm_2024: { observed_km2: number; model_km2: number; hit_rate: number };
+}
+/** What the release says about calibration. Anything unrecognised, and every older release, counts as "none". */
+export function calibrationStatus(v: Validation): CalibrationStatus {
+  const s = typeof v.calibration === "object" && v.calibration ? v.calibration.status : "none";
+  return s === "partial" || s === "calibrated" ? s : "none";
 }
 export interface Release {
   base: string;

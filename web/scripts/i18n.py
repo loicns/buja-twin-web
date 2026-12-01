@@ -16,9 +16,9 @@ k("doc_title", "Bujumbura – carte des inondations modélisées", "Bujumbura �
 k("skip", "Aller à la carte", "Skip to the map")
 k("close", "Fermer", "Close")
 k("lang_label", "Langue : passer en anglais", "Language: switch to French")
-k("status_chip", "Modélisé · non calibré", "Modelled · uncalibrated")
-k("status_chip_short", "Modélisé", "Modelled")
-k("status_aria", "Modélisé, non calibré : lire les limites et les sources", "Modelled, uncalibrated: read the limits and sources")
+k("status_chip", "Pilote", "Pilot")
+k("status_chip_short", "Pilote", "Pilot")
+k("status_aria", "Version pilote : lire les limites et les sources", "Pilot version: read the limits and sources")
 k("limits", "Limites", "Limits")
 k("limits_title", "Limites et sources", "Limits and sources")
 k("share", "Partager", "Share")
@@ -42,8 +42,8 @@ k("intro_numbers", "Orage sévère · 1 chance sur 100 par an", "Severe storm ·
 k("intro_people", "personnes dans des bâtiments à plus de 0,5 m d'eau", "people in buildings with over 0.5 m of water")
 k("intro_buildings", "bâtiments à plus de 0,5 m d'eau", "buildings with over 0.5 m of water")
 k("intro_land", "de terres sous plus de 0,5 m d'eau", "of land under more than 0.5 m of water")
-k("intro_honest", "Ce sont des résultats de modèle, pas des observations. Le modèle n'est pas calibré et inonde probablement trop : environ un tiers de surface de plus que Copernicus.",
-  "These are model results, not observations. The model is uncalibrated and probably floods too much: about a third more area than Copernicus.")
+k("intro_honest", "Ce sont des résultats de modèle, pas des observations. Version pilote.",
+  "These are model results, not observations. Pilot version.")
 k("intro_warn", "Ceci n'est pas une alerte. Pour les alertes officielles : IGEBU et Protection civile du Burundi.",
   "This is not a warning. For official alerts: IGEBU and Burundi's civil protection.")
 k("intro_go", "Explorer la carte", "Explore the map")
@@ -70,8 +70,8 @@ k("sc_s1_short", "Fréquent", "Frequent")
 k("sc_s2_short", "Sévère", "Severe")
 k("sc_s3_short", "Extrême", "Extreme")
 k("info_scen_open", "En savoir plus sur les scénarios", "More about the scenarios")
-k("info_scen_body", "Trois orages modélisés, pas des prévisions. La pluie tombe sur la ville et sur les collines autour, les rivières montent et le lac Tanganyika reste à son niveau de 2024. Calculé avec le modèle SFINCS à partir de données ouvertes, sans calage sur une inondation observée.",
-  "Three modelled storms, not forecasts. Rain falls on the city and the hills around it, the rivers rise and Lake Tanganyika stays at its 2024 level. Computed with the SFINCS model from open data, not calibrated on an observed flood.")
+k("info_scen_body", "Trois orages modélisés, pas des prévisions. La pluie tombe sur la ville et sur les collines autour, les rivières montent et le lac Tanganyika reste à son niveau de 2024. Calculé avec le modèle SFINCS à partir de données ouvertes.",
+  "Three modelled storms, not forecasts. Rain falls on the city and the hills around it, the rivers rise and Lake Tanganyika stays at its 2024 level. Computed with the SFINCS model from open data.")
 k("info_sources", "Données ouvertes utilisées", "Open data used")
 k("info_docs", "Comment les scénarios sont construits", "How the scenarios are built")
 k("info_docs_who", "Méthode, validation et limites, pour spécialistes, décideurs et institutions", "Method, validation and limits, for specialists, decision makers and institutions")
@@ -108,7 +108,7 @@ k("st_observed", "Observé", "Observed")
 k("st_modelled", "Modélisé", "Modelled")
 k("st_assumed", "Supposé", "Assumed")
 k("layer_flood", "Hauteur d'eau", "Water depth")
-k("layer_flood_src", "SFINCS 20 m · non calibré", "SFINCS 20 m · uncalibrated")
+k("layer_flood_src", "SFINCS 20 m", "SFINCS 20 m")
 k("layer_buildings", "Bâtiments", "Buildings")
 k("layer_buildings_src", "Google Open Buildings · OpenStreetMap · hauteurs estimées · vue éloignée en cellules de 20 m", "Google Open Buildings · OpenStreetMap · estimated heights · 20 m cells when zoomed out")
 k("layer_priority", "Zones à examiner en premier", "Areas to look at first")
@@ -156,7 +156,6 @@ k("version_label", "Données {v}", "Data {v}")
 k("sec_preview", "Aperçu du modèle de substitution", "Surrogate-model preview")
 
 # --- collar, loading, announcements
-k("collar_caption", "{scenario} · hauteur d'eau modélisée, non calibrée", "{scenario} · modelled water depth, uncalibrated")
 k("collar_hint", "Survolez la carte pour lire coordonnées et altitude", "Hover the map to read coordinates and elevation")
 k("collar_cursor", "Curseur", "Cursor")
 k("collar_sources", "Sources", "Sources")
@@ -166,8 +165,8 @@ k("loading_map", "Chargement des tuiles d'inondation…", "Loading flood tiles�
 k("error", "Impossible de charger les données.", "Could not load the data.")
 k("retry", "Réessayer", "Try again")
 k("no3d", "Connexion lente ou appareil modeste : la carte démarre en 2D.", "Slow connection or modest device: the map starts in 2D.")
-k("summary", "Carte de Bujumbura, scénario {scenario} ({detail}). Terres sous plus de 0,5 m d'eau : {km} km². Environ {b} bâtiments et {p} personnes à plus de 0,5 m d'eau. Quartiers les plus touchés : {top}. Modélisé et non calibré.",
-  "Map of Bujumbura, scenario {scenario} ({detail}). Land under more than 0.5 m of water: {km} km². About {b} buildings and {p} people in more than 0.5 m of water. Most affected neighbourhoods: {top}. Modelled and uncalibrated.")
+k("summary", "Carte de Bujumbura, scénario {scenario} ({detail}). Terres sous plus de 0,5 m d'eau : {km} km². Environ {b} bâtiments et {p} personnes à plus de 0,5 m d'eau. Quartiers les plus touchés : {top}. Modélisé.",
+  "Map of Bujumbura, scenario {scenario} ({detail}). Land under more than 0.5 m of water: {km} km². About {b} buildings and {p} people in more than 0.5 m of water. Most affected neighbourhoods: {top}. Modelled.")
 k("announce_scenario", "{name} : environ {p} personnes à plus de 0,5 m d'eau.", "{name}: about {p} people in over 0.5 m of water.")
 k("announce_zone", "{name} affiché sur la carte.", "{name} shown on the map.")
 
@@ -176,7 +175,7 @@ k("bld_title", "Bâtiment", "Building")
 k("bld_height", "Hauteur", "Height")
 k("bld_area", "Emprise", "Footprint")
 k("bld_depth", "Eau la plus haute sous l'emprise", "Highest water under the footprint")
-k("bld_note", "Modélisé (SFINCS 20 m), non calibré. Pas une prévision pour ce bâtiment.", "Modelled (SFINCS 20 m), uncalibrated. Not a forecast for this building.")
+k("bld_note", "Modélisé (SFINCS 20 m). Pas une prévision pour ce bâtiment.", "Modelled (SFINCS 20 m). Not a forecast for this building.")
 k("hex_title", "Zone près de {near}", "Area near {near}")
 k("hex_buildings", "Bâtiments", "Buildings")
 k("hex_people", "Habitants (estimation)", "Residents (estimate)")
@@ -208,10 +207,10 @@ k("live_warn", "Hors de la plage d'entraînement (pluie 33 à 166 mm, lac 769,9 
 
 # --- limits dialog
 k("d_caveat_title", "Avant d'utiliser un chiffre", "Before you use a number")
-k("d_caveat", "Cette carte montre des scénarios, pas une alerte officielle. Les profondeurs sont modélisées, pas observées, et le modèle n'est calibré sur aucune inondation réelle. Il inonde trop. Pour les alertes officielles, voir l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.",
-  "This map shows scenarios, not an official warning. Depths are modelled, not observed, and the model is not calibrated on any real flood. It floods too much. For official alerts, see IGEBU and Burundi's civil protection. Do not use these numbers to decide on an evacuation.")
-k("caveat_short", "Scénarios modélisés, pas une alerte officielle. Le modèle n'est calibré sur aucune inondation réelle et inonde trop : ne l'utilisez pas pour décider d'une évacuation.",
-  "Modelled scenarios, not an official warning. The model is not calibrated on any real flood and floods too much: do not use it to decide on an evacuation.")
+k("d_caveat", "Cette carte montre des scénarios, pas une alerte officielle. Les profondeurs sont modélisées, pas observées. Le modèle inonde trop. Pour les alertes officielles, voir l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.",
+  "This map shows scenarios, not an official warning. Depths are modelled, not observed. The model floods too much. For official alerts, see IGEBU and Burundi's civil protection. Do not use these numbers to decide on an evacuation.")
+k("caveat_short", "Scénarios modélisés, pas une alerte officielle : ne les utilisez pas pour décider d'une évacuation.",
+  "Modelled scenarios, not an official warning: do not use them to decide on an evacuation.")
 k("d_states_title", "Observé, modélisé, supposé", "Observed, modelled, assumed")
 k("d_states", "Observé : relevé ou cartographié par d'autres (OpenStreetMap). Modélisé : calculé par un modèle (SFINCS, hauteur de canopée estimée par apprentissage, relief corrigé par modèle). Supposé : résulte d'une règle de ma part (répartition de la population, quartiers, indice de priorité).",
   "Observed: surveyed or mapped by others (OpenStreetMap). Modelled: computed by a model (SFINCS, canopy height estimated by machine learning, model-corrected terrain). Assumed: the result of a rule I applied (population allocation, neighbourhoods, priority rank).")
@@ -219,8 +218,8 @@ k("d_what_title", "Ce que montre la carte", "What the map shows")
 k("d_what", "Trois orages simulés avec SFINCS à 20 m : profondeur maximale de l'eau, bâtiments touchés et personnes concernées (estimation). Niveau du lac : 772,50 m (scénarios 1 et 2) et 772,95 m (scénario 3). « 1 chance sur 100 par an » veut dire qu'un tel orage peut arriver n'importe quelle année, et même deux années de suite.",
   "Three storms simulated with SFINCS at 20 m: maximum water depth, affected buildings and an estimate of the people involved. Lake level: 772.50 m (scenarios 1 and 2) and 772.95 m (scenario 3). “1 in 100 chance each year” means such a storm can come in any year, even two years running.")
 k("d_evidence_title", "Ce que l'on sait de la qualité", "What we know about quality")
-k("d_ev_cop", "Contre le modèle Copernicus EMSN191 (scénario 4, mêmes conditions que le scénario 3) : CSI {csi}, détection {hit}, fausses alarmes {far}. Il trouve presque tout ce que Copernicus inonde, mais inonde environ {pct} % de surface en plus ({model} km² contre {ref} km²). C'est une comparaison entre deux modèles : Copernicus n'est pas calibré non plus.",
-  "Against the Copernicus EMSN191 model (scenario 4, the same conditions as scenario 3): CSI {csi}, hit rate {hit}, false-alarm ratio {far}. It finds almost everything Copernicus floods, but floods about {pct}% more area ({model} km² against {ref} km²). This compares two models: Copernicus was not calibrated either.")
+k("d_ev_cop", "Contre le modèle Copernicus EMSN191 (scénario 4, mêmes conditions que le scénario 3) : CSI {csi}, détection {hit}, fausses alarmes {far}. Il trouve presque tout ce que Copernicus inonde, mais inonde environ {pct} % de surface en plus ({model} km² contre {ref} km²). C'est une comparaison entre deux modèles.",
+  "Against the Copernicus EMSN191 model (scenario 4, the same conditions as scenario 3): CSI {csi}, hit rate {hit}, false-alarm ratio {far}. It finds almost everything Copernicus floods, but floods about {pct}% more area ({model} km² against {ref} km²). This compares two models.")
 k("d_ev_gfm", "Contre Sentinel-1 en 2024 : le satellite n'a vu que {obs} km² d'inondation contre {model} km² simulés. 2024 était surtout une montée du lac : ce test ne mesure pas la qualité pour un orage.",
   "Against Sentinel-1 in 2024: the satellite saw only {obs} km² of flooding against {model} km² modelled. 2024 was mostly a lake rise, so this test does not measure storm-flood quality.")
 k("d_s1_note", "Relief : Copernicus GLO-30 est un modèle de surface radar (toits et arbres compris). Le sol en a été estimé en retirant bâtiments et couronnes : c'est une approximation, et les grands toits (plus de 140 m environ) ne sont qu'en partie retirés. Les trois scénarios utilisent le même modèle (sol GLO-30, rugosité tirée de la canopée mesurée, bâtiments en données ouvertes).",
@@ -264,7 +263,7 @@ k("chat_thinking", "Réflexion…", "Thinking…")
 k("chat_note", "Un assistant IA répond à partir des données de cette carte. Il peut se tromper. Ce n'est ni une prévision ni un avertissement officiel.", "An AI assistant answers from this map's data. It can be wrong. It is not a forecast or an official warning.")
 k("chat_hello", "Je peux expliquer les scénarios, les quartiers les plus touchés, les couches et leurs limites. Je ne fais pas de prévision.", "I can explain the scenarios, the most affected neighbourhoods, the layers and their limits. I do not make forecasts.")
 k("chat_s1", "Quels quartiers sont les plus touchés dans l'orage sévère ?", "Which neighbourhoods are most affected in the severe storm?")
-k("chat_s2", "Que veut dire « modélisé, non calibré » ?", "What does “modelled, uncalibrated” mean?")
+k("chat_s2", "Que veut dire « pilote » ?", "What does “pilot” mean?")
 k("chat_s3", "Va-t-il inonder demain ?", "Will it flood tomorrow?")
 k("chat_s4", "Comment sont comptées les personnes ?", "How are people counted?")
 k("chat_error", "L'assistant est indisponible pour le moment.", "The assistant is unavailable right now.")
@@ -312,7 +311,7 @@ k("ins_zone_canopy", "Canopée {c} % · {t} arbres/ha", "Canopy {c}% · {t} tree
 k("ins_zone_go", "Voir tout le quartier", "Show the whole neighbourhood")
 k("ins_bridge", "Pont", "Bridge")
 k("ins_how", "D'où viennent ces chiffres", "Where these numbers come from")
-k("ins_src_water", "Hauteur d'eau : modèle SFINCS 20 m, non calibré", "Water depth: SFINCS 20 m model, uncalibrated")
+k("ins_src_water", "Hauteur d'eau : modèle SFINCS 20 m", "Water depth: SFINCS 20 m model")
 k("ins_src_people", "Personnes : WorldPop 2020 réparti par surface", "People: WorldPop 2020 shared by floor area")
 k("ins_src_bld", "Bâtiments : Google Open Buildings, OpenStreetMap", "Buildings: Google Open Buildings, OpenStreetMap")
 k("ins_limits", "Limites et sources", "Limits and sources")

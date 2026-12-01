@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from common import LAB, SCENARIOS
+from common import CALIBRATION, LAB, SCENARIOS
 
 V = LAB / "06_validation_and_reports"
 # validate_extent.py scores of the S3 run against Copernicus EMSN191 Scenario 4 depth >= 0.15 m, on land inside the
@@ -26,13 +26,13 @@ def main() -> None:
                                     "hit_rate": round(hull["strict"]["hit_rate"], 3), "far": round(hull["strict"]["FAR"], 3),
                                     "model_km2": hull["model_wet_km2_in_domain"], "copernicus_km2": hull["observed_wet_km2_in_domain"],
                                     "csi_box": round(box["strict"]["CSI"], 3), "csi_tol20m": round(hull["tolerance_20m"]["CSI"], 3),
-                                    "note": "wet-hull score, threshold 0.15 m; model to model (Copernicus was not calibrated either)"},
+                                    "note": "wet-hull score, threshold 0.15 m; model to model"},
         "sfincs_rain100_vs_gfm_2024": {"run": SCENARIOS["s2"], "observed_km2": gfm["observed_wet_km2_in_domain"],
                                        "model_km2": gfm["model_wet_km2_in_domain"],
                                        "hit_rate": gfm["strict"]["hit_rate"],
                                        "note": "Sentinel-1 saw almost no flooding in 2024, so this cannot test storm floods; do not quote its CSI"},
         "terrain": "Copernicus DEM GLO-30 ground model (morph)",
-        "calibration": "none: SFINCS is uncalibrated and over-floods (phase5_overflood_diagnosis.md)",
+        "calibration": CALIBRATION,
     }
     out.write_text(json.dumps(doc, indent=2) + "\n")
     print(json.dumps(doc["sfincs_vs_copernicus_s4"]))

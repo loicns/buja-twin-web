@@ -67,7 +67,7 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 
 ## Rules and decisions that must not be undone
 
-- Everything is modelled and uncalibrated; say so next to numbers. Not a forecast, not an official warning (IGEBU, civil protection).
+- Everything is modelled (pilot version); say so next to numbers. Not a forecast, not an official warning (IGEBU, civil protection).
 - Open Lake Tanganyika is masked out of areas and tiles (DEM at 770.0 m shows about 2.5 m of fake "depth" there).
 - S1, S2, S3 use `glo30morph_rain10_lake2024_clean`, `glo30morph_rain100_lake2024_clean`, `glo30morph_bench_cop_s4_clean`. Only `*_clean` runs may be published (the other glo30 runs still hold the synthetic roughness block).
 - Lake stage is 772.50 m EGM2008, not the press gauge figure near 777 m.

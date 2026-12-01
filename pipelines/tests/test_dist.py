@@ -221,3 +221,23 @@ def test_licence_clean_sources():
     assert set(b["source"]) <= {"google_ai_extracted", "google_vrt", "default_3.5m"}, set(b["source"])
     text = " ".join(p.read_text(errors="ignore") for p in DIST.rglob("*.json"))
     assert "FABDEM" not in text and "verified_satellite_ai" not in text
+
+
+def test_calibration_status_is_consistent():
+    """validation.json says how far the model was tuned against observations; 'calibrated' needs evidence behind it."""
+    cal = json.loads((DIST / "validation.json").read_text())["calibration"]
+    if isinstance(cal, str):  # releases up to v20261128 carry a plain sentence, which only ever said "none"
+        assert cal.startswith("none"), cal
+        return
+    assert cal["status"] in {"none", "partial", "calibrated"}, cal["status"]
+    assert cal["basis"], "say what was tested"
+    if cal["status"] == "none":
+        assert not cal["events"] and cal["metrics"] is None, "status none but evidence listed: update the status"
+    else:
+        assert cal["events"] and cal["metrics"] and cal["date"], "partial/calibrated needs events, held-out metrics and a date"
+    import sys
+
+    models = {s["model"] for s in catalog()["scenarios"]}
+    sys.path.insert(0, str(ROOT / "pipelines"))
+    from common import MODEL_LABEL
+    assert models == {MODEL_LABEL[cal["status"]]}, models
