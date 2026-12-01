@@ -32,7 +32,7 @@ def main() -> None:
                                        "hit_rate": gfm["strict"]["hit_rate"],
                                        "note": "Sentinel-1 saw almost no flooding in 2024, so this cannot test storm floods; do not quote its CSI"},
         "terrain": "Copernicus DEM GLO-30 ground model (morph)",
-        "calibration": "none: SFINCS is uncalibrated and over-floods (phase5_overflood_diagnosis.md)",
+        "calibration": "none: SFINCS is uncalibrated; drainage and inflow timing are assumed (drainage_and_inflow_rebuild.md)",
     }
     out.write_text(json.dumps(doc, indent=2) + "\n")
     print(json.dumps(doc["sfincs_vs_copernicus_s4"]))

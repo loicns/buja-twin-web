@@ -7,23 +7,31 @@ A screening-level flood exposure analysis for Bujumbura. Everything is **modelle
 
 | Id | Name | SFINCS run | Rain | Lake stage (EGM2008) |
 |---|---|---|---|---|
-| S1 | Frequent storm | `glo30morph_rain10_lake2024_clean` | 64.6 mm in 6 h (10-yr) | 772.50 m |
-| S2 | Severe storm | `glo30morph_rain100_lake2024_clean` | 100.4 mm in 6 h (100-yr) | 772.50 m |
-| S3 | Copernicus benchmark | `glo30morph_bench_cop_s4_clean` | 162.5 mm in 8 h | 772.95 m |
+| S1 | Frequent storm | `r20_s1_central_full` | 64.6 mm in 6 h (10-yr) | 772.50 m |
+| S2 | Severe storm | `r20_s2_central_full` | 100.4 mm in 6 h (100-yr) | 772.50 m |
+| S3 | Copernicus benchmark | `r20_s3_central_full` | 162.5 mm in 8 h | 772.95 m |
 
 SFINCS 2.0 (hydromt-sfincs 2.0.0) at 20 m, rivers included, all three with the same set-up (lab
-`scripts/flood/run_sfincs_scenario.py --dem glo30_morph_nosat --manning-file mannings_n_10m_canopy_measured_nosat.tif`):
+`scripts/flood/run_sfincs_scenario.py --dem glo30_morph_nosat --manning-file mannings_n_10m_canopy_measured_nosat.tif
+--res 20 --subgrid-px 4 --inflows central --channels rivers_roads --collectors assumed`):
 
 - **Ground:** Copernicus DEM GLO-30, made into a ground model by a morphological opening (70 m disk) on built-up and tree
   cells (ESA WorldCover 2021 and open building footprints), never above the radar surface and with no artificial pits.
   The lake is flat at 770.0 m; the solver puts a synthetic 768 m bed under open water.
-- **Rivers:** 28 inflows covering 1,016 km2, basins drawn by D8 routing on Copernicus GLO-90.
+- **Rivers:** 28 inflows covering 1,016 km2, basins drawn by D8 routing on Copernicus GLO-90. SCS runoff; time of
+  concentration the mean of Kirpich and the NRCS lag equation; the storm moves across the basins at 20 km/h, so peaks
+  arrive in turn (before v20261201 every peak arrived at once).
+- **Drainage:** river and canal channels (OpenStreetMap, named rivers with their own sections) and assumed side drains
+  on main roads are cut into a 5 m copy of the ground used by the sub-grid; inflows with no mapped channel get a
+  channel traced downhill. Assumed underground collectors in eight central quarters (four documented, four assumed)
+  are one-way SFINCS drainage links to the nearest river, sized for 30 mm/h. Sources and assumptions:
+  `buja_flood_forecast/06_validation_and_reports/drainage_rebuild/drainage_and_inflow_rebuild.md`.
 - **Roughness:** measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18.
 - **Buildings in the model and in the app:** OpenStreetMap and Google Open Buildings 2.5D only.
 - **Curve numbers:** ISRIC SoilGrids and land cover; built-up cells without soil data use group D, CN 92.
 - S2 and S1 run for 36 h, S3 for 16 h. Depth is the maximum over the run.
 
-S1 was run for this release (2026-11-28); S2 and S3 are the lab's runs of 2026-11-27 (`glo30_servunt_report.md`).
+All three were run for release v20261201 (2026-12-01).
 
 ## Depth per building
 
