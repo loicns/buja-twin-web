@@ -5,14 +5,14 @@ An open flood digital twin for Bujumbura, Burundi: a 10 m terrain model from the
 This repository holds the public web map, the live-preview API and the data and DevOps pipelines. Large data lives in object storage, not in git.
 
 **Three headline scenarios**
-- S1: frequent event (`glo30morph_rain10_lake2024_clean`, 64.6 mm / 6 h, lake 772.50 m)
-- S2: severe event (`glo30morph_rain100_lake2024_clean`, 100.4 mm / 6 h, lake 772.50 m)
-- S3: Copernicus benchmark (`glo30morph_bench_cop_s4_clean`, 162.5 mm / 8 h, lake 772.95 m)
+- S1: frequent event (`r20_s1_central_full`, 64.6 mm / 6 h, lake 772.50 m)
+- S2: severe event (`r20_s2_central_full`, 100.4 mm / 6 h, lake 772.50 m)
+- S3: Copernicus benchmark (`r20_s3_central_full`, 162.5 mm / 8 h, lake 772.95 m)
 
 All three runs use the flood lab's Copernicus GLO-30 ground model, measured tree roughness and open-data building
 footprints. Every published layer allows commercial use with attribution ([`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md)).
 
-> **Scenario, not an official warning.** The maps show what-if storms, not forecasts. The model is uncalibrated and tends to over-predict flooded area. Do not use it for evacuation or emergency decisions; official warnings come from IGEBU and Burundi's civil protection.
+> **Scenario, not an official warning.** The maps show what-if storms, not forecasts. The model is uncalibrated; its drainage and river timing are assumed. Do not use it for evacuation or emergency decisions; official warnings come from IGEBU and Burundi's civil protection.
 
 Terrain: contains modified Copernicus DEM GLO-30 data, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.

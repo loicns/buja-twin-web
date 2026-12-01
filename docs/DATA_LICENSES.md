@@ -14,7 +14,7 @@ FABDEM (CC BY-NC-SA 4.0), and no building footprint traced from Google Satellite
 | Bridges, boundary, neighbourhood points | OpenStreetMap | ODbL 1.0 | © OpenStreetMap contributors | vector tiles |
 | Basemap (roads, water, labels) | OpenFreeMap, OpenMapTiles, OpenStreetMap | ODbL 1.0 / CC BY 4.0 | © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap | third-party vector tiles |
 | Canopy height and detected trees | Meta / WRI 1 m CHM (co-registered 6 m N, 4 m E) | CC BY 4.0 | Meta & WRI High Resolution Canopy Height | raster tiles (5 m) and points |
-| Flood depth S1–S3 | Own SFINCS runs (`glo30morph_*_clean`) | CC BY 4.0 | Bujumbura Flood Twin | raster tiles + COG |
+| Flood depth S1–S3 | Own SFINCS runs (`r20_s*_central_full`, GLO-30) | CC BY 4.0 | Bujumbura Flood Twin | raster tiles + COG |
 | Population | WorldPop 2020 constrained, UN-adjusted | CC BY 4.0 | WorldPop, Univ. of Southampton | aggregated only |
 
 ## Inputs of the flood runs (not published as layers)

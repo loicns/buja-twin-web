@@ -31,11 +31,13 @@ AOI = (751000, 9607000, 772000, 9640000)  # building area, EPSG:32735 (minx, min
 # Rivers and streams: OpenStreetMap waterways (Geofabrik extract, ODbL)
 WATERWAYS = TWIN / "01_raw/hydrography/osm/gis_osm_waterways_free_1.shp"
 
-# The three headline scenarios: id -> SFINCS run folder. All three are GLO-30 "clean" runs: morph ground without
-# satellite-traced footprints, measured canopy roughness (mannings_n_10m_canopy_measured_nosat.tif), GLO-90 inflows.
-SCENARIOS = {"s1": "glo30morph_rain10_lake2024_clean",
-             "s2": "glo30morph_rain100_lake2024_clean",
-             "s3": "glo30morph_bench_cop_s4_clean"}
+# The three headline scenarios: id -> SFINCS run folder. From v20261201 they are the flood lab's drainage rebuild
+# (06_validation_and_reports/drainage_rebuild/): same ground (GLO-30 morph, no satellite-traced footprints), roughness
+# (mannings_n_10m_canopy_measured_nosat.tif) and storms as the v20261128 "_clean" runs, plus river channels, assumed
+# road drains and collectors, and staggered river inflows (--inflows central --channels rivers_roads --collectors assumed).
+SCENARIOS = {"s1": "r20_s1_central_full",
+             "s2": "r20_s2_central_full",
+             "s3": "r20_s3_central_full"}
 
 
 def load_buildings(columns: list[str] | None = None):
