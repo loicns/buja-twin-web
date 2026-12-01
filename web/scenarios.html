@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#071426" />
+    <meta name="description" content="How the Bujumbura flood scenarios are built: model, data, validation and limits. Comment les scénarios d'inondation de Bujumbura sont construits." />
+    <title>Scénarios d'inondation · méthode — Buja Flood Twin</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body class="doc">
+    <header class="doc-bar">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 14.5c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0M5 18c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>Buja Flood Twin</span>
+      </a>
+      <button id="doc-lang" class="doc-lang" type="button">EN</button>
+    </header>
+
+    <!-- ============================================ FRANÇAIS ============================================ -->
+    <main class="doc-main" lang="fr" data-lang="fr">
+      <p class="doc-kicker">Méthode · version des données v20261128</p>
+      <h1>Comment les scénarios d'inondation sont construits</h1>
+      <p class="doc-lead">Trois orages modélisés sur Bujumbura et les collines qui l'entourent, calculés avec le modèle SFINCS à partir de données ouvertes. Ce sont des « et si », pas des prévisions, et le modèle n'est calé sur aucune inondation observée.</p>
+      <nav class="doc-toc" aria-label="Sommaire">
+        <a href="#fr-short">En bref</a><a href="#fr-gov">Institutions</a><a href="#fr-expert">Spécialistes</a><a href="#depth">Hauteurs d'eau</a><a href="#fr-sources">Sources</a><a href="#fr-limits">Limites</a>
+      </nav>
+
+      <section id="fr-short">
+        <h2>En bref · pour les décideurs</h2>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Scénario</th><th scope="col">Pluie</th><th scope="col">Probabilité</th><th scope="col">Lac Tanganyika</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Fréquent (S1)</th><td>64,6 mm en 6 h</td><td>≈ 1 chance sur 10 par an</td><td>772,50 m (pic 2024)</td></tr>
+            <tr><th scope="row">Sévère (S2)</th><td>100,4 mm en 6 h</td><td>1 chance sur 100 par an</td><td>772,50 m</td></tr>
+            <tr><th scope="row">Extrême (S3)</th><td>162,5 mm en 8 h</td><td>cas de référence Copernicus (EMSN191)</td><td>772,95 m</td></tr>
+          </tbody>
+        </table>
+        <ul class="doc-points">
+          <li><strong>Ce que la carte montre :</strong> la hauteur d'eau la plus haute atteinte pendant chaque orage, les bâtiments et les personnes dans plus de 0,5 m d'eau, par quartier et par hexagone d'environ 10 ha.</li>
+          <li><strong>À quoi elle sert :</strong> repérer où regarder en premier, comparer les orages, préparer des visites de terrain et des priorités d'aménagement.</li>
+          <li><strong>À quoi elle ne sert pas :</strong> ce n'est pas une alerte. Pour les alertes officielles : l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.</li>
+          <li><strong>Sa fiabilité :</strong> le modèle inonde trop (les surfaces inondées sont un maximum) et les bâtiments ouverts sont incomplets (les comptes de bâtiments sont un minimum).</li>
+        </ul>
+      </section>
+
+      <section id="fr-gov">
+        <h2>Pour les institutions publiques</h2>
+        <ul class="doc-points">
+          <li><strong>Priorités :</strong> classez les quartiers par personnes dans plus de 0,5 m d'eau, dans les trois orages. Un quartier touché dès l'orage fréquent mérite une visite avant un quartier touché seulement par l'extrême.</li>
+          <li><strong>Vérification :</strong> confrontez la carte au terrain (traces d'eau, témoignages, rigoles bouchées). Le modèle n'a pas de réseau d'évacuation des eaux pluviales.</li>
+          <li><strong>Quartiers :</strong> les limites sont approximatives (cellules autour des points de quartier d'OpenStreetMap, découpées sur la limite de la Mairie), pas des limites administratives.</li>
+          <li><strong>Personnes :</strong> WorldPop 2020 réparti dans les bâtiments ; arrondir aux centaines. Les personnes ne sont jamais publiées par bâtiment.</li>
+          <li><strong>Citer :</strong> « Buja Flood Twin, scénarios SFINCS modélisés, non calés, version v20261128 », avec les attributions des sources ci-dessous.</li>
+        </ul>
+      </section>
+
+      <section id="fr-expert">
+        <h2>Pour les spécialistes</h2>
+        <h3>Modèle</h3>
+        <ul class="doc-points">
+          <li><strong>Solveur :</strong> SFINCS 2.0 (Deltares), construit avec HydroMT-SFINCS 2.0.0, grille de 20 m, rivières incluses, même configuration pour les trois orages. Profondeur : le maximum sur la simulation (36 h pour S1 et S2, 16 h pour S3).</li>
+          <li><strong>Sol :</strong> Copernicus DEM GLO-30 transformé en modèle de terrain par une ouverture morphologique (disque de 70 m) sur les cellules bâties et arborées (ESA WorldCover 2021 et emprises de bâtiments ouvertes), jamais au-dessus de la surface radar. Le lac est plat à 770,0 m.</li>
+          <li><strong>Rivières :</strong> 28 apports couvrant 1 016 km² de bassins, tracés par écoulement D8 sur Copernicus GLO-90.</li>
+          <li><strong>Rugosité :</strong> canopée mesurée (hauteur de canopée Meta / WRI à 1 m, part de couvert par cellule de 10 m) ; bâtiments n = 0,18.</li>
+          <li><strong>Infiltration :</strong> numéros de courbe à partir d'ISRIC SoilGrids et de l'occupation du sol ; cellules bâties sans donnée de sol en groupe D, CN 92.</li>
+          <li><strong>Orages :</strong> pluies de projet de 6 h à périodes de retour de 10 et 100 ans (ERA5) ; S3 reprend le forçage du scénario 4 de Copernicus EMSN191.</li>
+        </ul>
+        <h3>Validation</h3>
+        <ul class="doc-points">
+          <li>Contre Copernicus EMSN191 scénario 4 (même forçage que S3), seuil 0,15 m : CSI 0,57, taux de détection 0,86, taux de fausses alertes 0,37 ; 74 km² inondés contre 54 km². Ce sont deux modèles comparés : Copernicus n'est pas calé non plus.</li>
+          <li>Sentinel-1 (GFM) 2024 ne voit presque que des inondations de rive du lac : il ne permet pas de tester les crues d'orage.</li>
+        </ul>
+        <h3>Bâtiments, personnes, priorité</h3>
+        <ul class="doc-points">
+          <li><strong>Hauteur par bâtiment :</strong> l'eau la plus haute sous l'emprise (exactextract sur la grille de 10 m), lac ouvert retiré.</li>
+          <li><strong>Personnes :</strong> chaque pixel WorldPop est réparti entre les bâtiments qu'il contient au prorata de la surface de plancher (emprise × étages, étages = hauteur / 3 m, de 1 à 10). Total réparti : 1,27 million.</li>
+          <li><strong>Priorité :</strong> par hexagone H3 (résolution 9), personnes dans des bâtiments à 0,5 m ou plus en S2 × (0,5 + 0,5 × part des trois orages qui inondent un bâtiment de l'hexagone), en rang centile. Elle dit où regarder d'abord, pas où agir.</li>
+          <li><strong>Données :</strong> rasters de profondeur (COG et PMTiles) sous CC BY 4.0 ; code et chaîne de traitement : <a href="https://github.com/loicns/buja-twin-web" target="_blank" rel="noopener">github.com/loicns/buja-twin-web</a> (docs/METHODS.md).</li>
+        </ul>
+      </section>
+
+      <section id="depth">
+        <h2>Hauteurs d'eau</h2>
+        <p>La carte et les bâtiments prennent la couleur de la classe de hauteur. Les tuiles contiennent des classes, pas des mètres exacts.</p>
+        <table class="doc-table doc-depth">
+          <thead><tr><th scope="col"></th><th scope="col">Hauteur</th><th scope="col">Sur un adulte</th><th scope="col">Sur un enfant de moins de 5 ans</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sw" style="background:#d4e1f0"></span></td><td>0,1–0,5 m</td><td>chevilles à genoux</td><td>des chevilles aux hanches</td></tr>
+            <tr><td><span class="sw" style="background:#a6c1e2"></span></td><td>0,5–1,5 m</td><td>genoux aux épaules</td><td>au-dessus de la tête</td></tr>
+            <tr><td><span class="sw" style="background:#6c95c9"></span></td><td>1,5–3 m</td><td>plus haut qu'une personne</td><td>au-dessus de la tête</td></tr>
+            <tr><td><span class="sw" style="background:#3866a6"></span></td><td>3–5 m</td><td>rez-de-chaussée sous l'eau</td><td>au-dessus de la tête</td></tr>
+            <tr><td><span class="sw" style="background:#163d78"></span></td><td>plus de 5 m</td><td>plus d'un étage</td><td>au-dessus de la tête</td></tr>
+          </tbody>
+        </table>
+        <p class="doc-note">Repères : adulte de 1,60 m (moyenne des femmes et des hommes au Burundi), enfant de moins de 5 ans de 0,95 m. Moins de 0,1 m est montré comme sec.</p>
+      </section>
+
+      <section id="fr-sources">
+        <h2>Sources ouvertes</h2>
+        <ul class="doc-sources">
+          <li><a href="https://www.deltares.nl/en/software-and-data/products/sfincs" target="_blank" rel="noopener">SFINCS</a> (Deltares, GPL-3.0) et <a href="https://github.com/Deltares/hydromt_sfincs" target="_blank" rel="noopener">HydroMT-SFINCS</a> : le modèle d'inondation.</li>
+          <li><a href="https://dataspace.copernicus.eu" target="_blank" rel="noopener">Copernicus DEM GLO-30 et GLO-90</a> : le relief et les bassins versants.</li>
+          <li><a href="https://cds.climate.copernicus.eu" target="_blank" rel="noopener">ERA5</a> (Copernicus Climate Change Service) : les pluies de projet.</li>
+          <li><a href="https://emergency.copernicus.eu" target="_blank" rel="noopener">Copernicus EMS</a>, activation EMSN191 : le scénario de référence et la comparaison.</li>
+          <li><a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover 2021</a> (CC BY 4.0) : l'occupation du sol.</li>
+          <li><a href="https://registry.opendata.aws/dataforgood-fb-forests/" target="_blank" rel="noopener">Hauteur de canopée Meta et WRI</a> (CC BY 4.0) : la rugosité et la végétation.</li>
+          <li><a href="https://soilgrids.org" target="_blank" rel="noopener">ISRIC SoilGrids 2.0</a> (CC BY 4.0) : les sols et l'infiltration.</li>
+          <li><a href="https://sites.research.google/open-buildings/" target="_blank" rel="noopener">Google Open Buildings 2.5D</a> (CC BY 4.0) et <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) : les bâtiments, les rivières, les ponts.</li>
+          <li><a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop 2020</a> (CC BY 4.0) : la population.</li>
+        </ul>
+      </section>
+
+      <section id="fr-limits">
+        <h2>Limites</h2>
+        <ul class="doc-points">
+          <li>Non calé : aucun débit de rivière ni repère de crue daté n'existe pour Bujumbura.</li>
+          <li>Les 28 apports appliquent un même orage à 1 016 km² de collines à la fois, sans réduction : les surfaces inondées sont un maximum.</li>
+          <li>Pas de réseau d'eaux pluviales : environ 12 km² d'eau stagnent encore sur la plaine à la fin de S2.</li>
+          <li>Le relief radar est corrigé mais imparfait : les grands toits (plus de 140 m environ) ne sont qu'en partie retirés.</li>
+          <li>Le delta de la Rusizi à l'ouest de Gatumba n'est pas modélisé ; le lac ouvert est exclu.</li>
+        </ul>
+        <p>Liste complète : <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener">LIMITATIONS.md</a> · <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/DATA_LICENSES.md" target="_blank" rel="noopener">licences des données</a>.</p>
+      </section>
+      <p class="doc-back"><a href="/">← Retour à la carte</a></p>
+    </main>
+
+    <!-- ============================================ ENGLISH ============================================ -->
+    <main class="doc-main" lang="en" data-lang="en" hidden>
+      <p class="doc-kicker">Method · data release v20261128</p>
+      <h1>How the flood scenarios are built</h1>
+      <p class="doc-lead">Three modelled storms over Bujumbura and the hills around it, computed with the SFINCS model from open data. They are what-ifs, not forecasts, and the model is not calibrated on any observed flood.</p>
+      <nav class="doc-toc" aria-label="Contents">
+        <a href="#en-short">In short</a><a href="#en-gov">Institutions</a><a href="#en-expert">Specialists</a><a href="#depth-en">Water depth</a><a href="#en-sources">Sources</a><a href="#en-limits">Limits</a>
+      </nav>
+
+      <section id="en-short">
+        <h2>In short · for decision makers</h2>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Scenario</th><th scope="col">Rain</th><th scope="col">Chance</th><th scope="col">Lake Tanganyika</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Frequent (S1)</th><td>64.6 mm in 6 h</td><td>about 1 in 10 per year</td><td>772.50 m (2024 peak)</td></tr>
+            <tr><th scope="row">Severe (S2)</th><td>100.4 mm in 6 h</td><td>1 in 100 per year</td><td>772.50 m</td></tr>
+            <tr><th scope="row">Extreme (S3)</th><td>162.5 mm in 8 h</td><td>Copernicus benchmark (EMSN191)</td><td>772.95 m</td></tr>
+          </tbody>
+        </table>
+        <ul class="doc-points">
+          <li><strong>What the map shows:</strong> the highest water reached during each storm, and the buildings and people in more than 0.5 m of water, per neighbourhood and per hexagon of about 10 ha.</li>
+          <li><strong>What it is for:</strong> knowing where to look first, comparing storms, preparing field visits and planning priorities.</li>
+          <li><strong>What it is not:</strong> a warning. For official warnings: IGEBU and Burundi civil protection. Do not use these numbers to decide on an evacuation.</li>
+          <li><strong>How far to trust it:</strong> the model floods too much (flooded areas are an upper bound) and open building data is incomplete (building counts are a lower bound).</li>
+        </ul>
+      </section>
+
+      <section id="en-gov">
+        <h2>For government agencies</h2>
+        <ul class="doc-points">
+          <li><strong>Priorities:</strong> rank neighbourhoods by people in more than 0.5 m of water, in all three storms. One affected from the frequent storm deserves a visit before one affected only by the extreme storm.</li>
+          <li><strong>Checking:</strong> compare the map with the ground (water marks, residents' accounts, blocked drains). The model has no storm drains.</li>
+          <li><strong>Neighbourhoods:</strong> the boundaries are approximate (cells around OpenStreetMap neighbourhood points, cut to the Mairie outline), not administrative units.</li>
+          <li><strong>People:</strong> WorldPop 2020 shared among buildings; round to hundreds. People are never published per building.</li>
+          <li><strong>Cite as:</strong> "Buja Flood Twin, modelled SFINCS scenarios, uncalibrated, release v20261128", with the source attributions below.</li>
+        </ul>
+      </section>
+
+      <section id="en-expert">
+        <h2>For specialists</h2>
+        <h3>Model</h3>
+        <ul class="doc-points">
+          <li><strong>Solver:</strong> SFINCS 2.0 (Deltares), built with HydroMT-SFINCS 2.0.0, 20 m grid, rivers included, the same set-up for all three storms. Depth is the maximum over the run (36 h for S1 and S2, 16 h for S3).</li>
+          <li><strong>Ground:</strong> Copernicus DEM GLO-30 made into a ground model by a morphological opening (70 m disk) on built-up and tree cells (ESA WorldCover 2021 and open building footprints), never above the radar surface. The lake is flat at 770.0 m.</li>
+          <li><strong>Rivers:</strong> 28 inflows covering 1,016 km² of basins, drawn by D8 routing on Copernicus GLO-90.</li>
+          <li><strong>Roughness:</strong> measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18.</li>
+          <li><strong>Infiltration:</strong> curve numbers from ISRIC SoilGrids and land cover; built-up cells without soil data in group D, CN 92.</li>
+          <li><strong>Storms:</strong> 6 h design storms for 10- and 100-year return periods (ERA5); S3 reuses the forcing of Copernicus EMSN191 scenario 4.</li>
+        </ul>
+        <h3>Validation</h3>
+        <ul class="doc-points">
+          <li>Against Copernicus EMSN191 scenario 4 (same forcing as S3), 0.15 m threshold: CSI 0.57, hit rate 0.86, false-alarm ratio 0.37; 74 km² flooded against 54 km². This compares two models: Copernicus was not calibrated either.</li>
+          <li>Sentinel-1 (GFM) 2024 sees almost only lake-shore flooding, so it cannot test storm floods.</li>
+        </ul>
+        <h3>Buildings, people, priority</h3>
+        <ul class="doc-points">
+          <li><strong>Depth per building:</strong> the highest water under the footprint (exactextract on the 10 m grid), open lake removed.</li>
+          <li><strong>People:</strong> each WorldPop pixel is shared among the buildings in it by floor area (footprint × storeys, storeys = height / 3 m, 1 to 10). Total allocated: 1.27 million.</li>
+          <li><strong>Priority:</strong> per H3 hexagon (resolution 9), people in buildings at 0.5 m or more in S2 × (0.5 + 0.5 × the share of the three storms that flood a building in the hexagon), as a percentile rank. It says where to look first, not where to act.</li>
+          <li><strong>Data:</strong> depth rasters (COG and PMTiles) under CC BY 4.0; code and pipeline: <a href="https://github.com/loicns/buja-twin-web" target="_blank" rel="noopener">github.com/loicns/buja-twin-web</a> (docs/METHODS.md).</li>
+        </ul>
+      </section>
+
+      <section id="depth-en">
+        <h2>Water depth</h2>
+        <p>The map and the buildings take the colour of the depth class. The tiles hold classes, not exact metres.</p>
+        <table class="doc-table doc-depth">
+          <thead><tr><th scope="col"></th><th scope="col">Depth</th><th scope="col">On an adult</th><th scope="col">On a child under five</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sw" style="background:#d4e1f0"></span></td><td>0.1–0.5 m</td><td>ankle to knee</td><td>ankle to hip</td></tr>
+            <tr><td><span class="sw" style="background:#a6c1e2"></span></td><td>0.5–1.5 m</td><td>knee to shoulders</td><td>over the head</td></tr>
+            <tr><td><span class="sw" style="background:#6c95c9"></span></td><td>1.5–3 m</td><td>over a person's head</td><td>over the head</td></tr>
+            <tr><td><span class="sw" style="background:#3866a6"></span></td><td>3–5 m</td><td>ground floor under water</td><td>over the head</td></tr>
+            <tr><td><span class="sw" style="background:#163d78"></span></td><td>over 5 m</td><td>more than one storey</td><td>over the head</td></tr>
+          </tbody>
+        </table>
+        <p class="doc-note">References: an adult of 1.60 m (mean of women and men in Burundi) and a child under five of 0.95 m. Under 0.1 m is shown as dry.</p>
+      </section>
+
+      <section id="en-sources">
+        <h2>Open data sources</h2>
+        <ul class="doc-sources">
+          <li><a href="https://www.deltares.nl/en/software-and-data/products/sfincs" target="_blank" rel="noopener">SFINCS</a> (Deltares, GPL-3.0) and <a href="https://github.com/Deltares/hydromt_sfincs" target="_blank" rel="noopener">HydroMT-SFINCS</a>: the flood model.</li>
+          <li><a href="https://dataspace.copernicus.eu" target="_blank" rel="noopener">Copernicus DEM GLO-30 and GLO-90</a>: terrain and river basins.</li>
+          <li><a href="https://cds.climate.copernicus.eu" target="_blank" rel="noopener">ERA5</a> (Copernicus Climate Change Service): the design storms.</li>
+          <li><a href="https://emergency.copernicus.eu" target="_blank" rel="noopener">Copernicus EMS</a>, activation EMSN191: the benchmark scenario and the comparison.</li>
+          <li><a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover 2021</a> (CC BY 4.0): land cover.</li>
+          <li><a href="https://registry.opendata.aws/dataforgood-fb-forests/" target="_blank" rel="noopener">Meta and WRI canopy height</a> (CC BY 4.0): roughness and vegetation.</li>
+          <li><a href="https://soilgrids.org" target="_blank" rel="noopener">ISRIC SoilGrids 2.0</a> (CC BY 4.0): soils and infiltration.</li>
+          <li><a href="https://sites.research.google/open-buildings/" target="_blank" rel="noopener">Google Open Buildings 2.5D</a> (CC BY 4.0) and <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL): buildings, rivers, bridges.</li>
+          <li><a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop 2020</a> (CC BY 4.0): population.</li>
+        </ul>
+      </section>
+
+      <section id="en-limits">
+        <h2>Limits</h2>
+        <ul class="doc-points">
+          <li>Uncalibrated: no river-flow record or dated flood mark exists for Bujumbura.</li>
+          <li>The 28 inflows apply one storm to 1,016 km² of hills at once, with no areal reduction: flooded areas are an upper bound.</li>
+          <li>No storm drains: about 12 km² of ponding remains on the plain at the end of S2.</li>
+          <li>The radar terrain is corrected but imperfect: wide roofs (over about 140 m) are only partly removed.</li>
+          <li>The Rusizi delta west of Gatumba is not modelled; open lake is excluded.</li>
+        </ul>
+        <p>Full list: <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener">LIMITATIONS.md</a> · <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/DATA_LICENSES.md" target="_blank" rel="noopener">data licences</a>.</p>
+      </section>
+      <p class="doc-back"><a href="/">← Back to the map</a></p>
+    </main>
+    <script type="module" src="/src/docs.ts"></script>
+  </body>
+</html>

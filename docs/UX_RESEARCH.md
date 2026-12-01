@@ -305,6 +305,43 @@ What the app now does:
   - Phones open at a gentler 50° tilt.
   - 3D is the default everywhere except without WebGL2 or with Data Saver on.
 
+### The compact water reading on phones (2026-12-01)
+
+Explored first as a smartwatch "activity launch" (glyphs over a progress bar, docking into a header, readings
+staggering in, page dots). Kept what helps a web card and dropped the watch flow: no watch frame, no docking, no page
+dots (this is not a watch app; the card already has its storm switch).
+
+What phones now show in the card (`web/src/ui/reading.ts`), in place of the street-level picture and the large band:
+- Two round badges: the adult and child, and the house. The water rises in both to the modelled band (0.8 s) and a
+  ring around each sweeps to how much of the adult (or of the house's eave) the top of the band reaches.
+- Beside them, the band in large type (in its depth colour where that reads at 4.5:1, white otherwise) and what it
+  reaches on an adult and on a young child.
+- The card's rain-cloud storm switch moves the same water and cross-fades the words; nothing replays. Reduced motion
+  shows the end state.
+- Figures in the family of Apple's SF Symbols "figure.stand" (large round head, rounded shoulders, thick round-ended
+  limbs), shared with the street-level picture, which desktop keeps.
+
+The half sheet now holds the whole answer (reading, storm switch, both counts) without scrolling. Lab with five depth
+cases: `npm run dev`, then `/lab.html` (development only, not in the build).
+
+### A shorter overview panel (2026-12-01)
+
+- **Storms:** the same switch as the place card, a rain cloud (one, two or three streaks) and one word: Fréquent,
+  Sévère, Extrême. The rain, the yearly chance and the lake level moved behind an "i" beside the section title, with a
+  plain explanation, the open-data sources (linked) and the method page.
+- **Method page** (`/scenarios.html`, French and English, follows the app's language): in short for decision makers,
+  a page for government agencies (priorities, checking on the ground, citing), one for specialists (SFINCS set-up,
+  ground model, rivers, roughness, infiltration, validation against Copernicus EMSN191, people allocation, priority),
+  the depth classes, the sources with licences, and the limits. Its numbers come from `METHODS.md`,
+  `LIMITATIONS.md` and the catalogue; keep them in step at each release.
+- **Water depth key:** out of the panel and onto the map (bottom left, above the scale; lifted above the sheet on
+  phones): the five colours with their bounds. Tapping it opens the pictograms, the words per class and the method
+  page.
+- **Most affected neighbourhoods:** water bars instead of rows of person icons. Each bar's length is the people in more
+  than 0.5 m of water (on the largest), with the share of the neighbourhood's residents under it; the water rises or
+  falls in place when the storm changes. A share shows what a count hides: Quartier Industriel has fewer people
+  affected than Buyenzi but 49 % of its residents against 14 %.
+
 ## 6. Backlog, ranked by value for effort
 
 1. **Redo the SFINCS runs with a measured-canopy roughness** (lab work, see LIMITATIONS.md). Until then the most

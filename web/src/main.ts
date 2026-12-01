@@ -13,6 +13,7 @@ import { initIntro } from "./ui/intro";
 import { forgetGauge, insightFlag, insightSummary, renderInsight, type Insight } from "./ui/insight";
 import { renderLimits } from "./ui/limits";
 import { buildPanel, type Panel } from "./ui/panel";
+import { renderDepthKey } from "./ui/depthkey";
 import { previewSection } from "./ui/preview";
 import { announce, renderSummary } from "./ui/summary";
 
@@ -294,7 +295,12 @@ async function main(): Promise<void> {
 
   const set3D = (on: boolean): void => { st = { ...st, threeD: on }; api.set3D(on, st); panel.refresh(st); syncUrl(); syncHint(); };
   api.onToggle3D(set3D);
+  // the water depth key sits on the map, bottom left above the scale (it left the panel to keep the panel short)
+  const keyHost = document.createElement("div");
+  keyHost.className = "maplibregl-ctrl dkey-host";
+  api.map.addControl({ onAdd: () => keyHost, onRemove: () => keyHost.remove() }, "bottom-left");
   const mount = (): void => {
+    renderDepthKey(keyHost, release.catalog.depth_classes);
     panel = buildPanel($("panel-body"), release, st, {
       scenario,
       layer: (id, on) => update({ ...st, layers: { ...st.layers, [id]: { ...st.layers[id], on } } }),

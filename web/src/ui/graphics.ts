@@ -261,27 +261,27 @@ function pill(x0: number, y0: number, x1: number, y1: number, w: number): string
   const r = w / 2, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = ((y1 - y0) / L) * r, ny = (-(x1 - x0) / L) * r;
   return `M${r2(x0 + nx)} ${r2(y0 + ny)}A${r2(r)} ${r2(r)} 0 0 0 ${r2(x0 - nx)} ${r2(y0 - ny)}L${r2(x1 - nx)} ${r2(y1 - ny)}A${r2(r)} ${r2(r)} 0 0 0 ${r2(x1 + nx)} ${r2(y1 + ny)}Z`;
 }
-/** A smooth standing pictogram (round head, rounded shoulders, tapered torso, pill arms and legs), the international
- *  pedestrian-sign family rather than a diagram: it reads as a person at a glance, in any language. */
-function pictogram(cx: number, g: number, H: number, child: boolean): { d: string; neck: string | null; cy: number; r: number; half: number } {
-  // proportions of stature: a young child has a bigger head, shorter legs, wider shoulders for its height
+/** A standing figure in the family of Apple's SF Symbols "figure.stand": a large round head clear of the body, rounded
+ *  shoulders flowing into a narrow tapered torso, thick limbs with round ends (arms joined at the shoulders and angled a
+ *  little away, legs set apart). It reads as a person at a glance, in any language, and stays legible at 30 px. */
+export function pictogram(cx: number, g: number, H: number, child: boolean): { d: string; neck: string | null; cy: number; r: number; half: number } {
+  // fractions of stature, measured up from the ground (a young child: bigger head, shorter legs, sturdier limbs)
   const P = child
-    ? { r: 0.105, yS: 0.73, sh: 0.15, yHip: 0.43, hip: 0.11, leg: 0.1, legX: 0.055, arm: 0.075, hand: 0.4, armOut: 0.035 }
-    : { r: 0.068, yS: 0.815, sh: 0.118, yHip: 0.5, hip: 0.085, leg: 0.074, legX: 0.044, arm: 0.06, hand: 0.42, armOut: 0.05 };
-  const r = P.r * H, cy = g - H + r, yS = g - P.yS * H, yHip = g - P.yHip * H, sh = P.sh * H, hp = P.hip * H, rs = sh * 0.45;
+    ? { r: 0.12, yS: 0.7, sh: 0.19, yHip: 0.4, hip: 0.13, arm: 0.11, armX: 0.165, handX: 0.22, hand: 0.37, leg: 0.13, legX: 0.065 }
+    : { r: 0.09, yS: 0.78, sh: 0.17, yHip: 0.45, hip: 0.11, arm: 0.09, armX: 0.15, handX: 0.205, hand: 0.45, leg: 0.11, legX: 0.058 };
+  const r = P.r * H, cy = g - H + r, yS = g - P.yS * H, yHip = g - P.yHip * H, sh = P.sh * H, hp = P.hip * H, rs = sh * 0.5;
   const X = (v: number): number => r2(cx + v);
-  // torso: rounded shoulders, tapering to the hips, slightly rounded at the bottom
-  let d = `M${X(-sh + rs)} ${r2(yS)}H${X(sh - rs)}Q${X(sh)} ${r2(yS)} ${X(sh)} ${r2(yS + rs)}L${X(hp)} ${r2(yHip - hp * 0.3)}Q${X(hp)} ${r2(yHip)} ${X(hp * 0.6)} ${r2(yHip)}` +
-    `H${X(-hp * 0.6)}Q${X(-hp)} ${r2(yHip)} ${X(-hp)} ${r2(yHip - hp * 0.3)}L${X(-sh)} ${r2(yS + rs)}Q${X(-sh)} ${r2(yS)} ${X(-sh + rs)} ${r2(yS)}Z`;
-  const lw = P.leg * H, aw = P.arm * H, gap = Math.max(1.5, 0.012 * H);
+  // torso: round shoulders (a quarter turn each), straight taper to the hips, round at the bottom
+  let d = `M${X(-sh + rs)} ${r2(yS)}H${X(sh - rs)}Q${X(sh)} ${r2(yS)} ${X(sh)} ${r2(yS + rs)}L${X(hp)} ${r2(yHip - hp * 0.5)}Q${X(hp)} ${r2(yHip)} ${X(hp * 0.4)} ${r2(yHip)}` +
+    `H${X(-hp * 0.4)}Q${X(-hp)} ${r2(yHip)} ${X(-hp)} ${r2(yHip - hp * 0.5)}L${X(-sh)} ${r2(yS + rs)}Q${X(-sh)} ${r2(yS)} ${X(-sh + rs)} ${r2(yS)}Z`;
+  const aw = P.arm * H, lw = P.leg * H;
   for (const sg of [1, -1]) {
-    // legs from just inside the hips to the ground (the pill's round end is the foot)
-    d += pill(cx + sg * P.legX * H, yHip - lw * 0.2, cx + sg * (P.legX * H + 0.004 * H), g - lw / 2, lw);
-    // arms hang a little away from the body
-    const ax0 = cx + sg * (sh + gap + aw / 2 - 0.01 * H), ax1 = cx + sg * (sh + gap + aw / 2 + P.armOut * H * 0.4);
-    d += pill(ax0, yS + aw / 2 + 0.01 * H, ax1, g - P.hand * H, aw);
+    // arm from inside the shoulder's curve, slightly out to the hand
+    d += pill(cx + sg * P.armX * H, yS + aw * 0.55, cx + sg * P.handX * H, g - P.hand * H, aw);
+    // leg from inside the hip to the ground (the round end is the foot)
+    d += pill(cx + sg * P.legX * H, yHip - lw * 0.6, cx + sg * P.legX * H, g - lw / 2, lw);
   }
-  return { d, neck: null, cy: r2(cy), r: r2(r), half: sh + gap + aw + P.armOut * H * 0.4 + 1 };
+  return { d, neck: null, cy: r2(cy), r: r2(r), half: P.handX * H + aw / 2 + 1 };
 }
 const figHalf = (H: number, b: Body): number => figPaths(0, 0, H, b, 0).half + 1;
 
@@ -793,7 +793,7 @@ function roving(root: HTMLElement, btns: HTMLElement[], go: (i: number) => void)
 // ---- scenario buttons ------------------------------------------------------------------------------------------------------
 export interface ScenarioItem { id: string; code: string; label: string; chance: string; rainMm?: number; level: 1 | 2 | 3; title?: string }
 /** Rain intensity: one cloud with 1, 2 or 3 streaks. */
-function cloud(n: number): SVGSVGElement {
+export function cloud(n: number): SVGSVGElement {
   const xs = n === 1 ? [19] : n === 2 ? [15, 23] : [12, 19, 26];
   return s("svg", { class: "gx-cloud", viewBox: "0 0 36 28", width: 36, height: 28, "aria-hidden": "true" },
     s("g", { fill: "currentColor" }, s("rect", { x: 7, y: 11, width: 24, height: 5 }), s("circle", { cx: 12, cy: 11, r: 5 }), s("circle", { cx: 19, cy: 8.5, r: 6.5 }), s("circle", { cx: 26, cy: 11, r: 5 })),
