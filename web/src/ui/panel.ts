@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { CODE_URL, FEEDBACK_URL } from "../config";
-import { SCENARIO_IDS, type Release, type ScenarioId, type Zone } from "../data";
+import { LAKE_KEYS, RAIN_KEYS, RUSIZI_KEYS, SCENARIO_IDS, cellKey, scenarioOf, type Drivers, type Release, type ScenarioId, type Zone } from "../data";
 import { nf, people, t } from "../i18n";
 import { GROUPS, LAYER_BY_ID, type Basis, type LayerId } from "../layers";
 import type { AppState } from "../state";
@@ -40,6 +40,7 @@ const swatch = (colour: string, label: string): HTMLElement => {
 export function buildPanel(root: HTMLElement, release: Release, st0: AppState, hd: PanelHandlers, extra: HTMLElement[]): Panel {
   const veg = release.catalog.vegetation;
   const flyable = release.zones.some((z) => z.bbox);
+  const ol = release.catalog.outlook; // from v20261202
 
   // --- scenario: a rain cloud (one, two or three streaks) and one word, the same switch as the place card's; the
   // rain, the yearly chance and the lake level are one tap away behind the "i" -----------------------------------------
@@ -65,6 +66,7 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
       h("span", {}, h("strong", {}, t(`sc_${id}_short`)), " · ", t("sc_detail", { rain: nf(scen(id).rain_mm, 1), h: nf(scen(id).storm_hours), lake: nf(scen(id).lake_stage_m_egm2008, 2) }),
         h("span", { class: "info-chance" }, id === "s3" ? t("gx_scen_s3_chance") : t(`sc_${id}_note`)))))),
     h("p", { class: "note" }, t("info_scen_body")),
+    release.catalog.outlook ? h("p", { class: "note" }, t("info_scen_outlook")) : null,
     h("a", { class: "info-docs", href: "/scenarios.html", target: "_blank", rel: "noopener" }, h("span", {}, t("info_docs"), " →"), h("span", { class: "note" }, t("info_docs_who"))),
     h("h3", { class: "label" }, t("info_sources")),
     h("ul", { class: "info-src" },
@@ -72,6 +74,9 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
       src("Copernicus DEM GLO-30", "https://dataspace.copernicus.eu"),
       src("ERA5 (Copernicus Climate)", "https://cds.climate.copernicus.eu"),
       src("Copernicus EMS (EMSN191)", "https://emergency.copernicus.eu"),
+      ol ? src("GloFAS v4, Copernicus EMS", "https://global-flood.emergency.copernicus.eu") : null,
+      ol ? src("Weather data by Open-Meteo.com", "https://open-meteo.com/") : null,
+      ol ? src("G-REALM (USDA, NASA)", "https://earth.gsfc.nasa.gov/gwm/lake/315") : null,
       src("WorldPop", "https://www.worldpop.org"),
       src("Google Open Buildings", "https://sites.research.google/open-buildings/"),
       src("OpenStreetMap", "https://www.openstreetmap.org"),
@@ -85,6 +90,60 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     infoBtn.setAttribute("aria-expanded", String(open));
   });
   const stats = h("dl", { class: "stats" });
+
+  // --- outlook (from v20261202): lake x Rusizi x storm, any of the 27 runs; and where today stands --------------------
+  let lastCell: Drivers = { lake: "2024", rusizi: "normal", rain: "r100" };
+  const pickers: Record<keyof Drivers, HTMLElement[]> = { lake: [], rusizi: [], rain: [] };
+  const choose = (d: Drivers): void => {
+    const id = ol?.cells[cellKey(d)];
+    if (id) hd.scenario(id);
+  };
+  const picker = (what: keyof Drivers, keys: string[], word: (k: string) => string, tip: (k: string) => string): HTMLElement => {
+    const label = t(what === "lake" ? "o_lake" : what === "rusizi" ? "o_rus" : "o_rain");
+    const grp = h("div", { class: "o-seg", role: "radiogroup", "aria-label": t("o_aria", { what: label }) });
+    const btns = keys.map((k) => {
+      const b = h("button", { type: "button", role: "radio", "aria-checked": "false", tabindex: "-1", "data-k": k, title: tip(k) }, word(k));
+      b.addEventListener("click", () => choose({ ...lastCell, [what]: k }));
+      return b;
+    });
+    grp.addEventListener("keydown", (e) => { // arrow keys move along the row (radio-group pattern)
+      const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (i < 0 || !step) return;
+      e.preventDefault();
+      const j = (i + step + btns.length) % btns.length;
+      btns[j].focus();
+      btns[j].click();
+    });
+    grp.append(...btns);
+    pickers[what] = btns;
+    return h("div", { class: "o-row" }, h("span", { class: "o-lab" }, label), grp);
+  };
+  const flow = (k: string): number => ol?.drivers.rusizi.find((d) => d.key === k)?.m3s ?? 0;
+  const nowBox = h("div", { class: "o-now" });
+  const outlookSec = ol ? h("section", { class: "outlook" },
+    h("h2", { class: "label" }, t("o_sec")),
+    h("p", { class: "note" }, t("o_intro")),
+    picker("lake", LAKE_KEYS, (k) => t(`o_lake_${k}`), (k) => t(`o_lake_${k}_t`)),
+    picker("rusizi", RUSIZI_KEYS, (k) => t(`o_rus_${k}`), (k) => t(`o_rus_${k}_t`, { q: nf(Math.round(flow(k))) })),
+    picker("rain", RAIN_KEYS, (k) => t(`o_rain_${k}`), (k) => t(`o_rain_${k}_long`)),
+    nowBox,
+    h("p", { class: "note o-bias" }, t("o_bias"))) : null;
+  if (ol) {
+    const now = ol.now;
+    const ageDays = (d: string): number => (Date.now() - Date.parse(d)) / 86_400_000;
+    const old = [now.lake?.date, now.rusizi?.issued].some((d) => d && ageDays(d) > 30);
+    const go = h("button", { type: "button", class: "inline-link o-go" }, t("o_now_go"), " →");
+    go.addEventListener("click", () => choose({ lake: now.lake?.row ?? lastCell.lake, rusizi: now.rusizi?.row ?? lastCell.rusizi, rain: lastCell.rain }));
+    nowBox.append(h("h3", { class: "label" }, t("o_now")),
+      h("ul", { class: "o-now-list" },
+        now.lake ? h("li", {}, t("o_now_lake", { m: nf(now.lake.m, 2), date: now.lake.date, row: t(`o_lake_${now.lake.row}`) })) : null,
+        h("li", {}, now.rusizi ? t(now.rusizi.share_of_years_below_pct > 0 ? "o_now_rus" : "o_now_rus_low", { q: nf(Math.round(now.rusizi.max_m3s)), until: now.rusizi.until, issued: now.rusizi.issued,
+          pct: nf(now.rusizi.share_of_years_below_pct), row: t(`o_rus_${now.rusizi.row}`) }) : t("o_now_rus_none")),
+        h("li", {}, t("o_now_rain"))),
+      ...(old ? [h("p", { class: "note o-old" }, t("o_now_old"))] : []), go);
+    nowBox.classList.toggle("is-old", old);
+  }
 
   // --- mobile sheet head ----------------------------------------------------------------------------------------
   const handle = h("button", { type: "button", class: "sheet-handle", "aria-expanded": "false", "aria-controls": "panel-main" });
@@ -159,6 +218,7 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     h("section", { class: "first" }, searchBox(release.zones, (z) => hd.zone(z))),
     h("section", {}, h("div", { class: "label-row" }, h("h2", { class: "label", id: "sc-label" }, t("sec_scenario")), infoBtn),
       panelStorms.el, info, stats),
+    outlookSec,
     h("section", {}, h("h2", { class: "label" }, t("sec_top")), bars, h("p", { class: "note" }, flyable ? t("top_note") : t("top_note").split(". ")[0] + ".")),
     fold(t("sec_layers"), ...layerGroups),
     extra.length ? fold(t("sec_view"), ...extra) : null, // the 3D / 2D switch is on the map
@@ -184,12 +244,23 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
   const zoneKey = (z: Zone): string => String(z.id ?? z.name);
 
   function refresh(st: AppState): void {
-    const sc = release.catalog.scenarios.find((s) => s.id === st.scenario)!;
+    const sc = scenarioOf(release, st.scenario)!;
     const ex = release.summary[st.scenario];
+    const headline = SCENARIO_IDS.includes(st.scenario);
     for (const set of [radios, sheetRadios]) for (const r of set) {
       const on = r.dataset.id === st.scenario;
       r.setAttribute("aria-checked", String(on));
-      r.tabIndex = on ? 0 : -1;
+      r.tabIndex = on || (!headline && r.dataset.id === "s1") ? 0 : -1; // a matrix cell is shown: the group stays reachable
+    }
+    if (sc.drivers) lastCell = sc.drivers;
+    for (const what of ["lake", "rusizi", "rain"] as (keyof Drivers)[]) {
+      for (const b of pickers[what]) {
+        const on = !!sc.drivers && b.dataset.k === sc.drivers[what];
+        b.setAttribute("aria-checked", String(on));
+        b.tabIndex = on || (!sc.drivers && b.dataset.k === lastCell[what]) ? 0 : -1;
+        // a combination with no run in this release (only in a partial development build) cannot be picked
+        (b as HTMLButtonElement).disabled = !ol?.cells[cellKey({ ...lastCell, [what]: b.dataset.k })];
+      }
     }
     const pp = `${t("approx")} ${people(ex.people_ge_0p5m)}`;
     const stat = (label: string, value: string, lead = false): Node[] => [h("dt", { class: lead ? "lead" : undefined }, label), h("dd", { class: lead ? "lead" : undefined }, value)];

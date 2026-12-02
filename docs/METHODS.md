@@ -3,35 +3,81 @@
 A screening-level flood exposure analysis for Bujumbura. Everything is **modelled** (pilot version); see
 [LIMITATIONS.md](LIMITATIONS.md).
 
+## Area
+
+From release v20261202 the model covers **x 744–772 km, y 9620–9640 km** (EPSG:32735; lab `scripts/flood/domain.py`,
+key `w744`): Kanyosha to Gatumba and over the Rusizi to its DR Congo bank. The Burundi / DR Congo border (OpenStreetMap
+national boundary) runs at x = 746.1–748.5 km there; the DR Congo bank is modelled because the Rusizi overflows to both
+sides, and a domain edge on the border would wall the water in. **Only Burundi is published**: depth outside the national
+boundary is set to nodata, and buildings and people are counted in Burundi only. Earlier releases stopped at x = 752 km.
+
+Inside the old 20 × 20 km grid every input is the published one, cell for cell (the GLO-30 surface, roughness, curve
+numbers, the 28 inflows and the drainage network; lab `tests/test_gatumba_outlook.py`), and the new S1–S3 match the
+v20261201 runs east of 756 km (agreement 0.999–1.0 on land wet at 0.15 m; 99 % of depth differences under 1 cm). The
+ground model differs only in the first 190 m east of the old edge, where the opening and pit fill now see past it.
+
 ## Scenarios
 
-| Id | Name | SFINCS run | Rain | Lake stage (EGM2008) |
-|---|---|---|---|---|
-| S1 | Frequent storm | `r20_s1_central_full` | 64.6 mm in 6 h (10-yr) | 772.50 m |
-| S2 | Severe storm | `r20_s2_central_full` | 100.4 mm in 6 h (100-yr) | 772.50 m |
-| S3 | Copernicus benchmark | `r20_s3_central_full` | 162.5 mm in 8 h | 772.95 m |
+Three headline storms (keys 1, 2, 3) and the **outlook**: every combination of three lake levels, three Rusizi flows and
+three rains, 27 runs (lab `scripts/flood/run_outlook_matrix.py`). S1 and S2 are two of the 27; S3 is the Copernicus
+benchmark.
 
-SFINCS 2.0 (hydromt-sfincs 2.0.0) at 20 m, rivers included, all three with the same set-up (lab
-`scripts/flood/run_sfincs_scenario.py --dem glo30_morph_nosat --manning-file mannings_n_10m_canopy_measured_nosat.tif
---res 20 --subgrid-px 4 --inflows central --channels rivers_roads --collectors assumed`):
+| Id | Name | Lab run | Rain | Lake (EGM2008) | Rusizi |
+|---|---|---|---|---|---|
+| S1 | Frequent storm | `ow_2024_normal_r10` | 64.6 mm in 6 h (10-yr) | 772.50 m | 294 m³/s (normal) |
+| S2 | Severe storm | `ow_2024_normal_r100` | 100.4 mm in 6 h (100-yr) | 772.50 m | 294 m³/s (normal) |
+| S3 | Copernicus benchmark | `ow_s3_benchmark` | 162.5 mm in 8 h | 772.95 m | 294 m³/s (normal) |
+
+Outlook drivers (`o_<lake>_<rusizi>_<rain>` in `catalog.json`):
+
+| Driver | Levels |
+|---|---|
+| Lake Tanganyika | `mean` 769.89 m (1992–2026 mean), `2024` 772.50 m (2024 peak), `high` 772.95 m (Copernicus EMSN191 scenario 4); G-REALM altimetry |
+| Rusizi | `normal` 294 m³/s (median daily flow), `annual_max` 551 m³/s (median annual maximum), `record` 1,025 m³/s (2016, the largest); GloFAS v4 reanalysis 1997–2022 |
+| Rain | `r0` none, `r10` 64.6 mm in 6 h, `r100` 100.4 mm in 6 h (ERA5 design storms, as S1 / S2) |
+
+SFINCS 2.0 (hydromt-sfincs 2.0.0) at 20 m, rivers included, every run with the same set-up (lab
+`scripts/flood/run_sfincs_scenario.py --domain w744 --dem glo30_morph_nosat --manning-file
+mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows central --channels rivers_roads
+--collectors assumed`):
 
 - **Ground:** Copernicus DEM GLO-30, made into a ground model by a morphological opening (70 m disk) on built-up and tree
   cells (ESA WorldCover 2021 and open building footprints), never above the radar surface and with no artificial pits.
   The lake is flat at 770.0 m; the solver puts a synthetic 768 m bed under open water.
-- **Rivers:** 28 inflows covering 1,016 km2, basins drawn by D8 routing on Copernicus GLO-90. SCS runoff; time of
-  concentration the mean of Kirpich and the NRCS lag equation; the storm moves across the basins at 20 km/h, so peaks
-  arrive in turn (before v20261201 every peak arrived at once).
+- **Rivers:** 35 rain-fed inflows (the 28 of earlier releases, unchanged, plus 7 small basins on the plain and the DR
+  Congo hills west of the Rusizi), basins drawn by D8 routing on Copernicus GLO-90. SCS runoff; time of concentration
+  the mean of Kirpich and the NRCS lag equation; the storm moves across the basins at 20 km/h, so peaks arrive in turn.
+- **Rusizi:** a boundary river, not an SCS basin (its catchment reaches Lake Kivu, outside the terrain data). It enters
+  at the north edge on the OpenStreetMap main channel (D8 on the flat delta put it 1.7 km west, on the small border
+  branch) at a **constant** discharge for the whole run. Storm runs start with 12 h of Rusizi and lake alone, then the
+  storm, then 36 h as before (48 h in all); runs without a storm last 36 h. The flows come from the GloFAS v4 reanalysis
+  (lab `scripts/flood/rusizi_design_flows.py`), which is not calibrated on the Rusizi: see LIMITATIONS.md.
 - **Drainage:** river and canal channels (OpenStreetMap, named rivers with their own sections) and assumed side drains
   on main roads are cut into a 5 m copy of the ground used by the sub-grid; inflows with no mapped channel get a
-  channel traced downhill. Assumed underground collectors in eight central quarters (four documented, four assumed)
+  channel traced downhill. The main Rusizi is 70 m wide (open water measured along it in ESA WorldCover 2021: 71–81 m)
+  and 3 m deep (assumed); the Petite Rusizi, the border branch past Gatumba, 10 m by 1.5 m (assumed; WorldCover sees
+  almost no open water there). Assumed underground collectors in eight central quarters (four documented, four assumed)
   are one-way SFINCS drainage links to the nearest river, sized for 30 mm/h. Sources and assumptions:
   `buja_flood_forecast/06_validation_and_reports/drainage_rebuild/drainage_and_inflow_rebuild.md`.
-- **Roughness:** measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18.
+- **Roughness:** measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18;
+  roads 0.020; elsewhere 0.035. The new strip uses the same rules on the same sources (lab
+  `scripts/terrain/build_domain_roughness.py`, which first reproduces the published raster exactly).
 - **Buildings in the model and in the app:** OpenStreetMap and Google Open Buildings 2.5D only.
 - **Curve numbers:** ISRIC SoilGrids and land cover; built-up cells without soil data use group D, CN 92.
-- S2 and S1 run for 36 h, S3 for 16 h. Depth is the maximum over the run.
+- Depth is the maximum over the run. Each run reports whether it was still filling at its end (`settling` in
+  `run.json`); none of the 28 grew by more than 5 % in its last 6 h.
 
-All three were run for release v20261201 (2026-12-01).
+All 28 were run for release v20261202 (2026-12-01 and 02). Report: lab
+`06_validation_and_reports/outlook_matrix/outlook_matrix_report.md`.
+
+## Where are we now (the outlook's "now" strip)
+
+The app never forecasts rain or flooding. Under the outlook it shows two observed or third-party values, with dates:
+the latest Lake Tanganyika level from G-REALM (`lake_levels.json` of the lab) and the highest daily Rusizi flow in the
+latest saved GloFAS v4 30-day forecast (Open-Meteo flood API), ranked against the 1997–2022 GloFAS annual maxima. For
+each, the matching row is the lowest row at or above today's value, so the outlook never understates. The rain row says
+there is no rain forecast here and points to IGEBU. Values older than 30 days are greyed out. `pipelines/outlook.py`
+builds this block at `make dist`; refresh the GloFAS file first with the lab's `scripts/forecast/fetch_forecast_forcing.py`.
 
 ## Depth per building
 
@@ -51,13 +97,18 @@ People are published per H3 hex and per neighbourhood only, never per building.
 ## Priority (a screening rank)
 
 For each H3 cell (resolution 9, about 0.1 km2): people in buildings flooded 0.5 m or deeper in S2, times
-(0.5 + 0.5 x the share of the three scenarios that flood any building in the cell at 0.5 m), converted to a percentile
-rank. Its three inputs are people, S2 depth and how often the cell floods. It says where to look first, not where to act.
+(0.5 + 0.5 x the share of the three headline scenarios that flood any building in the cell at 0.5 m), converted to a
+percentile rank. The 24 other outlook runs do not enter it. Its three inputs are people, S2 depth and how often the cell floods. It says where to look first, not where to act.
 
 ## Neighbourhoods
 
 Voronoi cells around the 77 `neighbourhood_places` points, clipped to the Mairie outline. They are approximate and
-labelled so in the app. They are not official administrative units. 45 cells fall inside the outline. Each has a
+labelled so in the app. They are not official administrative units. 45 cells fall inside the outline. From v20261202
+three more cells cover Gatumba and the Rusizi plain west of the Mairie (Mutimbuzi commune), to the DR Congo border:
+Voronoi cells of the three named OpenStreetMap places there (Gatumba, Vugizo, Gasho), clipped to Burundi land west of the
+Mairie's western edge (x < 754.3 km). OpenStreetMap maps no commune boundary and no quarter names there, so these cells
+are coarse (Gatumba's covers 51 km²). They take ids 46–48, so the 45 Mairie cells keep theirs; the plain village of
+Vugizo is labelled "Vugizo (village)" because a Mairie quarter has the same name. Each has a
 stable `id` (two places share the name Mutimbuzi; their labels carry the OSM class), a label point and a bounding box
 for the app's search and fly-to (`lon`, `lat`, `minx` ... `maxy` in `exposure_zones.csv`).
 
@@ -66,5 +117,6 @@ for the app's search and fly-to (`lon`, `lat`, `minx` ... `maxy` in `exposure_zo
 `canopy_pct`: share of the cell's ground under canopy 2 m or taller, from the 1 m Meta and WRI canopy height map,
 sampled 1 in 25 cells (nearest, not maximum, so the share is unbiased). `trees_ha`: CHM-detected trees per hectare (a
 lower bound under closed canopy). Median over the 45 cells: 11.9 % and 7 trees/ha; range 1.6 % (Rukaramu) to 37.1 %
-(Kiriri). Neither value is a flood-protection measure. (`roughness_test_pct`, the overlap with the synthetic roughness
+(Kiriri). Neither value is a flood-protection measure. The canopy mosaic and the tree detection stop at x = 752 km,
+so the three Gatumba-plain cells have no value (blank, not 0). (`roughness_test_pct`, the overlap with the synthetic roughness
 block of the earlier runs, is gone from v20261128.)

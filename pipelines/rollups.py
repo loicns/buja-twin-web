@@ -13,13 +13,43 @@ import pandas as pd
 from shapely import MultiPoint, voronoi_polygons
 from shapely.geometry import Polygon
 
-from common import EXPORTS, SCENARIOS
+from common import AOI, DEM, EXPORTS, PLACES_OSM, SCENARIOS, burundi
 
 SIDS = list(SCENARIOS)
 
 
+def west_zones(mairie_outline) -> gpd.GeoDataFrame:
+    """From v20261202: Gatumba and the Rusizi plain west of the Mairie (Mutimbuzi commune, Bujumbura Rural), to the DR
+    Congo border. No commune boundary and no quarter names are mapped there (OpenStreetMap names three places: Gatumba,
+    Vugizo, Gasho), so: Voronoi cells of those OSM places, clipped to Burundi land west of the Mairie's western edge.
+    They are coarse and labelled approximate like the rest."""
+    import rasterio
+    from rasterio.features import shapes
+    from shapely.geometry import box, shape
+    from shapely.ops import unary_union
+
+    x_east = mairie_outline.bounds[0]
+    region = burundi().intersection(box(AOI[0], AOI[1], x_east, AOI[3])).difference(mairie_outline)
+    with rasterio.open(DEM) as r:       # land = ground above the flat lake (770.0 m), on a 50 m grid
+        f = 5
+        z = r.read(1)[: r.height // f * f, : r.width // f * f].reshape(r.height // f, f, r.width // f, f).max(axis=(1, 3))
+        t = r.transform * r.transform.scale(f, f)
+        land = unary_union([shape(g) for g, v in shapes((z > 770.01).astype("uint8"), transform=t) if v == 1])
+    region = region.intersection(land)
+    pl = gpd.read_file(PLACES_OSM).to_crs(32735)
+    pl = pl[pl.name.notna() & pl.within(region)][["name", "fclass", "geometry"]].reset_index(drop=True)
+    cells = voronoi_polygons(MultiPoint(list(pl.geometry)), extend_to=region.buffer(5000))
+    z = gpd.GeoDataFrame(geometry=list(cells.geoms), crs=32735)
+    z = gpd.sjoin(z, pl, predicate="contains").drop(columns="index_right")
+    z["geometry"] = z.geometry.intersection(region)
+    z = z[~z.geometry.is_empty & (z.geometry.area > 1e4)]
+    z["group"] = "gatumba_plain"
+    return z.sort_values("name").reset_index(drop=True)
+
+
 def neighbourhood_zones() -> gpd.GeoDataFrame:
-    """Voronoi cells of the 77 neighbourhood points, clipped to the Mairie outline (approximate)."""
+    """Voronoi cells of the 77 neighbourhood points, clipped to the Mairie outline (approximate); then, from v20261202,
+    the cells of west_zones() with the next ids, so the Mairie cells keep their ids."""
     places = gpd.read_file(EXPORTS / "administrative_boundaries.gpkg", layer="neighbourhood_places")
     mairie = gpd.read_file(EXPORTS / "administrative_boundaries.gpkg", layer="bujumbura_mairie_boundary")
     outline = mairie.geometry.union_all()
@@ -34,6 +64,13 @@ def neighbourhood_zones() -> gpd.GeoDataFrame:
     dup = zones["name"].duplicated(keep=False)
     zones.loc[dup, "name"] = zones.loc[dup, "name"] + " (" + zones.loc[dup, "fclass"].astype(str) + ")"
     zones = zones.sort_values(["name"]).reset_index(drop=True)
+    zones["group"] = "mairie"
+    west = west_zones(outline)
+    # a plain village can share a Mairie quarter's name (Vugizo): the Mairie cell keeps its name and id
+    clash = west.name.isin(zones.name)
+    west.loc[clash, "name"] = west.loc[clash, "name"] + " (" + west.loc[clash, "fclass"].astype(str) + ")"
+    assert not set(west.name) & set(zones.name), "a west place still has the name of a Mairie place"
+    zones = pd.concat([zones, west.to_crs(zones.crs)], ignore_index=True)
     zones.insert(0, "id", range(1, len(zones) + 1))
     zones["area_km2"] = (zones.geometry.area / 1e6).round(2)
     return zones

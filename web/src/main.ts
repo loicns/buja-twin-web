@@ -16,6 +16,7 @@ import { buildPanel, type Panel } from "./ui/panel";
 import { renderDepthKey } from "./ui/depthkey";
 import { previewSection } from "./ui/preview";
 import { announce, renderSummary } from "./ui/summary";
+import { scName, validScenario } from "./scenario";
 
 // MapLibre is about 1 MB: it loads in its own chunk, in parallel with the data, while the cover and panel paint.
 const lazyMap = import("./map");
@@ -72,6 +73,7 @@ async function main(): Promise<void> {
     loading.replaceChildren(t("error"), import.meta.env.DEV ? ` (${DATA_BASE})` : "", retry);
     return;
   }
+  st = { ...st, scenario: validScenario(release, st.scenario) }; // a link may name a scenario this release lacks
   setCalibration(calibrationStatus(release.validation));
   applyStatic(); // the header chip and cover text follow the release's calibration status
   intro.fill(release);
@@ -95,8 +97,14 @@ async function main(): Promise<void> {
     syncHint();
     renderIns();
     if (changed) {
+      // an open card on a point needs the depth of a newly picked matrix cell (read on demand, one archive per cell)
+      const open = ins;
+      if (open?.at && open.depth && open.depth[st.scenario] === undefined) {
+        const at = open.at, sc = st.scenario;
+        void api.depthAt(at[0], at[1], [sc]).then((d) => { if (ins === open && open.depth) { open.depth[sc] = d[sc] ?? null; renderIns(); } });
+      }
       const delta = compareDelta();
-      announce(`${t("announce_scenario", { name: t(`sc_${st.scenario}`), p: people(release.summary[st.scenario].people_ge_0p5m) })} ${delta}`.trim());
+      announce(`${t("announce_scenario", { name: scName(release, st.scenario), p: people(release.summary[st.scenario].people_ge_0p5m) })} ${delta}`.trim());
       if (delta) toast(delta, 6000);
       if (hintOn || !seenCompare()) { hintOn = false; markCompare(); placeHint(); }
     }
@@ -240,7 +248,7 @@ async function main(): Promise<void> {
     if (next.at) {
       const at = next.at;
       const timeout = new Promise<null>((r) => window.setTimeout(() => r(null), 5000));
-      void Promise.all([Promise.race([api.depthAt(at[0], at[1]), timeout]), Promise.race([api.elevationAt(at[0], at[1]), timeout])]).then(([depth, elev]) => {
+      void Promise.all([Promise.race([api.depthAt(at[0], at[1], [st.scenario]), timeout]), Promise.race([api.elevationAt(at[0], at[1]), timeout])]).then(([depth, elev]) => {
         if (ins !== next) return; // replaced meanwhile
         next.depth = depth ?? { s1: null, s2: null, s3: null };
         next.elev = elev;

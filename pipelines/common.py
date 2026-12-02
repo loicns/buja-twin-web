@@ -20,13 +20,35 @@ RUNS = LAB / "04_models/sfincs/runs"
 # Copernicus DEM GLO-30 turned into a ground model (morphological opening on built-up and tree cells, open-data
 # footprints only; lab scripts/terrain/build_glo30_ground_dem.py --suffix _nosat). Same 10 m grid as the depth rasters.
 # The lake is held flat at 770.0 m. This is the "ground_dem_10m.tif" of the lab's GLO-30 export.
-DEM = LAB / "02_processed/terrain/dem_glo30_morph_10m_nosat.tif"
+# From v20261202 the model domain reaches west to the DR Congo bank of the Rusizi (lab scripts/flood/domain.py, key
+# w744: x 744-772 km, y 9620-9640 km), so the ground and every depth raster are on that 2800 x 2000 grid. Its eastern
+# 2000 columns are the earlier grid, cell for cell.
+DEM = LAB / "02_processed/terrain/dem_glo30_morph_10m_nosat_w744.tif"
+MODEL_BOUNDS = (744000, 9620000, 772000, 9640000)
 
 # Buildings: OpenStreetMap footprints (source google_vrt / default_3.5m) + Google Open Buildings 2.5D
 # (google_ai_extracted), with the satellite-traced parcels already removed. The lab's flood model used this layer.
 BUILDINGS = LAB / "02_processed/buildings/bujumbura_buildings_3d_no_satai.shp"
 OPEN_SOURCES = {"google_ai_extracted", "google_vrt", "default_3.5m"}
-AOI = (751000, 9607000, 772000, 9640000)  # building area, EPSG:32735 (minx, miny, maxx, maxy)
+AOI = (744000, 9607000, 772000, 9640000)  # building area, EPSG:32735 (minx, miny, maxx, maxy); west edge 751 km before v20261202
+
+# Only Burundi is published. The model runs over the DR Congo bank too (the Rusizi overflows to both sides), but depth,
+# buildings and people are cut at the national boundary (OpenStreetMap, Geofabrik extract, ODbL).
+ADMIN = LAB / "01_raw/hydrography/osm/gis_osm_adminareas_a_free_1.shp"
+PLACES_OSM = LAB / "01_raw/hydrography/osm/gis_osm_places_free_1.shp"
+
+
+def burundi():
+    """Burundi's national boundary as one shapely geometry in EPSG:32735."""
+    import geopandas as gpd
+    a = gpd.read_file(ADMIN)
+    return a[a["fclass"] == "national"].to_crs(32735).geometry.union_all()
+
+
+def burundi_mask(transform, shape):
+    """True on raster cells (EPSG:32735 grid) whose centre is in Burundi."""
+    from rasterio.features import geometry_mask
+    return ~geometry_mask([burundi()], out_shape=shape, transform=transform)
 
 # Rivers and streams: OpenStreetMap waterways (Geofabrik extract, ODbL)
 WATERWAYS = TWIN / "01_raw/hydrography/osm/gis_osm_waterways_free_1.shp"
@@ -35,9 +57,42 @@ WATERWAYS = TWIN / "01_raw/hydrography/osm/gis_osm_waterways_free_1.shp"
 # (06_validation_and_reports/drainage_rebuild/): same ground (GLO-30 morph, no satellite-traced footprints), roughness
 # (mannings_n_10m_canopy_measured_nosat.tif) and storms as the v20261128 "_clean" runs, plus river channels, assumed
 # road drains and collectors, and staggered river inflows (--inflows central --channels rivers_roads --collectors assumed).
-SCENARIOS = {"s1": "r20_s1_central_full",
-             "s2": "r20_s2_central_full",
-             "s3": "r20_s3_central_full"}
+# From v20261202 every scenario is a run of the lab's outlook matrix (scripts/flood/run_outlook_matrix.py) on the wider
+# domain: lake stage x Rusizi flow x rain, 27 runs, plus the Copernicus benchmark. The three headline scenarios keep their
+# ids, keys and links: S1 and S2 are the matrix cells with the 2024 lake, the Rusizi at its normal flow and the 10-year /
+# 100-year storm; S3 is the benchmark storm with the Rusizi at its normal flow.
+OUTLOOK = {
+    "lake": [("mean", 769.89), ("2024", 772.50), ("high", 772.95)],                  # m EGM2008
+    "rusizi": [("normal", None), ("annual_max", None), ("record", None)],          # m3/s from rusizi_flows.json
+    "rain": [("r0", None), ("r10", 10), ("r100", 100)],                             # return period, years
+}
+RUSIZI_FLOWS = LAB / "02_processed/hydrology/rusizi_flows.json"
+LAKE_LEVELS = LAB / "02_processed/hydrology/lake_levels.json"
+
+
+def matrix_run(lake: str, rusizi: str, rain: str) -> str:
+    return f"ow_{lake}_{rusizi}_{rain}"
+
+
+HEADLINE = {"s1": matrix_run("2024", "normal", "r10"),
+            "s2": matrix_run("2024", "normal", "r100"),
+            "s3": "ow_s3_benchmark"}
+MATRIX = {f"o_{lk}_{rs}_{rn}": matrix_run(lk, rs, rn)
+          for lk, _ in OUTLOOK["lake"] for rs, _ in OUTLOOK["rusizi"] for rn, _ in OUTLOOK["rain"]}
+# scenario id -> run. A matrix cell that IS a headline scenario is listed once, under its headline id.
+SCENARIOS = {**HEADLINE, **{k: v for k, v in MATRIX.items() if v not in HEADLINE.values()}}
+# matrix cell (lake, rusizi, rain) -> scenario id, for the app's outlook selector
+CELLS = {f"{lk}|{rs}|{rn}": next(k for k, v in SCENARIOS.items() if v == matrix_run(lk, rs, rn))
+         for lk, _ in OUTLOOK["lake"] for rs, _ in OUTLOOK["rusizi"] for rn, _ in OUTLOOK["rain"]}
+# Development only: BUJA_ALLOW_MISSING=1 builds a release from the runs that have finished (the app disables the other
+# cells). package_data.py marks such a catalog, the tests fail on it and `make upload` refuses it.
+PARTIAL = bool(os.environ.get("BUJA_ALLOW_MISSING"))
+if PARTIAL:
+    MISSING_RUNS = [r for r in SCENARIOS.values() if not (RUNS / r / "run.json").exists()]
+    SCENARIOS = {k: v for k, v in SCENARIOS.items() if v not in MISSING_RUNS}
+    CELLS = {c: s for c, s in CELLS.items() if s in SCENARIOS}
+else:
+    MISSING_RUNS = []
 
 # Calibration status of the published SFINCS runs: the one place to change when a calibration is accepted.
 # status: "none" (no run tuned against an observation), "partial" (only some part, say the lake edge, tested against
@@ -58,8 +113,9 @@ MODEL_LABEL = {"none": "SFINCS 20 m", "partial": "SFINCS 20 m (partly calibrated
 def load_buildings(columns: list[str] | None = None):
     """Open-data buildings inside the map area, with a stable 1-based id `bid` and area_m2.
 
-    The map area is the twin's building AOI, x 751-772 km, y 9607-9640 km (EPSG:32735), as in earlier releases: the
-    20 x 20 km model grid plus the southern Mairie. building_layer.py and exposure.py both call this, so ids match.
+    The map area is x 744-772 km, y 9607-9640 km (EPSG:32735): the model grid plus the southern Mairie, and from
+    v20261202 Gatumba to the DR Congo border. Buildings whose representative point is outside Burundi are left out.
+    building_layer.py and exposure.py both call this, so ids match.
     """
     import geopandas as gpd
     import numpy as np
@@ -71,7 +127,8 @@ def load_buildings(columns: list[str] | None = None):
     assert not bad.any(), f"non-open building sources: {b.loc[bad, 'source'].value_counts().to_dict()}"
     area = box(*AOI)
     pts = b.geometry.representative_point()
-    b = b[pts.within(area).to_numpy()].reset_index(drop=True)
+    keep = pts.within(area).to_numpy() & pts.within(burundi()).to_numpy()
+    b = b[keep].reset_index(drop=True)
     b.insert(0, "bid", np.arange(1, len(b) + 1, dtype="int64"))
     b["area_m2"] = b.geometry.area.round(1)
     return b

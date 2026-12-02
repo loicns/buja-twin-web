@@ -17,7 +17,7 @@ from exactextract import exact_extract
 from rasterio.io import MemoryFile
 from rasterio.transform import rowcol
 
-from common import DEM, RUNS, SCENARIOS, load_buildings
+from common import DEM, HEADLINE, RUNS, SCENARIOS, load_buildings
 
 CLASS_EDGES = [0.10, 0.50, 1.50]   # 0 dry (<0.1 m) | 1 low | 2 moderate (>=0.5 m) | 3 high (>=1.5 m)
 LAKE_LEVEL_M = 770.01              # the GLO-30 ground DEM holds open Lake Tanganyika flat at 770.0 m
@@ -90,7 +90,8 @@ def add_h3(b: pd.DataFrame, with_people: bool) -> pd.DataFrame:
             b[f"p_{sid}"] = np.where(b[f"c_{sid}"] >= 2, b["people"], 0.0)
             agg[f"p_{sid}"] = "sum"
     hexes = b.groupby("h3").agg(agg).rename(columns={"bid": "buildings"})
-    hexes["freq"] = sum((hexes[f"n_{s}"] > 0).astype(int) for s in SCENARIOS) / len(SCENARIOS)
+    # how often the cell floods: over the three headline storms only, as in every release (METHODS.md, Priority)
+    hexes["freq"] = sum((hexes[f"n_{s}"] > 0).astype(int) for s in HEADLINE) / len(HEADLINE)
     if with_people:
         hexes["priority"] = (hexes["p_s2"] * (0.5 + 0.5 * hexes["freq"])).rank(pct=True).round(3)
         hexes["rank_s2"] = hexes["priority"].rank(ascending=False, method="first").astype(int)

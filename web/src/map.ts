@@ -3,7 +3,7 @@ import { PMTiles, Protocol } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BASEMAP_STYLE } from "./config";
 import type { Release, ScenarioId, Zone } from "./data";
-import { SCENARIO_IDS } from "./data";
+import { inPublished, isHeadline, scenarioOf, SCENARIO_IDS } from "./data";
 import { AlphaClassSampler, ElevationSampler } from "./elevation";
 import { LAYERS } from "./layers";
 import type { AppState, View } from "./state";
@@ -42,8 +42,9 @@ export interface MapApi {
   flyOver(at: [number, number], threeD: boolean): void;
   /** Replace the flag's content (the scenario or the reading changed); the pin does not drop again. */
   setFlag(el: HTMLElement | null): void;
-  /** Modelled depth class (0 = under 0.1 m, 1 to 5) per scenario at a point; null outside the model. */
-  depthAt(lng: number, lat: number): Promise<Record<ScenarioId, number | null>>;
+  /** Modelled depth class (0 = under 0.1 m, 1 to 5) per scenario at a point; null outside the model. The headline
+   *  scenarios and, when given, the other ids asked for (each archive's header is read once, on first use). */
+  depthAt(lng: number, lat: number, extra?: ScenarioId[]): Promise<Record<ScenarioId, number | null>>;
   /** Zoom from which each building is drawn (below it, the building fabric preview). */
   readonly buildingZoom: number;
   onCursor(cb: (at: maplibregl.LngLat | null) => void): void;
@@ -86,7 +87,6 @@ const FADE_MS = 300;
 const DRY = "#cfccc4"; // warm grey: reads as "not flooded", not as the lightest depth class
 /** Layers whose features get a pointer cursor; a click anywhere opens the area insight. */
 const CLICKABLE: [FeatureKind, string][] = [["bridge", "bridges"], ["building", "buildings-3d"], ["building", "buildings-flat"], ["hex", "hex-fill"], ["zone", "zones-fill"]];
-const SIDS: ScenarioId[] = ["s1", "s2", "s3"];
 
 export function createMap(o: Options): MapApi {
   const protocol = new Protocol();
@@ -158,10 +158,17 @@ export function createMap(o: Options): MapApi {
   const pendingOut = new Set<string>();
 
   const depthStep = (id: ScenarioId): ExpressionSpecification => {
-    const d: ExpressionSpecification = ["coalesce", ["get", `d_${id}`], 0];
     const steps: (string | number)[] = [DRY];
-    for (const c of release!.catalog.depth_classes) steps.push(c.min, c.colour);
-    return ["step", d, ...steps] as unknown as ExpressionSpecification;
+    // headline storms: the building's own metres (d_s1..d_s3); a cell of the outlook matrix: its class digit in "k"
+    // (0 dry, 1..5 the classes; pipelines/building_layer.py), at the scenario's kidx
+    const kidx = isHeadline(id) ? undefined : scenarioOf(release!, id)?.kidx;
+    if (kidx === undefined) {
+      for (const c of release!.catalog.depth_classes) steps.push(c.min, c.colour);
+      return ["step", ["coalesce", ["get", `d_${id}`], 0], ...steps] as unknown as ExpressionSpecification;
+    }
+    release!.catalog.depth_classes.forEach((c, i) => steps.push(i + 1, c.colour));
+    const k: ExpressionSpecification = ["to-number", ["slice", ["coalesce", ["get", "k"], ""], kidx, kidx + 1], 0];
+    return ["step", k, ...steps] as unknown as ExpressionSpecification;
   };
   /** The selected building turns amber (the accent of the "modelled" chip), whatever its depth. */
   const selectable = (colour: ExpressionSpecification): ExpressionSpecification =>
@@ -179,16 +186,18 @@ export function createMap(o: Options): MapApi {
     // a separate source for the hillshade avoids a MapLibre rendering warning; the 3D source asks for other zooms anyway
     "terrain-shade": () => ({ type: "raster-dem", url: pm("terrain.pmtiles"), encoding: "terrarium", tileSize: 256 }),
     "canopy": () => ({ type: "raster", url: pm("canopy.pmtiles"), tileSize: 256 }),
-    "flood_s1": () => ({ type: "raster", url: pm("depth_s1.pmtiles"), tileSize: 256 }),
-    "flood_s2": () => ({ type: "raster", url: pm("depth_s2.pmtiles"), tileSize: 256 }),
-    "flood_s3": () => ({ type: "raster", url: pm("depth_s3.pmtiles"), tileSize: 256 }),
     "buildings": () => ({ type: "vector", url: pm("buildings.pmtiles") }),
-    ...Object.fromEntries(SIDS.map((sid) => [`bprev_${sid}`, (): SourceSpecification =>
-      ({ type: "raster", url: pmRel(release!.catalog.building_preview!.files[sid]), tileSize: 256 })])),
     "hex": () => ({ type: "vector", url: pm("hex.pmtiles"), promoteId: { hex: "h3" } }),
     "zones": () => ({ type: "vector", url: pm("zones.pmtiles") }),
     "trees": () => ({ type: "vector", url: pm("trees.pmtiles") }),
     "context": () => ({ type: "vector", url: pm("context.pmtiles") }),
+  };
+  /** One flood source and one building-fabric source per scenario, made when the scenario is first shown (28 from
+   *  v20261202, so never all at once). */
+  const sourceSpec = (id: string): SourceSpecification => {
+    if (id.startsWith("flood_")) return { type: "raster", url: pm(`depth_${id.slice(6)}.pmtiles`), tileSize: 256 };
+    if (id.startsWith("bprev_")) return { type: "raster", url: pmRel(release!.catalog.building_preview!.files[id.slice(6)]), tileSize: 256 };
+    return SOURCES[id]();
   };
   const fade = { duration: o.reduceMotion ? 0 : FADE_MS, delay: 0 };
   const casing = (id: string, source: string, sourceLayer: string, width: ExpressionSpecification | number, opacity = 0.8): LayerSpecification =>
@@ -198,8 +207,8 @@ export function createMap(o: Options): MapApi {
     ["hillshade", () => ({ id: "hillshade", type: "hillshade", source: "terrain-shade",
       paint: { "hillshade-shadow-color": "#46576a", "hillshade-highlight-color": "#ffffff", "hillshade-exaggeration": 0.3 } })],
     ["canopy", () => ({ id: "canopy", type: "raster", source: "canopy", paint: { "raster-resampling": "nearest" } })],
-    ...SIDS.map((s): [string, () => LayerSpecification] => [`flood_${s}`, () => ({ id: `flood_${s}`, type: "raster", source: `flood_${s}`,
-      paint: { "raster-resampling": "nearest", "raster-opacity-transition": fade } })]),
+    // "flood_*" and "bprev_*" are slots: every scenario's layer is drawn at this place in the order
+    ["flood_*", () => ({ id: "flood_*", type: "raster", source: "flood_*", paint: { "raster-resampling": "nearest", "raster-opacity-transition": fade } })],
     // rivers sit on the water: a white casing keeps them readable over the deepest class, which shares their blue
     ["rivers-casing", () => casing("rivers-casing", "context", "rivers", ["interpolate", ["linear"], ["zoom"], 10, 1.6, 15, 3.6], 0.7)],
     ["rivers", () => ({ id: "rivers", type: "line", source: "context", "source-layer": "rivers",
@@ -216,8 +225,7 @@ export function createMap(o: Options): MapApi {
     ["hex-line", () => ({ id: "hex-line", type: "line", source: "hex", "source-layer": "hex", filter: [">", ["coalesce", ["get", "p_s2"], 0], 0],
       paint: { "line-color": "#7a2f1f", "line-width": 0.5, "line-opacity": 0.45 } })],
     // zoomed out: the building fabric (every footprint, rasterised), fading out as each building fades in
-    ...SIDS.map((sid): [string, () => LayerSpecification] => [`bprev_${sid}`, () => ({ id: `bprev_${sid}`, type: "raster", source: `bprev_${sid}`,
-      maxzoom: 14.2, paint: { "raster-resampling": "linear" } })]),
+    ["bprev_*", () => ({ id: "bprev_*", type: "raster", source: "bprev_*", maxzoom: 14.2, paint: { "raster-resampling": "linear" } })],
     ["buildings-flat", () => ({ id: "buildings-flat", type: "fill", source: "buildings", "source-layer": "buildings", minzoom: BUILDING_ZOOM,
       paint: { "fill-color": selectable(depthStep(last.scenario)), "fill-outline-color": "rgba(15,27,43,0.18)" } })],
     // each building stands up over the first 0.4 zoom, as the fabric preview fades out
@@ -245,13 +253,18 @@ export function createMap(o: Options): MapApi {
   ];
   const ORDER_IDS = ORDER.map(([id]) => id);
 
-  const ensureSource = (id: string): void => { if (!map.getSource(id)) map.addSource(id, SOURCES[id]()); };
+  const ensureSource = (id: string): void => { if (!map.getSource(id)) map.addSource(id, sourceSpec(id)); };
+  const slot = (id: string): string => (id.startsWith("flood_") ? "flood_*" : id.startsWith("bprev_") ? "bprev_*" : id);
+  /** Layers already on the map that sit at a slot (one per scenario shown so far). */
+  const inSlot = (sl: string): string[] => map.getStyle().layers.map((l) => l.id).filter((l) => slot(l) === sl && l !== sl);
   const ensure = (id: string): void => {
     if (map.getLayer(id)) return;
-    const spec = ORDER.find(([k]) => k === id)![1]();
+    const sl = slot(id);
+    const spec = { ...ORDER.find(([k]) => k === sl)![1](), id } as LayerSpecification;
+    if (sl !== id) (spec as { source: string }).source = id;
     ensureSource((spec as { source: string }).source);
-    const i = ORDER_IDS.indexOf(id);
-    const above = ORDER_IDS.slice(i + 1).find((k) => map.getLayer(k));
+    const i = ORDER_IDS.indexOf(sl);
+    const above = ORDER_IDS.slice(i + 1).flatMap((k) => (k.endsWith("*") ? inSlot(k) : [k])).find((k) => map.getLayer(k));
     map.addLayer(spec, above ?? (id === "hillshade" ? firstLine : firstSymbol));
   };
   const visible = (id: string): boolean => !!map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
@@ -296,8 +309,8 @@ export function createMap(o: Options): MapApi {
     const L = st.layers;
     show("hillshade", L.terrain.on);
     show("canopy", L.canopy.on);
-    for (const s of SIDS) {
-      const id = `flood_${s}`;
+    for (const id of new Set([...inSlot("flood_*"), `flood_${st.scenario}`])) {
+      const s = id.slice(6);
       if (L.flood.on && st.scenario === s) {
         window.clearTimeout(fadeTimers.get(id));
         pendingOut.delete(id);
@@ -310,7 +323,7 @@ export function createMap(o: Options): MapApi {
     for (const id of ["zones-fill", "zones-casing", "zones-line"]) show(id, L.zones.on);
     show("hex-fill", L.priority.on); show("hex-line", L.priority.on);
     const hasPreview = !!release?.catalog.building_preview;
-    for (const sid of SIDS) show(`bprev_${sid}`, hasPreview && L.buildings.on && st.scenario === sid);
+    if (hasPreview) for (const id of new Set([...inSlot("bprev_*"), `bprev_${st.scenario}`])) show(id, L.buildings.on && id === `bprev_${st.scenario}`);
     show("buildings-flat", L.buildings.on && !st.threeD);
     show("buildings-3d", L.buildings.on && st.threeD);
     show("zones-hit", true); show("hex-hit", true);
@@ -431,11 +444,6 @@ export function createMap(o: Options): MapApi {
       const terrainPm = new PMTiles(url("terrain.pmtiles"));
       protocol.add(terrainPm); // one header fetch serves the map and the elevation readout
       sampler = new ElevationSampler(terrainPm);
-      for (const sid of SCENARIO_IDS) { // registered with the protocol, so the map and the point query share one header
-        const depthPm = new PMTiles(url(`depth_${sid}.pmtiles`));
-        protocol.add(depthPm);
-        depthSamplers[sid] = new AlphaClassSampler(depthPm, [150, 175, 195, 215, 235]);
-      }
       start();
     },
     apply(st) {
@@ -483,14 +491,21 @@ export function createMap(o: Options): MapApi {
     },
     pickAt,
     buildingZoom: BUILDING_ZOOM,
-    async depthAt(lng, lat) {
-      // the depth archives leave out tiles that are entirely dry: inside the model's bounds a missing tile means dry
+    async depthAt(lng, lat, extra = []) {
+      // the depth archives leave out tiles that are entirely dry: inside the model's bounds a missing tile means dry.
+      // Outside Burundi the published depth is empty (the model's DR Congo bank is masked), which reads as dry here too.
       const [w, s, e, n] = release?.catalog.bounds_4326 ?? [0, 0, 0, 0];
-      const inside = lng >= w && lng <= e && lat >= s && lat <= n;
+      const inside = lng >= w && lng <= e && lat >= s && lat <= n && !!release && inPublished(release.catalog, lng, lat);
       const out = {} as Record<ScenarioId, number | null>;
-      await Promise.all(SCENARIO_IDS.map(async (sid) => {
-        const k = depthSamplers[sid] ? await depthSamplers[sid]!.at(lng, lat) : null;
-        out[sid] = k ?? (inside ? 0 : null);
+      const ids = [...new Set([...SCENARIO_IDS, ...extra])].filter((id) => release && scenarioOf(release, id));
+      await Promise.all(ids.map(async (sid) => {
+        if (!depthSamplers[sid] && release) { // registered with the protocol, so the map and the point query share one header
+          const depthPm = new PMTiles(url(`depth_${sid}.pmtiles`));
+          protocol.add(depthPm);
+          depthSamplers[sid] = new AlphaClassSampler(depthPm, [150, 175, 195, 215, 235]);
+        }
+        const k = inside && depthSamplers[sid] ? await depthSamplers[sid]!.at(lng, lat) : null;
+        out[sid] = inside ? k ?? 0 : null;
       }));
       return out;
     },

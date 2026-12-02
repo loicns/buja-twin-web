@@ -87,6 +87,11 @@ def zone_vegetation(exposure: Path) -> None:
     stats = pd.DataFrame({"id": ids,
                           "canopy_pct": np.round(100 * can[ids] / np.maximum(tot[ids], 1), 1),
                           "trees_ha": np.round(n.reindex(ids, fill_value=0).to_numpy() / (zones.geometry.area.to_numpy() / 1e4), 1)})
+    # the canopy mosaic and the tree detection cover x 752-772 km, y 9620-9640 km only (the earlier model grid): the
+    # Gatumba-plain cells (from v20261202) lie mostly west of it and get no value rather than a false 0. The Mairie cells
+    # keep the values of earlier releases (Kanyosha runs a little south of the mosaic, as before).
+    if "group" in zones:
+        stats.loc[(zones["group"] == "gatumba_plain").to_numpy(), ["canopy_pct", "trees_ha"]] = np.nan
     # roughness_test_pct (overlap with the synthetic roughness block, releases v20261127 and older) is gone: the
     # GLO-30 runs read measured canopy, so the column is dropped if an older table carries it
     cols = ["canopy_pct", "trees_ha", "roughness_test_pct"]

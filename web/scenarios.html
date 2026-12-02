@@ -23,19 +23,19 @@
     <main class="doc-main" lang="fr" data-lang="fr">
       <p class="doc-kicker">Méthode · version des données v20261128</p>
       <h1>Comment les scénarios d'inondation sont construits</h1>
-      <p class="doc-lead">Trois orages modélisés sur Bujumbura et les collines qui l'entourent, calculés avec le modèle SFINCS à partir de données ouvertes. Ce sont des « et si », pas des prévisions, et le modèle n'est calé sur aucune inondation observée.</p>
+      <p class="doc-lead">Trois orages modélisés sur Bujumbura, de Kanyosha à Gatumba et à la frontière de la RD Congo, et une perspective qui croise le niveau du lac Tanganyika, le débit de la Rusizi et la pluie, calculés avec le modèle SFINCS à partir de données ouvertes. Ce sont des « et si », pas des prévisions, et le modèle n'est calé sur aucune inondation observée.</p>
       <nav class="doc-toc" aria-label="Sommaire">
-        <a href="#fr-short">En bref</a><a href="#fr-gov">Institutions</a><a href="#fr-expert">Spécialistes</a><a href="#depth">Hauteurs d'eau</a><a href="#fr-sources">Sources</a><a href="#fr-limits">Limites</a>
+        <a href="#fr-short">En bref</a><a href="#fr-outlook">Perspective</a><a href="#fr-gov">Institutions</a><a href="#fr-expert">Spécialistes</a><a href="#depth">Hauteurs d'eau</a><a href="#fr-sources">Sources</a><a href="#fr-limits">Limites</a>
       </nav>
 
       <section id="fr-short">
         <h2>En bref · pour les décideurs</h2>
         <table class="doc-table">
-          <thead><tr><th scope="col">Scénario</th><th scope="col">Pluie</th><th scope="col">Probabilité</th><th scope="col">Lac Tanganyika</th></tr></thead>
+          <thead><tr><th scope="col">Scénario</th><th scope="col">Pluie</th><th scope="col">Probabilité</th><th scope="col">Lac Tanganyika</th><th scope="col">Rusizi</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Fréquent (S1)</th><td>64,6 mm en 6 h</td><td>≈ 1 chance sur 10 par an</td><td>772,50 m (pic 2024)</td></tr>
-            <tr><th scope="row">Sévère (S2)</th><td>100,4 mm en 6 h</td><td>1 chance sur 100 par an</td><td>772,50 m</td></tr>
-            <tr><th scope="row">Extrême (S3)</th><td>162,5 mm en 8 h</td><td>cas de référence Copernicus (EMSN191)</td><td>772,95 m</td></tr>
+            <tr><th scope="row">Fréquent (S1)</th><td>64,6 mm en 6 h</td><td>≈ 1 chance sur 10 par an</td><td>772,50 m (pic 2024)</td><td>294 m³/s (débit habituel)</td></tr>
+            <tr><th scope="row">Sévère (S2)</th><td>100,4 mm en 6 h</td><td>1 chance sur 100 par an</td><td>772,50 m</td><td>294 m³/s</td></tr>
+            <tr><th scope="row">Extrême (S3)</th><td>162,5 mm en 8 h</td><td>cas de référence Copernicus (EMSN191)</td><td>772,95 m</td><td>294 m³/s</td></tr>
           </tbody>
         </table>
         <ul class="doc-points">
@@ -46,14 +46,24 @@
         </ul>
       </section>
 
+      <section id="fr-outlook">
+        <h2>Perspective : lac, Rusizi et pluie</h2>
+        <p>27 calculs croisent trois niveaux du lac (769,89 m, moyenne 1992-2026 ; 772,50 m, pic de 2024 ; 772,95 m, scénario Copernicus), trois débits de la Rusizi (294, 551 et 1 025 m³/s : débit médian, crue atteinte une année sur deux, plus forte crue 1997-2022) et trois pluies (aucune, orage de 1 chance sur 10 et sur 100 par an). Dans la carte, choisissez une valeur sur chaque ligne.</p>
+        <ul class="doc-points">
+          <li><strong>Où en est-on ?</strong> La carte montre le dernier niveau du lac mesuré par satellite (G-REALM) et le plus fort débit de la dernière prévision GloFAS de la Rusizi, avec leurs dates, et la ligne la plus proche qui ne soit pas en dessous. Elle ne prévoit jamais la pluie ni l'inondation : pour cela, l'IGEBU.</li>
+          <li><strong>La Rusizi est une borne haute :</strong> ses débits viennent de GloFAS v4, non calibré sur la Rusizi. Le 13 novembre 2020, GloFAS donnait 256 m³/s près de Gatumba quand l'Office rwandais des ressources en eau mesurait 156 m³/s à Kamanyola, plus en amont. Elle coule à débit constant pendant tout le calcul, 12 h avant l'orage compris.</li>
+          <li><strong>Burundi seulement :</strong> le modèle couvre aussi la rive congolaise de la Rusizi, car l'eau déborde des deux côtés, mais seule la partie burundaise est publiée.</li>
+        </ul>
+      </section>
+
       <section id="fr-gov">
         <h2>Pour les institutions publiques</h2>
         <ul class="doc-points">
           <li><strong>Priorités :</strong> classez les quartiers par personnes dans plus de 0,5 m d'eau, dans les trois orages. Un quartier touché dès l'orage fréquent mérite une visite avant un quartier touché seulement par l'extrême.</li>
-          <li><strong>Vérification :</strong> confrontez la carte au terrain (traces d'eau, témoignages, rigoles bouchées). Le modèle n'a pas de réseau d'évacuation des eaux pluviales.</li>
-          <li><strong>Quartiers :</strong> les limites sont approximatives (cellules autour des points de quartier d'OpenStreetMap, découpées sur la limite de la Mairie), pas des limites administratives.</li>
+          <li><strong>Vérification :</strong> confrontez la carte au terrain (traces d'eau, témoignages, rigoles bouchées). Le réseau d'évacuation des eaux pluviales du modèle est supposé, pas relevé.</li>
+          <li><strong>Quartiers :</strong> les limites sont approximatives (cellules autour des points de quartier d'OpenStreetMap, découpées sur la limite de la Mairie ; trois cellules larges pour la plaine de Gatumba), pas des limites administratives.</li>
           <li><strong>Personnes :</strong> WorldPop 2020 réparti dans les bâtiments ; arrondir aux centaines. Les personnes ne sont jamais publiées par bâtiment.</li>
-          <li><strong>Citer :</strong> « Buja Flood Twin, scénarios SFINCS modélisés, non calés, version v20261128 », avec les attributions des sources ci-dessous.</li>
+          <li><strong>Citer :</strong> « Buja Flood Twin, scénarios SFINCS modélisés, non calés, version v20261202 », avec les attributions des sources ci-dessous.</li>
         </ul>
       </section>
 
@@ -61,16 +71,17 @@
         <h2>Pour les spécialistes</h2>
         <h3>Modèle</h3>
         <ul class="doc-points">
-          <li><strong>Solveur :</strong> SFINCS 2.0 (Deltares), construit avec HydroMT-SFINCS 2.0.0, grille de 20 m, rivières incluses, même configuration pour les trois orages. Profondeur : le maximum sur la simulation (36 h pour S1 et S2, 16 h pour S3).</li>
+          <li><strong>Solveur :</strong> SFINCS 2.0 (Deltares), construit avec HydroMT-SFINCS 2.0.0, grille de 20 m de x = 744 à 772 km et de y = 9 620 à 9 640 km (UTM 35S), rivières incluses, même configuration pour tous les calculs. Profondeur : le maximum sur la simulation (12 h de Rusizi seule puis 36 h pour les orages de projet, 16 h pour S3, 36 h sans orage).</li>
           <li><strong>Sol :</strong> Copernicus DEM GLO-30 transformé en modèle de terrain par une ouverture morphologique (disque de 70 m) sur les cellules bâties et arborées (ESA WorldCover 2021 et emprises de bâtiments ouvertes), jamais au-dessus de la surface radar. Le lac est plat à 770,0 m.</li>
-          <li><strong>Rivières :</strong> 28 apports couvrant 1 016 km² de bassins, tracés par écoulement D8 sur Copernicus GLO-90.</li>
+          <li><strong>Rivières :</strong> 35 apports alimentés par la pluie (les 28 des versions précédentes et 7 petits bassins de la plaine et des collines congolaises), tracés par écoulement D8 sur Copernicus GLO-90, avec des pics décalés (orage qui se déplace à 20 km/h). La Rusizi entre au nord sur son chenal principal (OpenStreetMap) à débit constant (GloFAS v4).</li>
+          <li><strong>Drainage :</strong> chenaux des rivières et canaux (OpenStreetMap), caniveaux supposés sur les grands axes et collecteurs supposés dans huit quartiers centraux. Rusizi : 70 m de large (eau libre mesurée dans ESA WorldCover), 3 m de profondeur supposée ; Petite Rusizi : 10 m sur 1,5 m, supposé.</li>
           <li><strong>Rugosité :</strong> canopée mesurée (hauteur de canopée Meta / WRI à 1 m, part de couvert par cellule de 10 m) ; bâtiments n = 0,18.</li>
           <li><strong>Infiltration :</strong> numéros de courbe à partir d'ISRIC SoilGrids et de l'occupation du sol ; cellules bâties sans donnée de sol en groupe D, CN 92.</li>
           <li><strong>Orages :</strong> pluies de projet de 6 h à périodes de retour de 10 et 100 ans (ERA5) ; S3 reprend le forçage du scénario 4 de Copernicus EMSN191.</li>
         </ul>
         <h3>Validation</h3>
         <ul class="doc-points">
-          <li>Contre Copernicus EMSN191 scénario 4 (même forçage que S3), seuil 0,15 m : CSI 0,57, taux de détection 0,86, taux de fausses alertes 0,37 ; 74 km² inondés contre 54 km². Ce sont deux modèles comparés : Copernicus n'est pas calé non plus.</li>
+          <li>Contre Copernicus EMSN191 scénario 4 (même forçage que S3), seuil 0,15 m : CSI 0,57, taux de détection 0,77, taux de fausses alertes 0,32 ; 62 km² inondés contre 54 km². Ce sont deux modèles comparés : Copernicus n'est pas calé non plus.</li>
           <li>Sentinel-1 (GFM) 2024 ne voit presque que des inondations de rive du lac : il ne permet pas de tester les crues d'orage.</li>
         </ul>
         <h3>Bâtiments, personnes, priorité</h3>
@@ -110,6 +121,8 @@
           <li><a href="https://soilgrids.org" target="_blank" rel="noopener">ISRIC SoilGrids 2.0</a> (CC BY 4.0) : les sols et l'infiltration.</li>
           <li><a href="https://sites.research.google/open-buildings/" target="_blank" rel="noopener">Google Open Buildings 2.5D</a> (CC BY 4.0) et <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) : les bâtiments, les rivières, les ponts.</li>
           <li><a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop 2020</a> (CC BY 4.0) : la population.</li>
+          <li><a href="https://global-flood.emergency.copernicus.eu" target="_blank" rel="noopener">GloFAS v4</a> (service Copernicus de gestion des urgences ; contient des informations modifiées du service Copernicus de gestion des urgences, 2026), via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) : les débits de la Rusizi.</li>
+          <li><a href="https://earth.gsfc.nasa.gov/gwm/lake/315" target="_blank" rel="noopener">G-REALM</a> (USDA, NASA) : les niveaux du lac Tanganyika.</li>
         </ul>
       </section>
 
@@ -117,10 +130,10 @@
         <h2>Limites</h2>
         <ul class="doc-points">
           <li>Non calé : aucun débit de rivière ni repère de crue daté n'existe pour Bujumbura.</li>
-          <li>Les 28 apports appliquent un même orage à 1 016 km² de collines à la fois, sans réduction : les surfaces inondées sont un maximum.</li>
-          <li>Pas de réseau d'eaux pluviales : environ 12 km² d'eau stagnent encore sur la plaine à la fin de S2.</li>
+          <li>Les apports appliquent un même orage à environ 1 000 km² de collines, sans réduction ; le calendrier des pics et le drainage sont supposés : les surfaces inondées sont plutôt un maximum.</li>
+          <li>Les débits de la Rusizi (GloFAS) sont sans doute 1,5 à 3 fois trop forts, et sa section est supposée.</li>
           <li>Le relief radar est corrigé mais imparfait : les grands toits (plus de 140 m environ) ne sont qu'en partie retirés.</li>
-          <li>Le delta de la Rusizi à l'ouest de Gatumba n'est pas modélisé ; le lac ouvert est exclu.</li>
+          <li>Seule la partie burundaise est publiée ; le lac ouvert est exclu. Dans la plaine de Gatumba, les bâtiments ouverts sont incomplets près de la frontière.</li>
         </ul>
         <p>Liste complète : <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener">LIMITATIONS.md</a> · <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/DATA_LICENSES.md" target="_blank" rel="noopener">licences des données</a>.</p>
       </section>
@@ -131,19 +144,19 @@
     <main class="doc-main" lang="en" data-lang="en" hidden>
       <p class="doc-kicker">Method · data release v20261128</p>
       <h1>How the flood scenarios are built</h1>
-      <p class="doc-lead">Three modelled storms over Bujumbura and the hills around it, computed with the SFINCS model from open data. They are what-ifs, not forecasts.</p>
+      <p class="doc-lead">Three modelled storms over Bujumbura, from Kanyosha to Gatumba and the DR Congo border, and an outlook that crosses the level of Lake Tanganyika, the flow of the Rusizi and the rain, computed with the SFINCS model from open data. They are what-ifs, not forecasts.</p>
       <nav class="doc-toc" aria-label="Contents">
-        <a href="#en-short">In short</a><a href="#en-gov">Institutions</a><a href="#en-expert">Specialists</a><a href="#depth-en">Water depth</a><a href="#en-sources">Sources</a><a href="#en-limits">Limits</a>
+        <a href="#en-short">In short</a><a href="#en-outlook">Outlook</a><a href="#en-gov">Institutions</a><a href="#en-expert">Specialists</a><a href="#depth-en">Water depth</a><a href="#en-sources">Sources</a><a href="#en-limits">Limits</a>
       </nav>
 
       <section id="en-short">
         <h2>In short · for decision makers</h2>
         <table class="doc-table">
-          <thead><tr><th scope="col">Scenario</th><th scope="col">Rain</th><th scope="col">Chance</th><th scope="col">Lake Tanganyika</th></tr></thead>
+          <thead><tr><th scope="col">Scenario</th><th scope="col">Rain</th><th scope="col">Chance</th><th scope="col">Lake Tanganyika</th><th scope="col">Rusizi</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Frequent (S1)</th><td>64.6 mm in 6 h</td><td>about 1 in 10 per year</td><td>772.50 m (2024 peak)</td></tr>
-            <tr><th scope="row">Severe (S2)</th><td>100.4 mm in 6 h</td><td>1 in 100 per year</td><td>772.50 m</td></tr>
-            <tr><th scope="row">Extreme (S3)</th><td>162.5 mm in 8 h</td><td>Copernicus benchmark (EMSN191)</td><td>772.95 m</td></tr>
+            <tr><th scope="row">Frequent (S1)</th><td>64.6 mm in 6 h</td><td>about 1 in 10 per year</td><td>772.50 m (2024 peak)</td><td>294 m³/s (usual flow)</td></tr>
+            <tr><th scope="row">Severe (S2)</th><td>100.4 mm in 6 h</td><td>1 in 100 per year</td><td>772.50 m</td><td>294 m³/s</td></tr>
+            <tr><th scope="row">Extreme (S3)</th><td>162.5 mm in 8 h</td><td>Copernicus benchmark (EMSN191)</td><td>772.95 m</td><td>294 m³/s</td></tr>
           </tbody>
         </table>
         <ul class="doc-points">
@@ -154,14 +167,24 @@
         </ul>
       </section>
 
+      <section id="en-outlook">
+        <h2>Outlook: lake, Rusizi and rain</h2>
+        <p>27 runs cross three lake levels (769.89 m, the 1992–2026 mean; 772.50 m, the 2024 peak; 772.95 m, the Copernicus scenario), three Rusizi flows (294, 551 and 1,025 m³/s: median flow, a flood reached one year in two, the largest flood 1997–2022) and three rains (none, and storms with a 1 in 10 and 1 in 100 chance each year). On the map, pick one value on each row.</p>
+        <ul class="doc-points">
+          <li><strong>Where are we now?</strong> The map shows the latest satellite lake level (G-REALM) and the highest flow of the latest GloFAS Rusizi forecast, with their dates, and the nearest row that is not below them. It never forecasts rain or flooding: for that, IGEBU.</li>
+          <li><strong>The Rusizi is an upper bound:</strong> its flows come from GloFAS v4, which is not calibrated on the Rusizi. On 13 November 2020 GloFAS gave 256 m³/s near Gatumba while Rwanda's water board measured 156 m³/s at Kamanyola, further upstream. It flows at a constant rate for the whole run, including 12 h before the storm.</li>
+          <li><strong>Burundi only:</strong> the model also covers the Congolese bank of the Rusizi, because the water spills to both sides, but only the Burundi side is published.</li>
+        </ul>
+      </section>
+
       <section id="en-gov">
         <h2>For government agencies</h2>
         <ul class="doc-points">
           <li><strong>Priorities:</strong> rank neighbourhoods by people in more than 0.5 m of water, in all three storms. One affected from the frequent storm deserves a visit before one affected only by the extreme storm.</li>
-          <li><strong>Checking:</strong> compare the map with the ground (water marks, residents' accounts, blocked drains). The model has no storm drains.</li>
-          <li><strong>Neighbourhoods:</strong> the boundaries are approximate (cells around OpenStreetMap neighbourhood points, cut to the Mairie outline), not administrative units.</li>
+          <li><strong>Checking:</strong> compare the map with the ground (water marks, residents' accounts, blocked drains). The model's storm drains are assumed, not surveyed.</li>
+          <li><strong>Neighbourhoods:</strong> the boundaries are approximate (cells around OpenStreetMap neighbourhood points, cut to the Mairie outline; three wide cells for the Gatumba plain), not administrative units.</li>
           <li><strong>People:</strong> WorldPop 2020 shared among buildings; round to hundreds. People are never published per building.</li>
-          <li><strong>Cite as:</strong> "Buja Flood Twin, modelled SFINCS scenarios, pilot version, release v20261128", with the source attributions below.</li>
+          <li><strong>Cite as:</strong> "Buja Flood Twin, modelled SFINCS scenarios, pilot version, release v20261202", with the source attributions below.</li>
         </ul>
       </section>
 
@@ -169,16 +192,17 @@
         <h2>For specialists</h2>
         <h3>Model</h3>
         <ul class="doc-points">
-          <li><strong>Solver:</strong> SFINCS 2.0 (Deltares), built with HydroMT-SFINCS 2.0.0, 20 m grid, rivers included, the same set-up for all three storms. Depth is the maximum over the run (36 h for S1 and S2, 16 h for S3).</li>
+          <li><strong>Solver:</strong> SFINCS 2.0 (Deltares), built with HydroMT-SFINCS 2.0.0, 20 m grid from x = 744 to 772 km and y = 9,620 to 9,640 km (UTM 35S), rivers included, the same set-up for every run. Depth is the maximum over the run (12 h of Rusizi alone, then 36 h for the design storms or 16 h for S3; 36 h without a storm).</li>
           <li><strong>Ground:</strong> Copernicus DEM GLO-30 made into a ground model by a morphological opening (70 m disk) on built-up and tree cells (ESA WorldCover 2021 and open building footprints), never above the radar surface. The lake is flat at 770.0 m.</li>
-          <li><strong>Rivers:</strong> 28 inflows covering 1,016 km² of basins, drawn by D8 routing on Copernicus GLO-90.</li>
+          <li><strong>Rivers:</strong> 35 rain-fed inflows (the 28 of earlier releases and 7 small basins on the plain and the Congolese hills), drawn by D8 routing on Copernicus GLO-90, with staggered peaks (a storm moving at 20 km/h). The Rusizi enters at the north edge on its main channel (OpenStreetMap) at a constant flow (GloFAS v4).</li>
+          <li><strong>Drainage:</strong> river and canal channels (OpenStreetMap), assumed road drains on main roads and assumed collectors in eight central quarters. Rusizi: 70 m wide (open water measured in ESA WorldCover), 3 m deep, assumed; Petite Rusizi: 10 m by 1.5 m, assumed.</li>
           <li><strong>Roughness:</strong> measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18.</li>
           <li><strong>Infiltration:</strong> curve numbers from ISRIC SoilGrids and land cover; built-up cells without soil data in group D, CN 92.</li>
           <li><strong>Storms:</strong> 6 h design storms for 10- and 100-year return periods (ERA5); S3 reuses the forcing of Copernicus EMSN191 scenario 4.</li>
         </ul>
         <h3>Validation</h3>
         <ul class="doc-points">
-          <li>Against Copernicus EMSN191 scenario 4 (same forcing as S3), 0.15 m threshold: CSI 0.57, hit rate 0.86, false-alarm ratio 0.37; 74 km² flooded against 54 km². This compares two models.</li>
+          <li>Against Copernicus EMSN191 scenario 4 (same forcing as S3), 0.15 m threshold: CSI 0.57, hit rate 0.77, false-alarm ratio 0.32; 62 km² flooded against 54 km². This compares two models.</li>
           <li>Sentinel-1 (GFM) 2024 sees almost only lake-shore flooding, so it cannot test storm floods.</li>
         </ul>
         <h3>Buildings, people, priority</h3>
@@ -218,6 +242,8 @@
           <li><a href="https://soilgrids.org" target="_blank" rel="noopener">ISRIC SoilGrids 2.0</a> (CC BY 4.0): soils and infiltration.</li>
           <li><a href="https://sites.research.google/open-buildings/" target="_blank" rel="noopener">Google Open Buildings 2.5D</a> (CC BY 4.0) and <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL): buildings, rivers, bridges.</li>
           <li><a href="https://www.worldpop.org" target="_blank" rel="noopener">WorldPop 2020</a> (CC BY 4.0): population.</li>
+          <li><a href="https://global-flood.emergency.copernicus.eu" target="_blank" rel="noopener">GloFAS v4</a> (contains modified Copernicus Emergency Management Service information 2026), via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0): Rusizi flows.</li>
+          <li><a href="https://earth.gsfc.nasa.gov/gwm/lake/315" target="_blank" rel="noopener">G-REALM</a> (USDA, NASA): Lake Tanganyika levels.</li>
         </ul>
       </section>
 
@@ -225,10 +251,10 @@
         <h2>Limits</h2>
         <ul class="doc-points">
           <li>Data gap: no river-flow record or dated flood mark was available for Bujumbura.</li>
-          <li>The 28 inflows apply one storm to 1,016 km² of hills at once, with no areal reduction: flooded areas are an upper bound.</li>
-          <li>No storm drains: about 12 km² of ponding remains on the plain at the end of S2.</li>
+          <li>The inflows apply one storm to about 1,000 km² of hills with no areal reduction, and peak timing and drainage are assumed: flooded areas lean high.</li>
+          <li>The Rusizi flows (GloFAS) are probably 1.5 to 3 times too high, and its cross-section is assumed.</li>
           <li>The radar terrain is corrected but imperfect: wide roofs (over about 140 m) are only partly removed.</li>
-          <li>The Rusizi delta west of Gatumba is not modelled; open lake is excluded.</li>
+          <li>Only the Burundi side is published; open lake is excluded. On the Gatumba plain, open-data buildings are incomplete near the border.</li>
         </ul>
         <p>Full list: <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener">LIMITATIONS.md</a> · <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/DATA_LICENSES.md" target="_blank" rel="noopener">data licences</a>.</p>
       </section>

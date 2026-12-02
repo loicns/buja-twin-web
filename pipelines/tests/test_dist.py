@@ -27,9 +27,23 @@ def pmtiles_files() -> list[Path]:
     return sorted((DIST / "pmtiles").glob("*.pmtiles"))
 
 
+def _sids() -> list[str]:
+    return [s["id"] for s in catalog()["scenarios"]]
+
+
+def _outlook() -> bool:
+    return "outlook" in catalog()  # from v20261202: the lake x Rusizi x rain matrix
+
+
+def test_not_a_partial_development_build():
+    """BUJA_ALLOW_MISSING=1 builds are for local testing only and must never be uploaded."""
+    assert "partial_build_missing_runs" not in catalog(), catalog()["partial_build_missing_runs"]
+
+
 def test_catalog_files_exist():
     cat = catalog()
-    assert len(cat["scenarios"]) == 3
+    assert len(cat["scenarios"]) == (28 if _outlook() else 3)
+    assert [s["id"] for s in cat["scenarios"]][:3] == ["s1", "s2", "s3"]
     for s in cat["scenarios"]:
         assert (DIST / s["tiles"]).is_file(), s["tiles"]
         assert (DIST / s["cog"]).is_file(), s["cog"]
@@ -51,9 +65,9 @@ def test_pmtiles_verify(f):
 
 def test_all_expected_pmtiles_present():
     names = {p.stem for p in pmtiles_files()}
-    expected = {"buildings", "context", "terrain", "depth_s1", "depth_s2", "depth_s3", "hex", "zones", "canopy", "trees"}
+    expected = {"buildings", "context", "terrain", "hex", "zones", "canopy", "trees", *(f"depth_{s}" for s in _sids())}
     if "building_preview" in catalog():  # from v20261128
-        expected |= {"bprev_s1", "bprev_s2", "bprev_s3"}
+        expected |= {f"bprev_{s}" for s in _sids()}
     assert names == expected
 
 
@@ -119,6 +133,23 @@ def _first_tile(name: str, z: int) -> dict:
     return mvt.decode(data)
 
 
+def _all_tiles(name: str, z: int) -> list[dict]:
+    import gzip
+
+    import mapbox_vector_tile as mvt
+
+    out = []
+    for (tz, _, _), d in _tiles(name)[0]:
+        if tz != z:
+            continue
+        try:
+            d = gzip.decompress(d)
+        except OSError:
+            pass
+        out.append(mvt.decode(d))
+    return out
+
+
 def test_building_tiles_carry_numeric_depths():
     feat = _first_tile("buildings", 15)["buildings"]["features"][0]
     assert isinstance(feat["id"], int)  # the GeoPackage fid, usable with MapLibre feature-state
@@ -126,6 +157,9 @@ def test_building_tiles_carry_numeric_depths():
     for k in ("h", "a", "d_s1", "d_s2", "d_s3"):
         assert isinstance(props[k], (int, float)), (k, props)
     assert "people" not in props  # people are published per hex and neighbourhood only
+    if _outlook():  # one depth class digit per scenario, in catalog order (kidx)
+        assert isinstance(props["k"], str) and len(props["k"]) == len(_sids()) and set(props["k"]) <= set("012345"), props["k"]
+        assert all(s["kidx"] == i for i, s in enumerate(catalog()["scenarios"]))
 
 
 def test_hex_and_zone_tiles_have_people_and_rank():
@@ -140,7 +174,7 @@ def test_exposure_outputs_are_complete_and_consistent():
     ex = DIST / "exposure"
     b = pd.read_parquet(ex / "exposure_buildings.parquet")
     assert len(b) > 200_000 and b["bid"].is_unique
-    for s in ("s1", "s2", "s3"):
+    for s in _sids():
         assert b[f"d_{s}"].notna().all() and (b[f"d_{s}"] >= 0).all()
         assert ((b[f"c_{s}"] >= 2) == (b[f"d_{s}"] >= 0.5)).all()
     summary = json.loads((ex / "exposure_summary.json").read_text())
@@ -184,12 +218,15 @@ def test_zones_have_unique_ids_bounds_and_canopy():
     assert ((z["minx"] < z["maxx"]) & (z["miny"] < z["maxy"])).all()
     assert z["minx"].min() >= w - 0.1 and z["maxx"].max() <= e + 0.1 and z["miny"].min() >= s - 0.1 and z["maxy"].max() <= n + 0.1
     assert ((z["lon"] >= z["minx"]) & (z["lon"] <= z["maxx"]) & (z["lat"] >= z["miny"]) & (z["lat"] <= z["maxy"])).all()
-    assert z["canopy_pct"].between(0, 100).all() and (z["trees_ha"] >= 0).all()
+    # cells outside the canopy mosaic (the Gatumba plain, from v20261202) carry no value rather than a false 0
+    known = z["canopy_pct"].notna()
+    assert known.sum() >= 45 and z.loc[known, "canopy_pct"].between(0, 100).all() and (z.loc[known, "trees_ha"] >= 0).all()
     assert "roughness_test_pct" not in z  # the GLO-30 clean runs read measured canopy, no synthetic block
     # each building sits in at most one neighbourhood, so the zone totals cannot exceed the city total
     assert z["buildings"].sum() <= json.loads((DIST / "exposure" / "exposure_summary.json").read_text())["buildings_total"]
-    props = _first_tile("zones", 12)["zones"]["features"][0]["properties"]
-    assert {"id", "name", "canopy_pct"} <= set(props)
+    feats = [f for t in _all_tiles("zones", 12) for f in t["zones"]["features"]]
+    assert all({"id", "name"} <= set(f["properties"]) for f in feats)
+    assert any("canopy_pct" in f["properties"] for f in feats)   # absent (null) only on the Gatumba-plain cells
 
 
 def test_building_preview_covers_z10_to_z13_and_is_light():
@@ -222,8 +259,9 @@ def test_licence_clean_sources():
 
     for s in cat["scenarios"]:
         model = json.loads((RUNS / s["run_id"] / "run.json").read_text())["model"]
-        assert "glo30_morph" in model["dem"] and model["dem"].endswith("_nosat.tif"), (s["run_id"], model["dem"])
-        assert model["manning_file"].endswith("canopy_measured_nosat.tif"), (s["run_id"], model["manning_file"])
+        sfx = "_nosat_w744.tif" if _outlook() else "_nosat.tif"   # the wider domain's files carry its key
+        assert "glo30_morph" in model["dem"] and model["dem"].endswith(sfx), (s["run_id"], model["dem"])
+        assert model["manning_file"].endswith(f"canopy_measured{sfx}"), (s["run_id"], model["manning_file"])
     b = pd.read_parquet(DIST / "exposure" / "exposure_buildings.parquet", columns=["source"])
     assert set(b["source"]) <= {"google_ai_extracted", "google_vrt", "default_3.5m"}, set(b["source"])
     text = " ".join(p.read_text(errors="ignore") for p in DIST.rglob("*.json"))
@@ -248,3 +286,54 @@ def test_calibration_status_is_consistent():
     sys.path.insert(0, str(ROOT / "pipelines"))
     from common import MODEL_LABEL
     assert models == {MODEL_LABEL[cal["status"]]}, models
+
+
+def test_outlook_matrix_is_complete_and_consistent():
+    """From v20261202: 27 cells (3 lake x 3 Rusizi x 3 rain), each a finished wider-domain run; S1 and S2 are cells."""
+    if not _outlook():
+        pytest.skip("release before v20261202")
+    cat = catalog()
+    o = cat["outlook"]
+    assert len(o["cells"]) == 27 and set(o["cells"].values()) <= set(_sids())
+    assert o["cells"]["2024|normal|r10"] == "s1" and o["cells"]["2024|normal|r100"] == "s2"
+    by = {s["id"]: s for s in cat["scenarios"]}
+    for cell, sid in o["cells"].items():
+        lake, rus, rain = cell.split("|")
+        s = by[sid]
+        assert s["drivers"] == {"lake": lake, "rusizi": rus, "rain": rain}, (sid, s["drivers"])
+        assert abs(s["lake_stage_m_egm2008"] - next(d["m"] for d in o["drivers"]["lake"] if d["key"] == lake)) < 0.006
+        assert abs(s["rusizi_m3s"] - next(d["m3s"] for d in o["drivers"]["rusizi"] if d["key"] == rus)) < 0.06
+        assert (s["rain_mm"] == 0) == (rain == "r0")
+    # more water in, more land wet: within each lake and rain, the Rusizi rows must not shrink the wet area
+    for lake in ("mean", "2024", "high"):
+        for rain in ("r0", "r10", "r100"):
+            w = [by[o["cells"][f"{lake}|{r}|{rain}"]]["stats"]["wet_km2_gt_0p1m"] for r in ("normal", "annual_max", "record")]
+            assert w[0] <= w[1] + 0.5 and w[1] <= w[2] + 0.5, (lake, rain, w)
+    now = o["now"]
+    assert now["rain"] == "not_forecast"  # the app never shows a rain forecast
+    assert now["lake"]["row"] in {"mean", "2024", "high"}
+
+
+def test_depth_is_published_for_burundi_only():
+    """The model covers the DR Congo bank of the Rusizi; the published depth must stop at the border."""
+    if not _outlook():
+        pytest.skip("release before v20261202")
+    import rasterio
+    from pyproj import Transformer
+
+    lon, lat = Transformer.from_crs(32735, 3857, always_xy=True).transform(745000, 9634000)   # DR Congo bank
+    with rasterio.open(DIST / "cog/depth_o_high_record_r100.tif") as r:
+        v = next(r.sample([(lon, lat)]))[0]
+        assert v == r.nodata, v
+    assert "Burundi only" in catalog()["published_area"]
+
+
+def test_new_zones_are_appended_after_the_mairie():
+    import pandas as pd
+
+    z = pd.read_csv(DIST / "exposure" / "exposure_zones.csv").sort_values("id")
+    if "group" not in z:
+        pytest.skip("release before v20261202")
+    mairie = z[z["group"] == "mairie"]
+    assert len(mairie) == 45 and mairie["id"].max() == 45  # the published ids stay put
+    assert "Gatumba" in set(z.loc[z["group"] == "gatumba_plain", "name"])

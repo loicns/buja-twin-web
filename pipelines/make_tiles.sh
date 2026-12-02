@@ -8,8 +8,9 @@ DIST=${1:?usage: make_tiles.sh dist/vYYYYMMDD}
 SIBLINGS=$(cd "$(dirname "$0")/../.." && pwd)
 TWIN_ROOT=${BUJA_TWIN_DIR:-$SIBLINGS/buja_geo_twin}
 TWIN=$TWIN_ROOT/exports/blender_flood_twin
-# map area for clipped vectors (lon/lat of the building AOI x 751-772 km, y 9607-9640 km, EPSG:32735; see common.py)
-AOI_4326="29.25871 -3.55277 29.44832 -3.25401"
+# map area for clipped vectors (lon/lat of the building AOI x 744-772 km, y 9607-9640 km, EPSG:32735; see common.py;
+# the west edge was 751 km before v20261202)
+AOI_4326="29.19575 -3.55293 29.44832 -3.25401"
 mkdir -p "$DIST/pmtiles" "$DIST/tmp"
 
 # 1. Vectors: GPKG (EPSG:32735) -> FlatGeobuf (EPSG:4326) -> PMTiles.
@@ -48,8 +49,9 @@ gdal_fillnodata.py -md 20 -q "$DIST/cog/dem_10m.tif" "$DIST/tmp/dem_filled.tif"
 "${PYTHON:-python3}" "$(dirname "$0")/terrain_tiles.py" "$DIST/tmp/dem_filled.tif" "$DIST/tmp/terrain.mbtiles" --min-z 8 --max-z 14
 pmtiles convert "$DIST/tmp/terrain.mbtiles" "$DIST/pmtiles/terrain.pmtiles"
 
-# 3. Flood depth: classed RGBA -> PNG MBTiles (+overviews) -> PMTiles
-for s in s1 s2 s3; do
+# 3. Flood depth: classed RGBA -> PNG MBTiles (+overviews) -> PMTiles, one per scenario in catalog.json (28 from v20261202)
+SIDS=$("${PYTHON:-python3}" -c "import json,sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1]))['scenarios']))" "$DIST/catalog.json")
+for s in $SIDS; do
   gdal_translate -q -of MBTILES -co TILE_FORMAT=PNG -co ZOOM_LEVEL_STRATEGY=UPPER \
     "$DIST/tmp/depth_${s}_rgba.tif" "$DIST/tmp/depth_$s.mbtiles"
   gdaladdo -q -r nearest "$DIST/tmp/depth_$s.mbtiles" 2 4 8 16

@@ -27,6 +27,7 @@ test:
 # switch: point current.json at $(V), which makes it live (roll back by switching to the previous version).
 upload:
 	test -f $(DIST)/catalog.json
+	! grep -q partial_build_missing_runs $(DIST)/catalog.json   # a BUJA_ALLOW_MISSING=1 build is never uploaded
 	rclone copy $(DIST) r2:buja-twin-data/$(V) --s3-no-check-bucket --progress $(RCLONE_FLAGS) \
 	  --exclude "exposure/exposure_buildings.parquet" --exclude "exposure/_depths.parquet" --exclude "exposure/*.geojson" \
 	  --header-upload "Cache-Control: public, max-age=31536000, immutable"

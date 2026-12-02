@@ -1,13 +1,14 @@
 import { h } from "../dom";
-import { SCENARIO_IDS, type Release, type ScenarioId, type Zone } from "../data";
+import { isHeadline, scenarioOf, SCENARIO_IDS, type Release, type ScenarioId, type Zone } from "../data";
+import { scCode, scName as nameOf } from "../scenario";
 import { getLang, nf, people, t } from "../i18n";
 import type { Props } from "../map";
 import type { AppState } from "../state";
 import { buildingGauge, ensureStyles, play, scrubber, setState } from "./graphics";
 import { waterReading, type Reading } from "./reading";
 
-/** Lake Tanganyika stands at 772.50 m (EGM2008, 2024 peak) in the published scenarios. */
-const LAKE_M = 772.5;
+/** Lake Tanganyika level of a scenario (EGM2008); 772.50 m, the 2024 peak, for S1 and S2. */
+const lakeOf = (release: Release, id: ScenarioId): number => scenarioOf(release, id)?.lake_stage_m_egm2008 ?? 772.5;
 const LAKE_FLOOR_DEM_M = 770.1; // the DEM holds open lake flat at 770.0 m
 
 /** What the map knows about one place: a clicked point, or a neighbourhood picked from search or the top five. */
@@ -65,6 +66,14 @@ const classOf = (release: Release, d: number): number => {
   release.catalog.depth_classes.forEach((c, i) => { if (d >= c.min) k = i + 1; });
   return k;
 };
+/** A building's class in any scenario: its metres for S1 to S3, its class digit in "k" for a cell of the outlook matrix. */
+const classFor = (release: Release, b: Props, id: ScenarioId): number => {
+  const kidx = isHeadline(id) ? undefined : scenarioOf(release, id)?.kidx;
+  if (kidx === undefined) return classOf(release, num(b[`d_${id}`]));
+  return Number(String(b.k ?? "").charAt(kidx)) || 0;
+};
+/** The scenarios a card shows side by side: the three headline storms, plus the shown matrix cell. */
+const cardIds = (sc: ScenarioId): ScenarioId[] => (isHeadline(sc) ? SCENARIO_IDS : [...SCENARIO_IDS, sc]);
 
 /**
  * The live gauge of the open card. Kept across re-renders, so a storm switch moves the water and counts up instead of
@@ -86,7 +95,9 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
   ensureStyles();
   const lang = getLang();
   const sc = st.scenario;
-  const scName = t(`sc_${sc}`);
+  const scName = nameOf(release, sc);
+  const LAKE_M = lakeOf(release, sc);
+  const ids = cardIds(sc);
   const lake = ins.elev !== undefined && ins.elev !== null && ins.elev <= LAKE_FLOOR_DEM_M;
   const title = lake ? t("ins_lake") : ins.zone?.name ?? (ins.bridge?.name ? String(ins.bridge.name) : t("ins_outside"));
   const pointMode = ins.at !== null;
@@ -116,14 +127,16 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
 
   // ---- lead: the picture ------------------------------------------------------------------------------------------------
   const classes = release.catalog.depth_classes.map((c) => ({ min: c.min, max: c.max, colour: c.colour }));
-  const scTag = `${sc.toUpperCase()} ${scName}`;
+  const scTag = `${scCode(sc)} ${scName}`;
   const label = h("h3", { class: "label" }, pointMode ? t("ins_water_here", { sc: scTag }) : t("ins_water_zone", { sc: scTag }));
   let lead: HTMLElement;
   let stats: HTMLElement | null = null;
   let canFly = false; // only where there is a place to fly to (not the lake, not outside the model)
   if (pointMode) {
-    const outside = ins.depth !== undefined && !lake && (ins.depth[sc] === null || ins.depth[sc] === undefined);
-    if (ins.depth === undefined && !ins.building) lead = h("section", { class: "ins-answer", "aria-busy": "true" }, label,
+    // a matrix cell picked while the card is open: its depth is still being read (not "outside the model")
+    const pending = ins.depth !== undefined && ins.depth[sc] === undefined && ins.depth.s1 !== null && !ins.building;
+    const outside = ins.depth !== undefined && !pending && !lake && (ins.depth[sc] === null || ins.depth[sc] === undefined);
+    if ((ins.depth === undefined || pending) && !ins.building) lead = h("section", { class: "ins-answer", "aria-busy": "true" }, label,
       h("div", { class: "ins-skel", style: `height:${compact ? 136 : 168}px` }), h("p", { class: "ins-big ins-wait" }, t("ins_loading")));
     else if (lake) lead = h("section", { class: "ins-answer" }, label, h("p", { class: "ins-body" }, t("ins_lake_note"))); // the title already says it
     else if (outside) {
@@ -133,8 +146,8 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
     } else {
       // a clicked building shows its own water (the deepest under its footprint); otherwise the water at the point
       const b = ins.building;
-      const ks = SCENARIO_IDS.map((id) => (b ? classOf(release, num(b[`d_${id}`])) : ins.depth![id] ?? 0));
-      const k = ks[SCENARIO_IDS.indexOf(sc)];
+      const ks = ids.map((id) => (b ? classFor(release, b, id) : ins.depth![id] ?? 0));
+      const k = ks[ids.indexOf(sc)];
       const allDry = ks.every((v) => v === 0);
       const d = depthText(release, k);
       const x = ins.hex;
@@ -190,6 +203,7 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
         items: SCENARIO_IDS.map((id, i) => ({ id, code: id.toUpperCase(), level: (i + 1) as 1 | 2 | 3, colour: depthText(release, ks[i]).colour, range: ks[i] === 0 ? `< ${nf(0.1, 1)}` : depthText(release, ks[i]).range.replace(/\s?m$/, ""), title: t(`sc_${id}`) })),
       });
       scrub?.querySelectorAll("button").forEach((btn, i) => { btn.id = `ins-sc-${SCENARIO_IDS[i]}`; }); // focus survives re-renders
+      if (scrub && !isHeadline(sc)) scrub.querySelector<HTMLElement>("button")?.setAttribute("tabindex", "0"); // reachable while a matrix cell is shown
       const replay = h("button", { type: "button", class: "gx-replay", "aria-label": t("gx_replay"), title: t("gx_replay") }, icon("M12.5 9.5A4.5 4.5 0 1 1 11 4.6M8.5 2.5H12.5V6.5"));
       const now = memo!;
       replay.addEventListener("click", () => { if (now.reading) now.reading.play(); else if (now.svg) play(now.svg); });
@@ -203,9 +217,10 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
     // and the buildings as a count with its icon; the map shows where
     const scrub = scrubber({
       label: t("gx_pick_storm"), value: sc, onChange: (id) => hd.scenario(id as ScenarioId),
-      items: SCENARIO_IDS.map((id, i) => ({ id, code: id.toUpperCase(), level: (i + 1) as 1 | 2 | 3, colour: "", range: `≈\u00a0${people(z.people05[id])}`, title: t(`sc_${id}`) })),
+      items: SCENARIO_IDS.map((id, i) => ({ id, code: id.toUpperCase(), level: (i + 1) as 1 | 2 | 3, colour: "", range: `≈\u00a0${people(z.people05[id] ?? 0)}`, title: t(`sc_${id}`) })),
     });
     scrub.querySelectorAll("button").forEach((btn, i) => { btn.id = `ins-sc-${SCENARIO_IDS[i]}`; });
+    if (!isHeadline(sc)) scrub.querySelector<HTMLElement>("button")?.setAttribute("tabindex", "0");
     lead = h("section", { class: "ins-answer ins-lead-gx" }, label,
       h("p", { class: "ins-big num" }, `${t("approx")}\u00a0${people(z.people05[sc])}`),
       h("p", { class: "ins-body" }, t("ins_zone_answer", { pct: nf(pct) })),
@@ -217,8 +232,7 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
   // ---- the clicked building -------------------------------------------------------------------------------------------
   let building: HTMLElement | null = null;
   if (ins.building) {
-    const d = num(ins.building[`d_${sc}`]);
-    const k = classOf(release, d);
+    const k = classFor(release, ins.building, sc);
     building = section(t("ins_building"),
       h("p", { class: "ins-line" }, t("ins_bld_line", { h: nf(num(ins.building.h), 0), a: nf(num(ins.building.a)) })),
       h("p", { class: "ins-line" }, sw(depthText(release, k).colour),
@@ -240,8 +254,8 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
       h("table", { class: "ins-table" },
         h("caption", { class: "sr" }, t("ins_over05")),
         h("thead", {}, h("tr", {}, h("th", { scope: "col" }, ""), h("th", { scope: "col" }, t("ins_buildings")), h("th", { scope: "col" }, t("ins_residents")))),
-        h("tbody", {}, ...SCENARIO_IDS.map((id) => h("tr", { class: id === sc ? "on" : undefined },
-          h("th", { scope: "row" }, id.toUpperCase()), h("td", { class: "num" }, nf(num(x[`n_${id}`]))), h("td", { class: "num" }, `${t("approx")} ${people(num(x[`p_${id}`]))}`))))),
+        h("tbody", {}, ...ids.map((id) => h("tr", { class: id === sc ? "on" : undefined },
+          h("th", { scope: "row", title: nameOf(release, id) }, scCode(id)), h("td", { class: "num" }, nf(num(x[`n_${id}`]))), h("td", { class: "num" }, `${t("approx")} ${people(num(x[`p_${id}`]))}`))))),
       h("p", { class: "note" }, t("ins_over05")));
   }
 
@@ -257,8 +271,8 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
       !pointMode ? h("table", { class: "ins-table" },
         h("caption", { class: "sr" }, t("ins_over05")),
         h("thead", {}, h("tr", {}, h("th", { scope: "col" }, ""), h("th", { scope: "col" }, t("ins_buildings")), h("th", { scope: "col" }, t("ins_residents")))),
-        h("tbody", {}, ...SCENARIO_IDS.map((id) => h("tr", { class: id === sc ? "on" : undefined },
-          h("th", { scope: "row" }, id.toUpperCase()), h("td", { class: "num" }, nf(z.buildings05[id])), h("td", { class: "num" }, `${t("approx")} ${people(z.people05[id])}`))))) : null,
+        h("tbody", {}, ...ids.map((id) => h("tr", { class: id === sc ? "on" : undefined },
+          h("th", { scope: "row", title: nameOf(release, id) }, scCode(id)), h("td", { class: "num" }, nf(z.buildings05[id] ?? 0)), h("td", { class: "num" }, `${t("approx")} ${people(z.people05[id] ?? 0)}`))))) : null,
       z.canopyPct !== null ? h("p", { class: "ins-line ins-quiet" }, t("ins_zone_canopy", { c: nf(z.canopyPct, 0), t: nf(z.treesHa ?? 0, 0) })) : null,
       pointMode && z.bbox ? go : null);
   }
@@ -305,11 +319,11 @@ export function insightSummary(ins: Insight, st: AppState, release: Release): st
   if (!ins.at && ins.zone) return `${t("approx")} ${people(ins.zone.people05[st.scenario])} · ${t("stat_people")}`;
   if (lake) return t("ins_lake");
   const k = ins.depth?.[st.scenario];
-  if (ins.depth === undefined) return t("ins_loading");
+  if (ins.depth === undefined || (k === undefined && ins.depth.s1 !== null)) return t("ins_loading");
   if (k === null || k === undefined) return t("ins_outside_model");
-  if (SCENARIO_IDS.every((id) => (ins.depth![id] ?? 0) === 0)) return t("ins_dry_all");
+  if (cardIds(st.scenario).every((id) => (ins.depth![id] ?? 0) === 0)) return t("ins_dry_all");
   const d = depthText(release, k);
-  return `${st.scenario.toUpperCase()} · ${k === 0 ? t("ins_dry") : `${d.range} · ${d.body}`}`;
+  return `${scCode(st.scenario)} · ${k === 0 ? t("ins_dry") : `${d.range} · ${d.body}`}`;
 }
 
 /**
@@ -322,12 +336,12 @@ export function insightFlag(ins: Insight, st: AppState, release: Release, compac
   const sc = st.scenario;
   const lake = ins.elev !== undefined && ins.elev !== null && ins.elev <= LAKE_FLOOR_DEM_M;
   if (lake) return null;
-  const k = ins.building ? classOf(release, num(ins.building[`d_${sc}`])) : ins.depth?.[sc];
+  const k = ins.building ? classFor(release, ins.building, sc) : ins.depth?.[sc];
   if (k === null || k === undefined) return null;
   const d = depthText(release, k);
   const p05 = ins.hex ? num(ins.hex[`p_${sc}`]) : 0;
   return h("div", { class: "flag-in" },
-    h("span", { class: "flag-sc" }, sc.toUpperCase()),
+    h("span", { class: "flag-sc" }, scCode(sc)),
     sw(d.colour),
     h("strong", { class: "num" }, k === 0 ? `< ${nf(0.1, 1)}\u00a0m` : d.range),
     !compact && p05 > 0 ? h("span", { class: "flag-ppl num" }, `≈\u00a0${people(p05)}`, h("span", { class: "flag-unit" }, "\u00a0" + t("flag_people"))) : null);

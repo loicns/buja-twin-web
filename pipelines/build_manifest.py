@@ -10,7 +10,8 @@ import hashlib
 import sys
 from pathlib import Path
 
-from common import BUILDINGS, DEM, EXPORTS as EXP, LAB, RUNS, SCENARIOS, TWIN, WATERWAYS
+from common import (ADMIN, BUILDINGS, DEM, EXPORTS as EXP, LAB, LAKE_LEVELS, PLACES_OSM, RUNS, RUSIZI_FLOWS, SCENARIOS,
+                    TWIN, WATERWAYS)
 
 
 # (layer id, path, licence, publish?)
@@ -24,6 +25,10 @@ SOURCES = [
     ("chm_1m",    TWIN / "vegetation/processed/meta_chm_1m_domain.tif", "Meta/WRI CC BY 4.0", "derived"),
     ("trees",     TWIN / "vegetation/processed/trees_detected.csv", "Meta/WRI CC BY 4.0 (CHM-detected)", "y"),
     ("worldpop", LAB / "01_raw/population/bdi_ppp_2020_UNadj_constrained.tif", "WorldPop CC BY 4.0", "n"),
+    ("national_boundary", ADMIN, "OSM ODbL (Geofabrik extract); Burundi outline for the published-area mask", "derived"),
+    ("places_osm", PLACES_OSM, "OSM ODbL (Geofabrik extract); the Gatumba-plain neighbourhood points", "derived"),
+    ("rusizi_flows", RUSIZI_FLOWS, "GloFAS v4 (Copernicus EMS, CEMS-FLOODS licence) via Open-Meteo CC BY 4.0", "derived"),
+    ("lake_levels", LAKE_LEVELS, "G-REALM (USDA, NASA) altimetry", "derived"),
     *[(sid, RUNS / rid / "max_water_depth_10m.tif", "own CC BY 4.0 (SFINCS on Copernicus GLO-30)", "y")
       for sid, rid in SCENARIOS.items()],
 ]
