@@ -533,3 +533,21 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
 .dkey-words li { display: grid; grid-template-columns: 64px 1fr; gap: 6px; }
 .dkey-rng { color: var(--white); font-family: var(--mono); font-size: var(--fs-xs); }
 .dkey-body .note { margin: 0; }
+
+/* ---- outlook: lake x Rusizi x storm (data release v20261202) ---------------------------------------------------- */
+.outlook .o-row { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 8px; }
+.outlook .o-lab { font: 500 var(--fs-xs)/1.2 var(--mono); letter-spacing: var(--track); text-transform: uppercase; color: var(--on-dark-2); }
+.o-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--edge-dark); }
+.o-seg button { min-height: 44px; padding: 4px 6px; font: 600 var(--fs-sm)/1.15 var(--sans); color: var(--white); background: transparent;
+  border: 0; border-left: 1px solid var(--rule-dark-2); cursor: pointer; transition: background var(--dur) var(--ease); }
+.o-seg button:first-child { border-left: 0; }
+.o-seg button:hover:not([aria-checked="true"]) { background: var(--navy-800); }
+.o-seg button[aria-checked="true"] { background: #fff; color: var(--navy-950); }
+.o-now { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--rule-dark-2); background: var(--navy-900); }
+.o-now .label { margin: 0 0 6px; }
+.o-now-list { margin: 0; padding-left: 1.1em; font-size: var(--fs-sm); line-height: 1.45; color: var(--on-dark-2); }
+.o-now-list li + li { margin-top: 4px; }
+.o-now.is-old .o-now-list { opacity: .6; }
+.o-old { color: var(--warn-text); }
+.o-go { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .o-seg button { transition: none; } }

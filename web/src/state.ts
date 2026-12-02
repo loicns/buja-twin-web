@@ -1,5 +1,5 @@
 import { LAYERS, LAYER_BY_ID, type LayerId } from "./layers";
-import { SCENARIO_IDS, type ScenarioId } from "./data";
+import { isHeadline, type ScenarioId } from "./data";
 
 export interface View { z: number; x: number; y: number; b: number; p: number }
 export interface LayerState { on: boolean; opacity: number }
@@ -39,9 +39,11 @@ export function parseUrl(search: string, base: AppState): AppState {
   const q = new URLSearchParams(search);
   const st: AppState = structuredClone(base);
 
+  // s=2 (headline storms), s=s2, or from v20261202 a cell of the outlook matrix (s=o_high_record_r10); an id the loaded
+  // release does not have falls back to S2 once it has loaded (scenario.ts validScenario)
   const s = q.get("s");
-  if (s && /^[123]$/.test(s)) st.scenario = `s${s}` as ScenarioId;
-  else if (s && (SCENARIO_IDS as string[]).includes(s)) st.scenario = s as ScenarioId;
+  if (s && /^[123]$/.test(s)) st.scenario = `s${s}`;
+  else if (s && /^(s[123]|o_[a-z0-9_]{3,40})$/.test(s)) st.scenario = s;
 
   const layers = q.get("layers");
   if (layers !== null) {
@@ -68,7 +70,7 @@ export function parseUrl(search: string, base: AppState): AppState {
 
 export function toUrl(st: AppState, view: View): string {
   const q = new URLSearchParams();
-  q.set("s", st.scenario.slice(1));
+  q.set("s", isHeadline(st.scenario) ? st.scenario.slice(1) : st.scenario);
   q.set("layers", LAYERS.filter((l) => st.layers[l.id].on).map((l) => l.id).join(","));
   const op = LAYERS.filter((l) => Math.abs(st.layers[l.id].opacity - l.defaultOpacity) > 0.005)
     .map((l) => `${l.id}:${Math.round(st.layers[l.id].opacity * 100)}`);

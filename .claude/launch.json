@@ -29,6 +29,15 @@
         "cd web && npx vite preview --port 5173 --strictPort"
       ],
       "port": 5173
+    },
+    {
+      "name": "web-gatumba",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "trap 'kill 0' EXIT; python3 -I pipelines/serve_dist.py ${DIST_ROOT:-dist} 5182 & VITE_DATA_URL=http://127.0.0.1:5182 npm --prefix web run dev -- --port 5174"
+      ],
+      "port": 5174
     }
   ]
 }

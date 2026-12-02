@@ -48,6 +48,28 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 - **rclone** remote `r2` (bucket-scoped token). Upload with the `Makefile` `publish` target, which excludes per-building people.
 - **Old site:** `buja-flood-twin.pages.dev` on Cloudflare Pages is still up and can be deleted.
 
+## Changes of 2026-12-02: Gatumba and the lake + river + rain outlook (data release `v20261202`)
+
+- **Wider model:** x 744–772 km (lab `scripts/flood/domain.py`, key `w744`), from Kanyosha to Gatumba and over the
+  Rusizi to its DR Congo bank. Only Burundi is published (depth nodata, buildings and people cut at the OSM national
+  boundary; `catalog.json` carries the outline as `published_polygon_4326`, and the app says "outside the model" there).
+  Inside the old grid every input is the published one cell for cell, and S1–S3 match v20261201 east of 756 km.
+- **Outlook:** 27 runs = lake (769.89 / 772.50 / 772.95 m) × Rusizi (294 / 551 / 1,025 m³/s, GloFAS v4) × rain (none /
+  10-yr / 100-yr), plus S3 (lab `scripts/flood/run_outlook_matrix.py`, about 15 h of solver time two at a time). S1 and
+  S2 are two of the cells (`common.py` `HEADLINE`), so ids, keys 1/2/3 and links are unchanged. Matrix cells have ids
+  `o_<lake>_<rusizi>_<rain>` and links `?s=o_high_record_r100`. The panel has three pickers (lake, Rusizi, storm) and a
+  "Where are we now?" strip (latest G-REALM lake level, highest flow of the latest GloFAS forecast; never rain).
+- **Buildings** carry `d_s1..d_s3` (metres) and `k`, one depth-class digit per scenario in catalog order (`kidx`); the
+  map reads matrix cells with MapLibre `slice`. Flood and fabric layers are created on demand, one per scenario shown.
+- **Neighbourhoods:** the 45 Mairie cells keep their ids; ids 46–48 are Voronoi cells of the three OSM places on the
+  Gatumba plain (Gatumba, Vugizo (village), Gasho). Canopy values are blank there (no CHM west of 752 km).
+- **Before each `make dist`:** refresh the "now" inputs in the lab: `scripts/labpy scripts/forecast/fetch_forecast_forcing.py`
+  (GloFAS, Open-Meteo, coordinates only) and the G-REALM file behind `lake_levels.json`. The strip greys itself after 30 days.
+- **Development builds:** `BUJA_ALLOW_MISSING=1 make dist V=v20261202d` packages only the finished runs (for testing the
+  app while the matrix runs). The tests fail on such a build and `make upload` refuses it.
+- **Local preview while another session holds port 5173:** `.claude/launch.json` entry `web-gatumba` (Vite on 5174, data
+  from `dist/` on 5182; pin a release with `?release=`). R2's CORS still allows only 5173 for the published data.
+
 ## Changes of 2026-11-28
 
 - **Data release `v20261128`: licence-clean.** Terrain, hillshade and depth come from the lab's Copernicus GLO-30 runs
@@ -69,8 +91,13 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 
 - Everything is modelled (pilot version); say so next to numbers. Not a forecast, not an official warning (IGEBU, civil protection).
 - Open Lake Tanganyika is masked out of areas and tiles (DEM at 770.0 m shows about 2.5 m of fake "depth" there).
-- S1, S2, S3 use `glo30morph_rain10_lake2024_clean`, `glo30morph_rain100_lake2024_clean`, `glo30morph_bench_cop_s4_clean`. Only `*_clean` runs may be published (the other glo30 runs still hold the synthetic roughness block).
-- Lake stage is 772.50 m EGM2008, not the press gauge figure near 777 m.
+- From v20261202 every scenario is an `ow_*` run of the wider domain (`common.py` `SCENARIOS`); earlier, S1–S3 used `glo30morph_*_clean` / `r20_s*_central_full`. Never publish a glo30 run that is not `*_clean`, `r20_*` or `ow_*` (the others hold the synthetic roughness block).
+- Lake stage is 772.50 m EGM2008 in S1 and S2, not the press gauge figure near 777 m (the outlook also has 769.89 and 772.95 m).
+- Only Burundi is published: the DR Congo bank of the Rusizi is modelled (the river spills both ways) but masked everywhere.
+- The Rusizi flows are GloFAS v4, uncalibrated and probably 1.5–3 times too high: always present them as upper values.
+- The outlook's "now" strip shows dated observations and the GloFAS river forecast only. Never add a rain or flood
+  forecast to it; the assistant may repeat it but not forecast (`web/api/chat.ts`). GloFAS needs the notice
+  "Contains modified Copernicus Emergency Management Service information 2026" and the Open-Meteo credit.
 - People are never published per building; only per hexagon and neighbourhood, rounded (ten below 1,000, hundred above).
 - Neighbourhoods are Voronoi cells of 77 OSM points, labelled approximate. Priority is a screening rank.
 - Vegetation: only CHM-detected trees (`provenance = measured_chm`). The legacy random-point trees are quarantined and must never be used.

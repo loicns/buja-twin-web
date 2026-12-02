@@ -2,19 +2,23 @@
 
 Read this before quoting any number from the map.
 
-- **Scenario, not an official warning.** The three maps are what-if storms, not forecasts of any date. Use IGEBU and
+- **Scenario, not an official warning.** The maps are what-if storms and combinations, not forecasts of any date. The
+  outlook's "Where are we now?" strip shows the latest satellite lake level and the GloFAS river forecast with their
+  dates; it never forecasts rain or flooding. Use IGEBU and
   Burundi civil protection for official warnings. Do not use these numbers to decide on an evacuation.
-- **Modelled, pilot version.** No river-flow record or dated flood mark was available for Bujumbura. S1 (10-year storm) floods 38.7 km2 of land by 0.15 m or more over the run, S2
-  62.5 km2, S3 77.4 km2 (`run.json` of the lab runs). Releases up to v20261128 used a model with no drainage and with
-  every river peaking at the same moment; it flooded 55.5, 83.4 and 91.8 km2.
+- **Modelled, pilot version.** No river-flow record or dated flood mark was available for Bujumbura. On Burundi land,
+  S1 (10-year storm) floods 48.6 km2 by 0.15 m or more over the run, S2 76.0 km2, S3 100.0 km2; inside the 20 x 20 km
+  area of earlier releases that is 38.5, 61.5 and 76.1 km2 (v20261201: 38.7, 62.5, 77.4). The rest is the Gatumba
+  plain, newly in the model. Releases up to v20261128 used a model with no drainage and with every river peaking at the
+  same moment; it flooded 55.5, 83.4 and 91.8 km2 in the old area.
 - **River inflows are the largest uncertainty.** The 28 inflows drain about 1,016 km2 of hills. Their timing (a storm
   moving at 20 km/h, mid-range time of concentration) is assumed. For S2 the plausible range is 50.8 km2 (slower
   basins) to 83.4 km2 (all peaks together); the map shows the middle value.
 - **Against Copernicus EMSN191 scenario 4** (same forcing as S3), land inside the hull of the Copernicus flood,
-  0.15 m: CSI 0.57, hit rate 0.78, false-alarm ratio 0.32. It floods about 16 % more area than Copernicus (63 km2
-  against 54 km2). This compares two models. The model without drainage of
+  0.15 m: CSI 0.57, hit rate 0.77, false-alarm ratio 0.32. It floods about 13 % more area than Copernicus (62 km2
+  against 54 km2). This compares two models. (v20261201: CSI 0.57, hit rate 0.78, false alarms 0.32, 63 km2.) The model without drainage of
   v20261128 scored the same CSI (0.57) with a higher hit rate (0.86) and more false alarms (0.37, 74 km2).
-- **Against Sentinel-1 (GFM) 2024:** Sentinel-1 saw only 0.04 km2 of flooding in the domain, against 24.2 km2 modelled
+- **Against Sentinel-1 (GFM) 2024:** Sentinel-1 saw only 0.04 km2 of flooding in the domain, against 24.0 km2 modelled
   for S2. The 2024 record is mostly lake-shore flooding, so it cannot test storm floods. Its CSI (0.001) is not a skill
   score.
 - **Terrain is an approximation of the ground.** Copernicus DEM GLO-30 is a radar surface model: roofs and tree crowns
@@ -26,10 +30,25 @@ Read this before quoting any number from the map.
   buildings in dense blocks, so building counts are a lower bound while flooded areas are an upper bound. People
   (WorldPop) are shared among fewer buildings, so the people totals barely change (1.27 million allocated).
   Releases up to v20261127 showed 254,532 buildings including 48,061 of those parcels; this release shows 206,411.
-- **Lake stage is 772.50 m EGM2008**, the 2024 peak. A press figure of about 777 m is a local gauge reading. The two
+- **Lake stage is 772.50 m EGM2008** in S1 and S2, the 2024 peak (the outlook also has 769.89 and 772.95 m). A press figure of about 777 m is a local gauge reading. The two
   must not be mixed.
-- **Open lake is excluded** from wet areas and tiles (see METHODS.md). The Rusizi delta west of Gatumba is not
-  modelled.
+- **Open lake is excluded** from wet areas and tiles (see METHODS.md).
+- **The Rusizi's flow is the least certain input of the outlook.** Its three flows (294, 551 and 1,025 m3/s) come from
+  the GloFAS v4 reanalysis, which is not calibrated on the Rusizi. GloFAS's long-term mean there is 311 m3/s, while
+  a published mean is about 100 m3/s (Lamers 1990, cited by Wikipedia) and the largest flow recorded at the Lake Kivu
+  outflow in 1941-2015 is 143 m3/s (Frontiers in Environmental Science, 2022); on 13 November 2020 GloFAS gave 256 m3/s near Gatumba while the Rwanda
+  Water Resources Board measured 156 m3/s by ADCP at Kamanyola, upstream of a few Burundian tributaries. GloFAS is
+  probably 1.5 to 3 times too high: read every Rusizi row as an upper value. Even the "normal" flow spills onto the
+  plain in the model (2.8 km2 with the lake at its mean). The river's cross-section is also assumed (70 m wide from
+  WorldCover open water, 3 m deep; the Petite Rusizi 10 m by 1.5 m), and no Rusizi stage or flow record was used.
+- **The Rusizi is held constant** for the whole run, starting 12 h before the storm, so its flood and the storm always
+  coincide. A real Rusizi flood lasts days and a storm hours; they need not meet. This is a high-side choice.
+- **Only Burundi is published.** The model runs over the DR Congo bank of the Rusizi (2-4 km), because the water spills
+  to both sides; that bank is masked in the depth, the counts and the tiles, and the app says "outside the model" there.
+- **Gatumba-plain neighbourhoods are coarse.** OpenStreetMap names only three places there (Gatumba, Vugizo, Gasho) and
+  maps no commune boundary, so the three cells are large (Gatumba's is 51 km2). Canopy and detected trees stop at
+  x = 752 km; those cells show no canopy value. The lab's Google Open Buildings tiles stop at x = 747.6 km and
+  OpenStreetMap maps 3 buildings west of 748.3 km, so counts on the border strip are a lower bound.
 - **Drainage is approximate.** Rivers, canals and OpenStreetMap drains are cut into the ground with assumed widths and
   depths; main roads get assumed side drains (caniveaux); eight central quarters get assumed underground collectors
   (30 mm/h design rate) that empty into the nearest river. None of it is surveyed, and no culvert is modelled. The

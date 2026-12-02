@@ -15,6 +15,8 @@ export function renderLimits(release: Release): void {
     h("div", { class: "warnbox" }, h("strong", {}, t("d_caveat_title") + ". "), t("d_caveat")),
     ...sec(t("d_states_title"), t("d_states")),
     ...sec(t("d_what_title"), t("d_what")),
+    // from release v20261202: the wider area (Gatumba to the DR Congo border) and the lake x Rusizi x storm outlook
+    ...(release.catalog.outlook ? [...sec(t("d_area_title"), t("d_area")), ...sec(t("d_outlook_title"), t("d_outlook"))] : []),
     ...sec(t("d_evidence_title"), h("ul", {},
       h("li", {}, t("d_ev_cop", { csi: nf(cop.csi, 2), hit: nf(cop.hit_rate, 2), far: nf(cop.far, 2), pct: nf(pct), model: nf(cop.model_km2), ref: nf(cop.copernicus_km2) })),
       h("li", {}, t("d_ev_gfm", { obs: nf(gfm.observed_km2, 2), model: nf(gfm.model_km2, 1) })),

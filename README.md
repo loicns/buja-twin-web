@@ -4,10 +4,17 @@ An open flood digital twin for Bujumbura, Burundi: a 10 m terrain model from the
 
 This repository holds the public web map, the live-preview API and the data and DevOps pipelines. Large data lives in object storage, not in git.
 
+**Area:** Kanyosha to Gatumba and the DR Congo border (the model covers the Congolese bank of the Rusizi too; only
+Burundi is published).
+
 **Three headline scenarios**
-- S1: frequent event (`r20_s1_central_full`, 64.6 mm / 6 h, lake 772.50 m)
-- S2: severe event (`r20_s2_central_full`, 100.4 mm / 6 h, lake 772.50 m)
-- S3: Copernicus benchmark (`r20_s3_central_full`, 162.5 mm / 8 h, lake 772.95 m)
+- S1: frequent event (`ow_2024_normal_r10`, 64.6 mm / 6 h, lake 772.50 m, Rusizi 294 m³/s)
+- S2: severe event (`ow_2024_normal_r100`, 100.4 mm / 6 h, lake 772.50 m, Rusizi 294 m³/s)
+- S3: Copernicus benchmark (`ow_s3_benchmark`, 162.5 mm / 8 h, lake 772.95 m, Rusizi 294 m³/s)
+
+**Outlook:** 27 runs crossing Lake Tanganyika (769.89 / 772.50 / 772.95 m), the Rusizi (294 / 551 / 1,025 m³/s,
+GloFAS v4, read as upper values) and rain (none / 10-year / 100-year storm), with a "where are we now" strip of dated
+lake and river observations. Never a rain or flood forecast.
 
 All three runs use the flood lab's Copernicus GLO-30 ground model, measured tree roughness and open-data building
 footprints. Every published layer allows commercial use with attribution ([`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md)).
@@ -24,7 +31,7 @@ See [`docs/`](docs/) for data licences, methods and limitations.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r pipelines/requirements-dev.txt
 brew install gdal tippecanoe pmtiles          # macOS; GDAL command-line tools must be on PATH
-make dist V=v20261128                          # COGs, PMTiles, catalog.json, then the checks
+make dist V=v20261202                          # COGs, PMTiles, catalog.json, then the checks
 ```
 
 The two research folders (`buja_geo_twin`, `buja_flood_forecast`) are expected next to this repo, or set
