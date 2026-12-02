@@ -65,7 +65,8 @@ mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows 
 - **Buildings in the model and in the app:** OpenStreetMap and Google Open Buildings 2.5D only.
 - **Curve numbers:** ISRIC SoilGrids and land cover; built-up cells without soil data use group D, CN 92.
 - Depth is the maximum over the run. Each run reports whether it was still filling at its end (`settling` in
-  `run.json`); none of the 28 grew by more than 5 % in its last 6 h.
+  `run.json`). One of the 28 was: lake at its mean, yearly Rusizi flood, no storm (`ow_mean_annual_max_r0`), where wet
+  land grew 11.5 % in its last 6 h. The same flood with the 2024 lake grew 4.5 %. See LIMITATIONS.md.
 
 All 28 were run for release v20261202 (2026-12-01 and 02). Report: lab
 `06_validation_and_reports/outlook_matrix/outlook_matrix_report.md`.
