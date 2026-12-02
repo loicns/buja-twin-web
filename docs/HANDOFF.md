@@ -55,7 +55,7 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
   boundary; `catalog.json` carries the outline as `published_polygon_4326`, and the app says "outside the model" there).
   Inside the old grid every input is the published one cell for cell, and S1–S3 match v20261201 east of 756 km.
 - **Outlook:** 27 runs = lake (769.89 / 772.50 / 772.95 m) × Rusizi (294 / 551 / 1,025 m³/s, GloFAS v4) × rain (none /
-  10-yr / 100-yr), plus S3 (lab `scripts/flood/run_outlook_matrix.py`, about 15 h of solver time two at a time). S1 and
+  10-yr / 100-yr), plus S3 (lab `scripts/flood/run_outlook_matrix.py`: 32 solver-hours, about 16 h two at a time). S1 and
   S2 are two of the cells (`common.py` `HEADLINE`), so ids, keys 1/2/3 and links are unchanged. Matrix cells have ids
   `o_<lake>_<rusizi>_<rain>` and links `?s=o_high_record_r100`. The panel has three pickers (lake, Rusizi, storm) and a
   "Where are we now?" strip (latest G-REALM lake level, highest flow of the latest GloFAS forecast; never rain).

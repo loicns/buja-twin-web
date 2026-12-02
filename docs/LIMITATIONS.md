@@ -43,6 +43,11 @@ Read this before quoting any number from the map.
   WorldCover open water, 3 m deep; the Petite Rusizi 10 m by 1.5 m), and no Rusizi stage or flow record was used.
 - **The Rusizi is held constant** for the whole run, starting 12 h before the storm, so its flood and the storm always
   coincide. A real Rusizi flood lasts days and a storm hours; they need not meet. This is a high-side choice.
+- **A yearly Rusizi flood without a storm is still spreading when its run ends.** Those cells show the water after
+  36 h of constant flow, not a final extent: with the lake at its mean, wet land grew from 22 to 25 km2 over the last
+  6 h (+11.5 % on the report's cell-average measure); with the 2024 lake, +4.5 %. A longer-lasting flood would reach
+  further. The record-flow runs level off by about 24 h. The storm runs give the Rusizi 48 h, so the same caveat
+  applies to their plain west of the city, to a smaller degree.
 - **Only Burundi is published.** The model runs over the DR Congo bank of the Rusizi (2-4 km), because the water spills
   to both sides; that bank is masked in the depth, the counts and the tiles, and the app says "outside the model" there.
 - **Gatumba-plain neighbourhoods are coarse.** OpenStreetMap names only three places there (Gatumba, Vugizo, Gasho) and
