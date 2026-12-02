@@ -297,10 +297,18 @@ async function main(): Promise<void> {
   };
   const fromPick = (pick: Pick): Insight => ({ at: pick.at, zone: zoneOf(pick.zone), hex: pick.hex, building: pick.building, bridge: pick.bridge });
   const showZone = (z: Zone): void => {
-    api.focusZone(z);
     panel.current(z);
     openInsight({ at: null, zone: z, hex: null, building: null, bridge: null }, { focus: true });
     sheetPeek();
+    if (!narrow.matches) { api.focusZone(z); return; }
+    // On phones the sheet moves first: setting the map padding stops a camera flight in progress, so fly only after the
+    // sheet's moves (and unless the card was closed meanwhile). The padding is the lowered sheet's known height, not a
+    // measurement, which could catch it mid-transition.
+    window.setTimeout(() => {
+      if (ins?.zone !== z) return;
+      api.setBottomPadding(detentHeights().peek);
+      api.focusZone(z);
+    }, 320);
   };
 
   const set3D = (on: boolean): void => { st = { ...st, threeD: on }; api.set3D(on, st); panel.refresh(st); syncUrl(); syncHint(); };
