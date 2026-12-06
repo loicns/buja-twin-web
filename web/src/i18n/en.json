@@ -217,5 +217,11 @@
  "chat_you": "You",
  "chat_ai": "AI assistant",
  "sheet_open": "Show details",
- "sheet_close": "Collapse"
+ "sheet_close": "Collapse",
+ "consent_label": "Cookies",
+ "consent_text": "We use cookies to measure how this map is used.",
+ "consent_accept": "Accept",
+ "consent_decline": "Decline",
+ "cookie_settings": "Cookie settings",
+ "privacy": "Privacy"
 }

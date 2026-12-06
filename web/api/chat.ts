@@ -107,7 +107,11 @@ function limited(request: Request): boolean {
   return recent.length > 20; // 20 questions per 10 minutes
 }
 
+/** One JSON line per request in the Vercel runtime logs: outcome and timing only, never the visitor's text. */
+const logChat = (fields: Record<string, string | number>): void => console.log(JSON.stringify({ event: "chat", ...fields }));
+
 export async function POST(request: Request): Promise<Response> {
+  const started = Date.now();
   const env: Env = process.env;
   const origin = request.headers.get("origin");
   // Browser-only guard (a script can still forge Origin): same site, or a local dev server on any port.
@@ -115,8 +119,8 @@ export async function POST(request: Request): Promise<Response> {
     const o = new URL(origin);
     if (o.host !== new URL(request.url).host && o.hostname !== "localhost") return json({ error: "forbidden" }, 403);
   }
-  if (!env.GEMINI_API_KEY) return json({ error: "not_configured" }, 503);
-  if (limited(request)) return json({ error: "busy" }, 429);
+  if (!env.GEMINI_API_KEY) { logChat({ outcome: "not_configured" }); return json({ error: "not_configured" }, 503); }
+  if (limited(request)) { logChat({ outcome: "throttled" }); return json({ error: "busy" }, 429); }
 
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json({ error: "too_large" }, 413);
@@ -146,7 +150,9 @@ export async function POST(request: Request): Promise<Response> {
     }),
   });
   let r: Response | null = null;
+  let used = "";
   for (const model of models.slice(0, 3)) {
+    used = model;
     try {
       r = await call(model, true);
       if (r.status === 400) r = await call(model, false); // this model may reject the thinking setting
@@ -155,11 +161,12 @@ export async function POST(request: Request): Promise<Response> {
     console.error("gemini unavailable", model, r.status);
   }
   // Every model was busy, rate-limited or too slow: tell the visitor to retry. This function's own 503 means "no key".
-  if (!r || [429, 503, 404].includes(r.status)) return json({ error: "busy" }, 429);
-  if (!r.ok) { console.error("gemini", r.status, (await r.text()).slice(0, 300)); return json({ error: "upstream" }, 502); }
+  if (!r || [429, 503, 404].includes(r.status)) { logChat({ outcome: "models_busy", ms: Date.now() - started }); return json({ error: "busy" }, 429); }
+  if (!r.ok) { console.error("gemini", r.status, (await r.text()).slice(0, 300)); logChat({ outcome: "upstream_error", model: used, status: r.status, ms: Date.now() - started }); return json({ error: "upstream" }, 502); }
   const out = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
   const answer = out.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
-  if (!answer) return json({ error: "empty" }, 502);
+  if (!answer) { logChat({ outcome: "empty", model: used, ms: Date.now() - started }); return json({ error: "empty" }, 502); }
+  logChat({ outcome: "ok", model: used, turns: msgs.length, answer_chars: answer.length, ms: Date.now() - started });
   return json({ answer });
 }
 

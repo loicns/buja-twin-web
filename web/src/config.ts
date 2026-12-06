@@ -9,3 +9,6 @@ export const CODE_URL = "https://github.com/loicns/buja-twin-web";
 export const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 /** Live-preview API (AWS Lambda Function URL). The preview panel stays hidden while this is empty. */
 export const API_URL: string = ((import.meta.env.VITE_API_URL as string | undefined) || "").replace(/\/$/, "");
+
+/** Privacy notice for both Servunt sites. */
+export const PRIVACY_URL = "https://servunt.com/privacy";

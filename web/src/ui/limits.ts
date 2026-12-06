@@ -1,5 +1,6 @@
 import { $, h } from "../dom";
-import { CODE_URL, FEEDBACK_URL } from "../config";
+import { setConsent } from "../analytics";
+import { CODE_URL, FEEDBACK_URL, PRIVACY_URL } from "../config";
 import type { Release } from "../data";
 import { nf, t } from "../i18n";
 import { BASEMAP_CREDIT, LAYERS } from "../layers";
@@ -10,6 +11,9 @@ export function renderLimits(release: Release): void {
   const cop = v.sfincs_vs_copernicus_s4, gfm = v.sfincs_rain100_vs_gfm_2024;
   const pct = Math.round((cop.model_km2 / cop.copernicus_km2 - 1) * 20) * 5; // to the nearest 5 %
   const sec = (title: string, ...kids: (Node | string)[]): Node[] => [h("h3", {}, title), ...kids.map((k) => (typeof k === "string" ? h("p", {}, k) : k))];
+  const cookieSettings = h("button", { type: "button", class: "inline-link" }, t("cookie_settings"));
+  // the dialog is modal, so close it first: the notice sits underneath it otherwise
+  cookieSettings.addEventListener("click", () => { $<HTMLDialogElement>("limits").close(); setConsent("unset"); });
   const credits = [...new Set([BASEMAP_CREDIT, ...LAYERS.map((l) => l.credit)])];
   $("limits-body").replaceChildren(
     h("div", { class: "warnbox" }, h("strong", {}, t("d_caveat_title") + ". "), t("d_caveat")),
@@ -29,5 +33,5 @@ export function renderLimits(release: Release): void {
       h("p", { class: "mono-small" }, credits.join(" · "))),
     h("p", { class: "mono-small" }, t("d_version", { v: release.catalog.version }), " · ",
       h("a", { href: CODE_URL, target: "_blank", rel: "noopener" }, t("d_code")),
-      FEEDBACK_URL ? " · " : "", FEEDBACK_URL ? h("a", { href: FEEDBACK_URL, target: "_blank", rel: "noopener" }, t("feedback")) : ""));
+      FEEDBACK_URL ? " · " : "", FEEDBACK_URL ? h("a", { href: FEEDBACK_URL, target: "_blank", rel: "noopener" }, t("feedback")) : "", " · ", h("a", { href: PRIVACY_URL, target: "_blank", rel: "noopener" }, t("privacy")), " · ", cookieSettings));
 }

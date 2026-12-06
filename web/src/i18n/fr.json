@@ -217,5 +217,11 @@
  "chat_you": "Vous",
  "chat_ai": "Assistant IA",
  "sheet_open": "Afficher les détails",
- "sheet_close": "Réduire"
+ "sheet_close": "Réduire",
+ "consent_label": "Cookies",
+ "consent_text": "Nous utilisons des cookies pour mesurer l'usage de cette carte.",
+ "consent_accept": "Accepter",
+ "consent_decline": "Refuser",
+ "cookie_settings": "Paramètres des cookies",
+ "privacy": "Confidentialité"
 }
