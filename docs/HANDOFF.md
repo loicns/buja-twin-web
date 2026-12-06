@@ -48,11 +48,18 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 - **rclone** remote `r2` (bucket-scoped token). Upload with the `Makefile` `publish` target, which excludes per-building people.
 - **Old site:** `buja-flood-twin.pages.dev` on Cloudflare Pages is still up and can be deleted.
 
+## Changes of 2026-11-28
+
+- **Data release `v20261128`: licence-clean.** Terrain, hillshade and depth come from the lab's Copernicus GLO-30 runs
+  (`glo30morph_*_clean`; S1 was run for this release), buildings are OpenStreetMap + Google Open Buildings only (no
+  `verified_satellite_ai`), rivers are OSM waterways. No layer derives from FABDEM, so the app can be promoted from
+  servunt.com. The app ignores `?release=` pins older than v20261128 (`MIN_RELEASE` in `web/src/data.ts`).
+
 ## Changes of 2026-11-27
 
 - **Data release `v20261127` is live** (`current.json` points to it). It adds neighbourhood ids, boxes, canopy share and
   the roughness-block flag, and fixes the duplicate Mutimbuzi. `v20261126b` stays in the bucket for pinned links.
-- **Synthetic roughness block in every published run** (see `LIMITATIONS.md`): the SFINCS runs need redoing in the lab.
+- **Synthetic roughness block in every published run** (see `LIMITATIONS.md`): fixed by the GLO-30 clean runs of v20261128.
 - Local testing against an unpublished release: serve `dist/` with a CORS + Range static server on port 5181 and run
   Vite with `VITE_DATA_URL=http://127.0.0.1:5181` (R2's CORS policy only allows `localhost:5173`).
 
@@ -60,16 +67,16 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 
 - Everything is modelled and uncalibrated; say so next to numbers. Not a forecast, not an official warning (IGEBU, civil protection).
 - Open Lake Tanganyika is masked out of areas and tiles (DEM at 770.0 m shows about 2.5 m of fake "depth" there).
-- S2 uses `cnfix_rain100_lake2024`; S3 uses `cnfix_bench_cop_s4`; S1 (`rain10_lake2024`) predates the curve-number fix (effect under 1 %).
+- S1, S2, S3 use `glo30morph_rain10_lake2024_clean`, `glo30morph_rain100_lake2024_clean`, `glo30morph_bench_cop_s4_clean`. Only `*_clean` runs may be published (the other glo30 runs still hold the synthetic roughness block).
 - Lake stage is 772.50 m EGM2008, not the press gauge figure near 777 m.
 - People are never published per building; only per hexagon and neighbourhood, rounded (ten below 1,000, hundred above).
 - Neighbourhoods are Voronoi cells of 77 OSM points, labelled approximate. Priority is a screening rank.
 - Vegetation: only CHM-detected trees (`provenance = measured_chm`). The legacy random-point trees are quarantined and must never be used.
 - `roads_transportation` and `water_bodies` are **not** published: their fields look like a Copernicus EMS product, not OSM. Verify first.
-- Terrain is FABDEM (CC BY-NC-SA, non-commercial), so this demo is non-commercial. The Servunt guide forbids FABDEM for its own site.
+- No FABDEM anywhere (CC BY-NC-SA): terrain is the Copernicus DEM GLO-30 ground model, with its attribution. No building footprint traced from Google Satellite (`verified_satellite_ai`). Rivers are OSM, not the twin's DEM-drainage `rivers_streams`. The surrogate (`api/`) is FABDEM-trained: keep the preview off until it is retrained.
 - Assistant: key only server-side; never in a `VITE_` variable or in a committed file.
 - Neighbourhoods are keyed by `id`, never by name (two OSM places are both called Mutimbuzi).
-- Vegetation is descriptive: never claim the flood model uses the canopy or that trees would lower these depths.
+- Vegetation layers are descriptive: the runs read measured canopy as roughness, but never claim trees would lower these depths.
 - Return periods are written as a yearly chance ("1 chance sur 100 par an"), depths in body terms first.
 
 ## Gotchas

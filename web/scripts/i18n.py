@@ -42,14 +42,14 @@ k("intro_numbers", "Orage sévère · 1 chance sur 100 par an", "Severe storm ·
 k("intro_people", "personnes dans des bâtiments à plus de 0,5 m d'eau", "people in buildings with over 0.5 m of water")
 k("intro_buildings", "bâtiments à plus de 0,5 m d'eau", "buildings with over 0.5 m of water")
 k("intro_land", "de terres sous plus de 0,5 m d'eau", "of land under more than 0.5 m of water")
-k("intro_honest", "Ce sont des résultats de modèle, pas des observations. Le modèle n'est pas calibré et inonde probablement trop : environ 40 % de surface de plus que Copernicus.",
-  "These are model results, not observations. The model is uncalibrated and probably floods too much: about 40% more area than Copernicus.")
+k("intro_honest", "Ce sont des résultats de modèle, pas des observations. Le modèle n'est pas calibré et inonde probablement trop : environ un tiers de surface de plus que Copernicus.",
+  "These are model results, not observations. The model is uncalibrated and probably floods too much: about a third more area than Copernicus.")
 k("intro_warn", "Ceci n'est pas une alerte. Pour les alertes officielles : IGEBU et Protection civile du Burundi.",
   "This is not a warning. For official alerts: IGEBU and Burundi's civil protection.")
 k("intro_go", "Explorer la carte", "Explore the map")
 k("intro_how", "Comment c'est fait", "How it was made")
-k("intro_method", "SFINCS 20 m · Google Open Buildings · WorldPop 2020 · comparé à Copernicus EMSN191",
-  "SFINCS 20 m · Google Open Buildings · WorldPop 2020 · compared with Copernicus EMSN191")
+k("intro_method", "SFINCS 20 m · Copernicus DEM GLO-30 · Google Open Buildings · WorldPop 2020 · comparé à Copernicus EMSN191",
+  "SFINCS 20 m · Copernicus DEM GLO-30 · Google Open Buildings · WorldPop 2020 · compared with Copernicus EMSN191")
 k("intro_reopen", "Présentation de la carte", "About this map")
 
 # --- panel
@@ -108,11 +108,11 @@ k("layer_canopy_src", "Meta et WRI · hauteur maximale par cellule de 5 m", "Met
 k("layer_trees", "Arbres détectés", "Detected trees")
 k("layer_trees_src", "Détection sur hauteur de canopée 1 m", "Detected on 1 m canopy height")
 k("layer_rivers", "Cours d'eau", "Rivers")
-k("layer_rivers_src", "Drainage du MNT hydro-forcé · OpenStreetMap", "Hydro-enforced DEM drainage · OpenStreetMap")
+k("layer_rivers_src", "OpenStreetMap", "OpenStreetMap")
 k("layer_bridges", "Ponts", "Bridges")
 k("layer_bridges_src", "OpenStreetMap", "OpenStreetMap")
 k("layer_terrain", "Relief (ombrage)", "Terrain (hillshade)")
-k("layer_terrain_src", "FABDEM", "FABDEM")
+k("layer_terrain_src", "Copernicus DEM GLO-30", "Copernicus DEM GLO-30")
 k("layer_on", "Afficher la couche {name}", "Show the {name} layer")
 k("opacity", "Opacité", "Opacity")
 k("opacity_aria", "Opacité de {name}", "Opacity of {name}")
@@ -178,7 +178,6 @@ k("zone_canopy", "Canopée de 2 m ou plus", "Canopy 2 m or taller")
 k("zone_trees", "Arbres détectés", "Detected trees")
 k("zone_trees_v", "{v} par hectare", "{v} per hectare")
 k("zone_veg_note", "Végétation : description seulement, non utilisée par le modèle d'inondation.", "Vegetation: description only, not used by the flood model.")
-k("zone_rough", "Moins fiable ici : {pct} % de ce quartier est dans le carré test de rugosité du modèle (voir Limites).", "Less reliable here: {pct}% of this neighbourhood lies in the model's roughness test square (see Limits).")
 k("bridge_title", "Pont", "Bridge")
 k("bridge_river", "Cours d'eau", "Watercourse")
 k("bridge_road", "Route", "Road")
@@ -197,8 +196,8 @@ k("live_warn", "Hors de la plage d'entraînement (pluie 33 à 166 mm, lac 769,9 
 
 # --- limits dialog
 k("d_caveat_title", "Avant d'utiliser un chiffre", "Before you use a number")
-k("d_caveat", "Cette carte est une démonstration de recherche non commerciale. Les profondeurs sont modélisées, pas observées, et le modèle n'est calibré sur aucune inondation réelle. Il inonde trop. Pour les alertes officielles, voir l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.",
-  "This map is a non-commercial research demo. Depths are modelled, not observed, and the model is not calibrated on any real flood. It floods too much. For official alerts, see IGEBU and Burundi's civil protection. Do not use these numbers to decide on an evacuation.")
+k("d_caveat", "Cette carte montre des scénarios, pas une alerte officielle. Les profondeurs sont modélisées, pas observées, et le modèle n'est calibré sur aucune inondation réelle. Il inonde trop. Pour les alertes officielles, voir l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.",
+  "This map shows scenarios, not an official warning. Depths are modelled, not observed, and the model is not calibrated on any real flood. It floods too much. For official alerts, see IGEBU and Burundi's civil protection. Do not use these numbers to decide on an evacuation.")
 k("d_states_title", "Observé, modélisé, supposé", "Observed, modelled, assumed")
 k("d_states", "Observé : relevé ou cartographié par d'autres (OpenStreetMap). Modélisé : calculé par un modèle (SFINCS, hauteur de canopée estimée par apprentissage, relief corrigé par modèle). Supposé : résulte d'une règle de ma part (répartition de la population, quartiers, indice de priorité).",
   "Observed: surveyed or mapped by others (OpenStreetMap). Modelled: computed by a model (SFINCS, canopy height estimated by machine learning, model-corrected terrain). Assumed: the result of a rule I applied (population allocation, neighbourhoods, priority rank).")
@@ -206,16 +205,12 @@ k("d_what_title", "Ce que montre la carte", "What the map shows")
 k("d_what", "Trois orages simulés avec SFINCS à 20 m : profondeur maximale de l'eau, bâtiments touchés et personnes concernées (estimation). Niveau du lac : 772,50 m (scénarios 1 et 2) et 772,95 m (scénario 3). « 1 chance sur 100 par an » veut dire qu'un tel orage peut arriver n'importe quelle année, et même deux années de suite.",
   "Three storms simulated with SFINCS at 20 m: maximum water depth, affected buildings and an estimate of the people involved. Lake level: 772.50 m (scenarios 1 and 2) and 772.95 m (scenario 3). “1 in 100 chance each year” means such a storm can come in any year, even two years running.")
 k("d_evidence_title", "Ce que l'on sait de la qualité", "What we know about quality")
-k("d_ev_cop", "Contre le modèle Copernicus EMSN191 (scénario 4, mêmes conditions que le scénario 3) : CSI {csi}, détection {hit}, fausses alarmes {far}. Il trouve presque tout ce que Copernicus inonde, mais inonde environ 40 % de surface en plus ({model} km² contre {ref} km²).",
-  "Against the Copernicus EMSN191 model (scenario 4, the same conditions as scenario 3): CSI {csi}, hit rate {hit}, false-alarm ratio {far}. It finds almost everything Copernicus floods, but floods about 40% more area ({model} km² against {ref} km²).")
+k("d_ev_cop", "Contre le modèle Copernicus EMSN191 (scénario 4, mêmes conditions que le scénario 3) : CSI {csi}, détection {hit}, fausses alarmes {far}. Il trouve presque tout ce que Copernicus inonde, mais inonde environ {pct} % de surface en plus ({model} km² contre {ref} km²). C'est une comparaison entre deux modèles : Copernicus n'est pas calibré non plus.",
+  "Against the Copernicus EMSN191 model (scenario 4, the same conditions as scenario 3): CSI {csi}, hit rate {hit}, false-alarm ratio {far}. It finds almost everything Copernicus floods, but floods about {pct}% more area ({model} km² against {ref} km²). This compares two models: Copernicus was not calibrated either.")
 k("d_ev_gfm", "Contre Sentinel-1 en 2024 : le satellite n'a vu que {obs} km² d'inondation contre {model} km² simulés. 2024 était surtout une montée du lac : ce test ne mesure pas la qualité pour un orage.",
   "Against Sentinel-1 in 2024: the satellite saw only {obs} km² of flooding against {model} km² modelled. 2024 was mostly a lake rise, so this test does not measure storm-flood quality.")
-k("d_ev_sur", "Le modèle de substitution reproduit SFINCS avec un CSI de {s0} à {s1} sur des orages inconnus et de {c0} à {c1} sur un bassin inconnu.",
-  "The surrogate model reproduces SFINCS with a CSI of {s0} to {s1} on unseen storms and {c0} to {c1} on an unseen catchment.")
-k("d_ev_rough", "Défaut connu : la rugosité lue par le modèle contient un carré test de 4 × 4 km de « forêt » fictive, au nord du centre (Mutakura, Ntahangwa, Ngagara, et environ la moitié de Buterere et du Quartier industriel). La vraie canopée n'est pas dans le modèle. Les hauteurs d'eau y sont moins fiables, et ces quartiers sont parmi les plus touchés. Les simulations doivent être refaites.",
-  "Known defect: the roughness the model reads holds a 4 × 4 km synthetic “forest” test square north of the centre (Mutakura, Ntahangwa, Ngagara, and about half of Buterere and Quartier Industriel). The real canopy is not in the model. Water depths there are less reliable, and these neighbourhoods are among the most affected. The simulations need to be rerun.")
-k("d_s1_note", "Le scénario 1 date d'avant une correction du modèle (nombres de courbe) ; l'effet mesuré sur les autres scénarios est inférieur à 1 %.",
-  "Scenario 1 predates a model fix (curve numbers); the measured effect on the other scenarios is under 1%.")
+k("d_s1_note", "Relief : Copernicus GLO-30 est un modèle de surface radar (toits et arbres compris). Le sol en a été estimé en retirant bâtiments et couronnes : c'est une approximation, et les grands toits (plus de 140 m environ) ne sont qu'en partie retirés. Les trois scénarios utilisent le même modèle (sol GLO-30, rugosité tirée de la canopée mesurée, bâtiments en données ouvertes).",
+  "Terrain: Copernicus GLO-30 is a radar surface model (roofs and trees included). The ground was estimated from it by removing buildings and tree crowns: an approximation, and wide roofs (over about 140 m) are only partly removed. All three scenarios use the same model (GLO-30 ground, roughness from measured canopy, open-data buildings).")
 k("d_datum_title", "Niveau du lac", "Lake level")
 k("d_datum", "Le niveau du lac est de 772,50 m (EGM2008, pic de 2024). Un chiffre de presse d'environ 777 m est une lecture locale d'échelle : ne pas mélanger les deux.",
   "The lake level is 772.50 m (EGM2008, the 2024 peak). A press figure of about 777 m is a local gauge reading: do not mix the two.")
@@ -236,12 +231,13 @@ k("d_keys", "Sur la carte : flèches pour se déplacer, + et − pour zoomer. To
   "On the map: arrow keys to pan, + and − to zoom. Keys 1, 2 and 3: change scenario (when focus is on the map or the panel).")
 k("d_lic_title", "Données et licences", "Data and licences")
 k("d_lic_basemap", "Fond de carte : © contributeurs OpenStreetMap (ODbL), OpenMapTiles (CC BY 4.0), OpenFreeMap.", "Basemap: © OpenStreetMap contributors (ODbL), OpenMapTiles (CC BY 4.0), OpenFreeMap.")
-k("d_lic_terrain", "Relief : FABDEM, Université de Bristol / Fathom, CC BY-NC-SA 4.0. Il limite cette démonstration à un usage non commercial.", "Terrain: FABDEM, University of Bristol / Fathom, CC BY-NC-SA 4.0. It limits this demo to non-commercial use.")
-k("d_lic_buildings", "Bâtiments : Google Open Buildings (CC BY 4.0) et © contributeurs OpenStreetMap (ODbL).", "Buildings: Google Open Buildings (CC BY 4.0) and © OpenStreetMap contributors (ODbL).")
+k("d_lic_terrain", "Relief et modèle : contient des données Copernicus DEM GLO-30 et GLO-90 modifiées, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fournies dans le cadre de COPERNICUS par l'Union européenne et l'ESA ; tous droits réservés. Le sol est dérivé de la surface radar avec ESA WorldCover 2021 et ETH Global Canopy Height 2020 (CC BY 4.0).",
+  "Terrain and model: contains modified Copernicus DEM GLO-30 and GLO-90 data, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. The ground is derived from the radar surface with ESA WorldCover 2021 and ETH Global Canopy Height 2020 (CC BY 4.0).")
+k("d_lic_buildings", "Bâtiments : Google Open Buildings 2.5D (CC BY 4.0) et © contributeurs OpenStreetMap (ODbL), sans aucune emprise tracée sur des images satellite.", "Buildings: Google Open Buildings 2.5D (CC BY 4.0) and © OpenStreetMap contributors (ODbL), with no footprint traced from satellite images.")
 k("d_lic_veg", "Canopée et arbres : Meta et WRI, High Resolution Canopy Height (CC BY 4.0).", "Canopy and trees: Meta and WRI, High Resolution Canopy Height (CC BY 4.0).")
 k("d_lic_pop", "Population : WorldPop, Université de Southampton (CC BY 4.0), agrégée uniquement.", "Population: WorldPop, University of Southampton (CC BY 4.0), aggregated only.")
-k("d_lic_flood", "Inondations modélisées : Bujumbura Flood Twin (CC BY 4.0).", "Modelled floods: Bujumbura Flood Twin (CC BY 4.0).")
-k("d_lic_rivers", "Cours d'eau : drainage du MNT hydro-forcé, d'après HydroRIVERS (Lehner et Grill, 2013) et OpenStreetMap.", "Rivers: hydro-enforced DEM drainage, after HydroRIVERS (Lehner and Grill, 2013) and OpenStreetMap.")
+k("d_lic_flood", "Inondations modélisées : Bujumbura Flood Twin (CC BY 4.0), SFINCS (Deltares) sur Copernicus GLO-30, pluie ERA5 (Copernicus C3S), sols ISRIC SoilGrids (CC BY 4.0).", "Modelled floods: Bujumbura Flood Twin (CC BY 4.0), SFINCS (Deltares) on Copernicus GLO-30, ERA5 rainfall (Copernicus C3S), ISRIC SoilGrids soils (CC BY 4.0).")
+k("d_lic_rivers", "Cours d'eau et ponts : © contributeurs OpenStreetMap (ODbL).", "Rivers and bridges: © OpenStreetMap contributors (ODbL).")
 k("d_version", "Version des données : {v}", "Data version: {v}")
 
 # --- assistant

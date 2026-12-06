@@ -1,4 +1,5 @@
 import { h } from "../dom";
+import { track } from "../analytics";
 import { API_URL } from "../config";
 import { nf, t } from "../i18n";
 import type { MapApi } from "../map";
@@ -50,11 +51,15 @@ export function previewSection(api: MapApi): HTMLElement[] {
   const box = h("input", { type: "checkbox", id: "pv-on" });
   box.addEventListener("change", () => {
     on = box.checked;
+    track("preview_toggled", { on });
     if (on) schedule();
     else { seq++; if (map.getLayer("preview")) map.removeLayer("preview"); if (map.getSource("preview")) map.removeSource("preview"); setMsg(""); }
   });
   const rainIn = h("input", { type: "range", id: "pv-rain", min: "20", max: "200", step: "5", value: String(rain) });
   const lakeIn = h("input", { type: "range", id: "pv-lake", min: "769.5", max: "773.5", step: "0.05", value: String(lake) });
+  const adjusted = (): void => { if (on) track("preview_adjusted", { rain_mm: rain, lake_m: lake }); };
+  rainIn.addEventListener("change", adjusted);
+  lakeIn.addEventListener("change", adjusted);
   rainIn.addEventListener("input", () => { rain = Number(rainIn.value); showLabels(); schedule(); });
   lakeIn.addEventListener("input", () => { lake = Number(lakeIn.value); showLabels(); schedule(); });
 

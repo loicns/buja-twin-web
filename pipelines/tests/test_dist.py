@@ -51,7 +51,10 @@ def test_pmtiles_verify(f):
 
 def test_all_expected_pmtiles_present():
     names = {p.stem for p in pmtiles_files()}
-    assert names == {"buildings", "context", "terrain", "depth_s1", "depth_s2", "depth_s3", "hex", "zones", "canopy", "trees"}
+    expected = {"buildings", "context", "terrain", "depth_s1", "depth_s2", "depth_s3", "hex", "zones", "canopy", "trees"}
+    if "building_preview" in catalog():  # from v20261128
+        expected |= {"bprev_s1", "bprev_s2", "bprev_s3"}
+    assert names == expected
 
 
 def test_total_size_under_2gb():
@@ -136,7 +139,7 @@ def test_exposure_outputs_are_complete_and_consistent():
 
     ex = DIST / "exposure"
     b = pd.read_parquet(ex / "exposure_buildings.parquet")
-    assert len(b) == 254_532 and b["bid"].is_unique
+    assert len(b) > 200_000 and b["bid"].is_unique
     for s in ("s1", "s2", "s3"):
         assert b[f"d_{s}"].notna().all() and (b[f"d_{s}"] >= 0).all()
         assert ((b[f"c_{s}"] >= 2) == (b[f"d_{s}"] >= 0.5)).all()
@@ -182,9 +185,22 @@ def test_zones_have_unique_ids_bounds_and_canopy():
     assert z["minx"].min() >= w - 0.1 and z["maxx"].max() <= e + 0.1 and z["miny"].min() >= s - 0.1 and z["maxy"].max() <= n + 0.1
     assert ((z["lon"] >= z["minx"]) & (z["lon"] <= z["maxx"]) & (z["lat"] >= z["miny"]) & (z["lat"] <= z["maxy"])).all()
     assert z["canopy_pct"].between(0, 100).all() and (z["trees_ha"] >= 0).all()
-    if "roughness_test_pct" in z:  # overlap with the synthetic roughness block (see LIMITATIONS.md)
-        assert z["roughness_test_pct"].between(0, 100).all()
+    assert "roughness_test_pct" not in z  # the GLO-30 clean runs read measured canopy, no synthetic block
     # each building sits in at most one neighbourhood, so the zone totals cannot exceed the city total
     assert z["buildings"].sum() <= json.loads((DIST / "exposure" / "exposure_summary.json").read_text())["buildings_total"]
     props = _first_tile("zones", 12)["zones"]["features"][0]["properties"]
     assert {"id", "name", "canopy_pct"} <= set(props)
+
+
+def test_licence_clean_sources():
+    """From v20261128: GLO-30 terrain and runs only, open-data buildings only (no FABDEM, no satellite-traced parcels)."""
+    import pandas as pd
+
+    cat = catalog()
+    assert "GLO-30" in cat.get("terrain", ""), cat.get("terrain")
+    for s in cat["scenarios"]:
+        assert s["run_id"].startswith("glo30morph_") and s["run_id"].endswith("_clean"), s["run_id"]
+    b = pd.read_parquet(DIST / "exposure" / "exposure_buildings.parquet", columns=["source"])
+    assert set(b["source"]) <= {"google_ai_extracted", "google_vrt", "default_3.5m"}, set(b["source"])
+    text = " ".join(p.read_text(errors="ignore") for p in DIST.rglob("*.json"))
+    assert "FABDEM" not in text and "verified_satellite_ai" not in text

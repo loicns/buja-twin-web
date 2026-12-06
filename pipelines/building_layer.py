@@ -12,7 +12,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from common import EXPORTS, SCENARIOS
+from common import SCENARIOS, load_buildings
 
 
 def main() -> None:
@@ -21,8 +21,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
-    g = gpd.read_file(EXPORTS / "buildings_3d.gpkg", columns=["height_m", "area_m2"], fid_as_index=True)
-    out = gpd.GeoDataFrame({"id": g.index.to_numpy(),
+    g = load_buildings()  # open data only: OSM + Google Open Buildings (common.py)
+    out = gpd.GeoDataFrame({"id": g["bid"].to_numpy(),
                             "h": (np.round(g["height_m"].fillna(3) * 2) / 2).to_numpy(),   # 0.5 m steps
                             "a": np.round(g["area_m2"]).astype("int32").to_numpy()},
                            geometry=g.geometry.to_numpy(), crs=g.crs)

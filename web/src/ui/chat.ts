@@ -1,4 +1,5 @@
 import { $, h } from "../dom";
+import { track } from "../analytics";
 import { getLang, t } from "../i18n";
 import type { AppState } from "../state";
 
@@ -38,6 +39,8 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
     if (!text || busy) return;
     if (text.length > 600) { add("sys", t("chat_too_long")); return; }
     busy = true;
+    const sentAt = performance.now();
+    track("chat_message_sent", { chars: text.length, turn: history.length + 1 });
     ($("chat-send") as HTMLButtonElement).disabled = true;
     history.push({ role: "user", text });
     add("user", text);
@@ -57,14 +60,17 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
         }),
       });
       wait.remove();
+      if (!r.ok) track("chat_failed", { status: r.status });
       if (r.status === 503) { add("sys", t("chat_not_configured")); history.pop(); return; }
       if (r.status === 429) { add("sys", t("chat_busy")); history.pop(); return; }
       if (!r.ok) throw new Error(String(r.status));
       const { answer } = (await r.json()) as { answer: string };
+      track("chat_answered", { ms: Math.round(performance.now() - sentAt) });
       history.push({ role: "model", text: answer });
       add("model", renderAnswer(answer));
     } catch (err) {
       console.error(err);
+      track("chat_failed", { status: 0 });
       wait.remove();
       add("sys", t("chat_error"));
       history.pop();
@@ -99,6 +105,7 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
   $("chat-close").addEventListener("click", () => { panel.hidden = true; $("ask").setAttribute("aria-expanded", "false"); $("ask").focus(); });
   $("ask").addEventListener("click", () => {
     panel.hidden = !panel.hidden;
+    if (!panel.hidden) track("chat_opened");
     $("ask").setAttribute("aria-expanded", String(!panel.hidden));
     if (!panel.hidden) input.focus();
   });

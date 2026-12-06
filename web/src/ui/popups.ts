@@ -36,7 +36,6 @@ function depthRows(release: Release, p: Props): HTMLElement[] {
 
 export function zoneContent(z: Zone | undefined, p: Props): HTMLElement {
   const name = z?.name ?? String(p.name ?? "");
-  const rough = z?.roughPct ?? num(p.roughness_test_pct);
   return h("div", { class: "pop" },
     h("p", { class: "pop-kicker" }, t("zone_kicker")),
     head(t("zone_title", { name })),
@@ -48,7 +47,6 @@ export function zoneContent(z: Zone | undefined, p: Props): HTMLElement {
       ? h("table", {}, row(t("zone_canopy"), `${nf(z.canopyPct, 0)} %`), row(t("zone_trees"), t("zone_trees_v", { v: nf(z.treesHa ?? 0, 0) })))
       : null,
     z?.canopyPct !== null && z?.canopyPct !== undefined ? note(t("zone_veg_note")) : null,
-    rough >= 10 ? h("p", { class: "pop-warn" }, t("zone_rough", { pct: nf(rough, 0) })) : null,
     note(t("lg_zones")));
 }
 

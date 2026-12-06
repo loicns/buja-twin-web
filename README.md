@@ -1,15 +1,21 @@
 # Bujumbura Flood Twin (web)
 
-An open flood digital twin for Bujumbura, Burundi: a 10 m terrain model, about 250,000 buildings with heights, a SFINCS hydrodynamic model coupling Lake Tanganyika levels with river and rainfall flooding, and a machine-learning surrogate (U-Net) that approximates SFINCS flood maps in under a second.
+An open flood digital twin for Bujumbura, Burundi: a 10 m terrain model from the Copernicus DEM GLO-30, about 206,000 open-data buildings with heights (OpenStreetMap and Google Open Buildings), a SFINCS hydrodynamic model coupling Lake Tanganyika levels with river and rainfall flooding, and a machine-learning surrogate (U-Net) that approximates SFINCS flood maps in under a second (trained on the earlier FABDEM runs, so its live preview stays off until it is retrained on GLO-30).
 
 This repository holds the public web map, the live-preview API and the data and DevOps pipelines. Large data lives in object storage, not in git.
 
 **Three headline scenarios**
-- S1: frequent event (`rain10_lake2024`, 64.6 mm / 6 h, lake 772.50 m)
-- S2: severe event (`rain100_lake2024`, 100.4 mm / 6 h, lake 772.50 m)
-- S3: Copernicus benchmark (`cnfix_bench_cop_s4`, 162.5 mm / 8 h, lake 772.95 m)
+- S1: frequent event (`glo30morph_rain10_lake2024_clean`, 64.6 mm / 6 h, lake 772.50 m)
+- S2: severe event (`glo30morph_rain100_lake2024_clean`, 100.4 mm / 6 h, lake 772.50 m)
+- S3: Copernicus benchmark (`glo30morph_bench_cop_s4_clean`, 162.5 mm / 8 h, lake 772.95 m)
 
-> **Not an official warning.** This is a non-commercial research demo. The model is uncalibrated and tends to over-predict flooded area. Do not use it for evacuation or emergency decisions.
+All three runs use the flood lab's Copernicus GLO-30 ground model, measured tree roughness and open-data building
+footprints. Every published layer allows commercial use with attribution ([`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md)).
+
+> **Scenario, not an official warning.** The maps show what-if storms, not forecasts. The model is uncalibrated and tends to over-predict flooded area. Do not use it for evacuation or emergency decisions; official warnings come from IGEBU and Burundi's civil protection.
+
+Terrain: contains modified Copernicus DEM GLO-30 data, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
+2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 See [`docs/`](docs/) for data licences, methods and limitations.
 
@@ -18,7 +24,7 @@ See [`docs/`](docs/) for data licences, methods and limitations.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r pipelines/requirements-dev.txt
 brew install gdal tippecanoe pmtiles          # macOS; GDAL command-line tools must be on PATH
-make dist V=v20261121                          # COGs, PMTiles, catalog.json, then the checks
+make dist V=v20261128                          # COGs, PMTiles, catalog.json, then the checks
 ```
 
 The two research folders (`buja_geo_twin`, `buja_flood_forecast`) are expected next to this repo, or set

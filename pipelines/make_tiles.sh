@@ -6,15 +6,22 @@
 set -euo pipefail
 DIST=${1:?usage: make_tiles.sh dist/vYYYYMMDD}
 SIBLINGS=$(cd "$(dirname "$0")/../.." && pwd)
-TWIN=${BUJA_TWIN_DIR:-$SIBLINGS/buja_geo_twin}/exports/blender_flood_twin
+TWIN_ROOT=${BUJA_TWIN_DIR:-$SIBLINGS/buja_geo_twin}
+TWIN=$TWIN_ROOT/exports/blender_flood_twin
+# map area for clipped vectors (lon/lat of the building AOI x 751-772 km, y 9607-9640 km, EPSG:32735; see common.py)
+AOI_4326="29.25871 -3.55277 29.44832 -3.25401"
 mkdir -p "$DIST/pmtiles" "$DIST/tmp"
 
 # 1. Vectors: GPKG (EPSG:32735) -> FlatGeobuf (EPSG:4326) -> PMTiles.
 #    Roads and water-body polygons are not published: their attribute fields (OBJ_TYPE, DET_METHOD, aoi_id) look like a
 #    Copernicus EMS product, not the OpenStreetMap source the licence table names. The basemap draws roads and water.
 #    Bridges keep only name, river and road; clearance and failure notes have no recorded source.
-ogr2ogr -f FlatGeobuf -t_srs EPSG:4326 -sql "SELECT geom, type, name FROM rivers_streams" \
-  "$DIST/tmp/rivers_streams.fgb" "$TWIN/rivers_streams.gpkg"
+#    Rivers are OpenStreetMap waterways (Geofabrik extract, ODbL). The twin's rivers_streams.gpkg is NOT used: most of its
+#    lines are drainage traced on the FABDEM-based hydro-enforced DEM (non-commercial licence).
+# shellcheck disable=SC2086
+ogr2ogr -f FlatGeobuf -nln rivers_streams -nlt PROMOTE_TO_MULTI -spat $AOI_4326 -clipsrc spat_extent \
+  -sql "SELECT fclass AS type, name FROM gis_osm_waterways_free_1" \
+  "$DIST/tmp/rivers_streams.fgb" "$TWIN_ROOT/01_raw/hydrography/osm/gis_osm_waterways_free_1.shp"
 ogr2ogr -f FlatGeobuf -t_srs EPSG:4326 -dialect SQLite -sql "SELECT geom, name, river, road_name, road_ref FROM critical_river_bridges" \
   "$DIST/tmp/critical_bridges.fgb" "$TWIN/critical_bridges.gpkg"
 ogr2ogr -f FlatGeobuf -t_srs EPSG:4326 "$DIST/tmp/boundary.fgb" "$TWIN/administrative_boundaries.gpkg" bujumbura_mairie_boundary

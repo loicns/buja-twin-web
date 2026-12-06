@@ -46,11 +46,12 @@ export const LAYERS: LayerDef[] = [
     credit: "Meta & WRI High Resolution Canopy Height (CC BY 4.0)",
     opacity: [{ layer: "trees", prop: "circle-opacity" }] },
   { id: "terrain", group: "context", basis: "modelled", defaultOn: true, defaultOpacity: 0.5, legend: false,
-    credit: "FABDEM, Univ. of Bristol / Fathom (CC BY-NC-SA 4.0)",
+    // short form for the collar bar; the full attribution is d_lic_terrain in the limits dialog
+    credit: "Copernicus DEM GLO-30 (modified), © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA",
     // hillshade has no opacity; its exaggeration is its strength (0 to 0.6 here)
     opacity: [{ layer: "hillshade", prop: "hillshade-exaggeration", scale: 0.6 }] },
-  { id: "rivers", group: "context", basis: "modelled", defaultOn: true, defaultOpacity: 0.85, legend: true,
-    credit: "HydroRIVERS (Lehner & Grill, 2013) · © OpenStreetMap contributors",
+  { id: "rivers", group: "context", basis: "observed", defaultOn: true, defaultOpacity: 0.85, legend: true,
+    credit: "© OpenStreetMap contributors",
     opacity: [{ layer: "rivers", prop: "line-opacity" }, { layer: "rivers-casing", prop: "line-opacity", scale: 0.8 }] },
   { id: "bridges", group: "context", basis: "observed", defaultOn: true, defaultOpacity: 1, legend: true,
     credit: "© OpenStreetMap contributors",
