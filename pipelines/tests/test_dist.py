@@ -31,6 +31,10 @@ def _sids() -> list[str]:
     return [s["id"] for s in catalog()["scenarios"]]
 
 
+def _lab() -> dict:
+    return json.loads((DIST / catalog()["lab"]["file"]).read_text())
+
+
 def _outlook() -> bool:
     return "outlook" in catalog()  # from v20261202: the lake x Rusizi x rain matrix
 
@@ -68,6 +72,11 @@ def test_all_expected_pmtiles_present():
     expected = {"buildings", "context", "terrain", "hex", "zones", "canopy", "trees", *(f"depth_{s}" for s in _sids())}
     if "building_preview" in catalog():  # from v20261128
         expected |= {f"bprev_{s}" for s in _sids()}
+    if "lab" in catalog():  # flood lab, from 2026-12
+        lab = _lab()
+        expected |= {"lab_buildings", *(f"labv_{s}" for s in lab["headline_value_tiles"])}
+        for r in lab["runs"]:
+            expected |= {f"lab_{r['id']}", f"labv_{r['id']}"} | ({f"labdiff_{r['id']}"} if r["diff_tiles"] else set())
     assert names == expected
 
 
@@ -337,3 +346,96 @@ def test_new_zones_are_appended_after_the_mairie():
     mairie = z[z["group"] == "mairie"]
     assert len(mairie) == 45 and mairie["id"].max() == 45  # the published ids stay put
     assert "Gatumba" in set(z.loc[z["group"] == "gatumba_plain", "name"])
+
+
+# ---- flood lab (pipelines/lab.py), from 2026-12; skipped for releases without lab runs ----
+lab_only = pytest.mark.skipif(not (DIST / "catalog.json").exists() or "lab" not in json.loads(
+    (DIST / "catalog.json").read_text()), reason="release has no flood lab")
+
+
+@lab_only
+def test_lab_runs_are_not_scenarios():
+    """Lab runs never leak into the scenarios, the buildings' k string or the headline numbers."""
+    ids = {r["id"] for r in _lab()["runs"]}
+    assert not ids & set(_sids())
+    assert not any(s["run_id"].startswith(("x_", "a_")) for s in catalog()["scenarios"])
+
+
+@lab_only
+def test_lab_files_exist_and_every_comparison_has_its_baseline():
+    lab = _lab()
+    ids = {r["id"] for r in lab["runs"]}
+    for r in lab["runs"]:
+        for k in ("tiles", "cog", "value_tiles", "diff_tiles", "diff_cog", "frames", "factors"):
+            if r.get(k):
+                assert (DIST / r[k]).is_file(), (r["id"], k, r[k])
+        assert r["vs"] is None or r["vs"] in ids, r["id"]
+        assert (r["vs"] is None) == (r["variant"] == "x_base")
+    assert lab["buildings"]["k_order"] == [r["id"] for r in lab["runs"]]
+
+
+@lab_only
+def test_lab_difference_is_run_minus_baseline():
+    import rasterio
+
+    lab = _lab()
+    for r in [r for r in lab["runs"] if r["diff_cog"]][:3]:
+        base = next(b for b in lab["runs"] if b["id"] == r["vs"])
+        with rasterio.open(DIST / r["cog"]) as a, rasterio.open(DIST / base["cog"]) as b, \
+                rasterio.open(DIST / r["diff_cog"]) as d:
+            assert a.transform == b.transform == d.transform
+            va, vb, vd = (x.read(1) for x in (a, b, d))
+        ok = (vd != -9999) & (va != -9999) & (vb != -9999)
+        assert ok.any() or r["variant"] == "x_base"
+        assert np.allclose(vd[ok], va[ok] - vb[ok], atol=1e-3)
+
+
+@lab_only
+def test_lab_buildings_have_classes_and_no_people():
+    lab = _lab()
+    n = len(lab["runs"])
+    tiles = _all_tiles("lab_buildings", 15)
+    feats = [f for t in tiles for f in t.get("lab_buildings", {}).get("features", [])]
+    assert feats
+    for f in feats[:500]:
+        assert set(f["properties"]) == {"k"}, f["properties"]
+        assert len(f["properties"]["k"]) == n and set(f["properties"]["k"]) <= set("0123")
+
+
+@lab_only
+def test_lab_scorecards_round_people_and_add_up():
+    lab = _lab()
+    for g, by_run in lab["scorecards"].items():
+        for rid, s in by_run.items():
+            for k, v in s.items():
+                if k.startswith("people"):
+                    assert v % (10 if v < 1000 else 100) == 0, (g, rid, k, v)
+            assert s["buildings_ge_1p5m"] <= s["buildings_ge_0p5m"] <= s["buildings_ge_0p1m"] <= s["buildings"]
+            if "vs" in s:
+                base = by_run[s["vs"]]
+                assert s["buildings_ge_0p5m"] == (base["buildings_ge_0p5m"] - s["buildings_out_of_ge_0p5m"]
+                                                  + s["buildings_into_ge_0p5m"]), (g, rid)
+
+
+@lab_only
+def test_lab_value_tiles_decode_to_metres():
+    from PIL import Image
+
+    tiles, _ = _tiles("labv_s2")
+    cm = []
+    for _, data in tiles[:200]:
+        im = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")).astype(int)
+        wet = im[..., 3] == 255
+        cm += (im[..., 0] * 256 + im[..., 1])[wet].tolist()
+    assert cm and min(cm) >= 5 and max(cm) < 2000, (min(cm), max(cm))
+
+
+@lab_only
+def test_lab_frames_fit_the_box():
+    lab = _lab()
+    for r in lab["runs"]:
+        if not r.get("frames"):
+            continue
+        fj = json.loads((DIST / r["frames"]).read_text())
+        assert fj["box_utm"] == lab["box_utm"] and fj["check"]["frames_max_le_run_max"]
+        assert all((DIST / r["frames"]).parent.joinpath(f["file"]).is_file() for f in fj["frames"])

@@ -132,3 +132,40 @@ def load_buildings(columns: list[str] | None = None):
     b.insert(0, "bid", np.arange(1, len(b) + 1, dtype="int64"))
     b["area_m2"] = b.geometry.area.round(1)
     return b
+
+
+# ---- Flood lab ("Lab mode", from 2026-12): intervention runs for the northern plain --------------------------------
+# The lab runs (lab scripts/flood/run_intervention_library.py) are NOT scenarios: they never enter SCENARIOS, the
+# buildings' "k" string, the priority rank or the headline numbers. pipelines/lab.py packages them on their own into
+# <dist>/lab/, with a separate buildings tileset for the lab box. Frames, flow, factors and the trace grid come from the
+# lab's scripts/flood/export_lab_products.py (they need xarray / pyflwdir, which this venv does not carry).
+LAB_PRODUCTS = LAB / "05_outputs/flood_lab"
+# Buterere, Mutakura, Kinama, Carama, Kamenge, Cibitoke and the northern rivers up to the model's north edge
+# (EPSG:32735). Entirely east of the Burundi / DR Congo border (x <= 748.5 km), so nothing in it is masked.
+LAB_BOX = (755000, 9628000, 769000, 9640000)
+# focus neighbourhoods: zone id -> name; pipelines/lab.py checks the names against rollups' zones (ids are stable).
+LAB_FOCUS = {5: "Buterere", 28: "Mutakura", 20: "Kinama", 8: "Carama"}
+LAB_STORMS = {"r10": 10, "r100": 100}          # yearly chance 1 in 10 / 1 in 100 (ERA5 6 h design depths, as S1 / S2)
+# variant -> kind, the variant it is compared with, and whether it rests on an assumption that the app must flag
+LAB_VARIANTS = {
+    "x_base":     {"kind": "baseline", "vs": None, "assumption": False},
+    "a_norivers": {"kind": "source", "vs": "x_base", "assumption": False},
+    "a_nolocal":  {"kind": "source", "vs": "x_base", "assumption": False},
+    "x_blocked":  {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_drains":   {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_pond":     {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_park":     {"kind": "intervention", "vs": "x_base", "assumption": False},
+    "x_bank":     {"kind": "intervention", "vs": "x_base", "assumption": False},
+    "x_hills":    {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_growth":   {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_pkg2":     {"kind": "package", "vs": "x_base", "assumption": True},
+}
+
+
+def lab_run(variant: str, storm: str) -> str:
+    return f"{variant}_{storm}"
+
+
+def round_people(n: float) -> int:
+    """People are published rounded: to ten below 1,000, to a hundred above (HANDOFF rules)."""
+    return int(round(n, -1)) if n < 1000 else int(round(n, -2))

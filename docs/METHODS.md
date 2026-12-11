@@ -113,6 +113,40 @@ Vugizo is labelled "Vugizo (village)" because a Mairie quarter has the same name
 stable `id` (two places share the name Mutimbuzi; their labels carry the OSM class), a label point and a bounding box
 for the app's search and fly-to (`lon`, `lat`, `minx` ... `maxy` in `exposure_zones.csv`).
 
+## Flood lab: experiments for the northern plain (from 2026-12)
+
+"Lab mode" lets a planner change one thing and see what the model does. Every experiment is a full SFINCS run made in
+the lab (`scripts/flood/run_intervention_library.py`), never an estimate in the browser. They are not scenarios: they do
+not enter the scenario list, the priority rank or the headline numbers (`pipelines/lab.py` packages them on their own).
+
+- **Baseline:** the outlook cell "2024 lake (772.50 m), Rusizi at its usual yearly peak" re-run with flow output, at the
+  1-in-10 and 1-in-100 storms (as S1 and S2, but with the Rusizi's annual maximum instead of its normal flow; the
+  northern plain does not feel the Rusizi or the lake, so its depths there match S1 and S2).
+- **One change at a time**, each against the baseline of the same storm: drains half blocked (`--blockage 0.5`);
+  drains on residential and unclassified streets too (`--channels rivers_allroads`); detention ponds on chosen inflows
+  (`--inflow-pond`: outflow held at an outlet capacity until a volume is stored, then the excess spills; mass is
+  conserved, no stage-storage curve); a retention park (`--dem-patch`, ground lowered 1.5 m, depth then measured from
+  the lowered ground); a raised river bank (`--dem-patch`, +1 m); hillside soil and water conservation or urban growth
+  (`--cn-offset-inflow` / `--cn-offset-poly`, curve number -8 / +5); and a full package. Sites are drawn in the lab's
+  `02_processed/interventions/` after the source runs below.
+- **Where the water comes from:** two counterfactual runs per storm: no river inflows (only the rain on the city), and
+  no rain on the model grid (only the rivers). They answer "how many of the buildings flooded 0.5 m or deeper stay below
+  that without X", not a share of the water: flooding is not additive.
+- **Scorecards** (`lab/lab.json`) for each focus neighbourhood (Buterere, Mutakura, Kinama, Carama) and the whole lab box
+  (x 755–769 km, y 9628–9640 km): buildings by depth class, people at 0.5 m or deeper (rounded), wet land area, and
+  against the baseline: buildings better or worse (depth class), buildings and people moving out of or into 0.5 m or deeper.
+- **Depth change maps:** run minus baseline on the 10 m grid where either is 0.10 m or deeper; changes under 0.10 m are
+  not drawn. Teal is drier, orange wetter, so an intervention that pushes water onto neighbours shows it.
+- **Water over time:** the lab's `scripts/flood/export_lab_products.py` cuts the lab box out of each run's 30-minute
+  water levels, from the start of the storm to 24 h after it, as depth on 20 m cells (water level minus the lowest 10 m
+  ground in the cell, the same rule as the maximum-depth raster) in 5 cm steps. Runs with flow output also give velocity
+  on 40 m cells; speeds above 3 m/s are capped and the known SFINCS spikes are flagged. A factors file gives the rain,
+  every river inflow and the drainage set-up at the same times.
+- **Upstream and downstream trace:** D8 flow directions on the published GLO-30 ground at 40 m (pyflwdir, depressions
+  filled, open lake as outlet), plus the inflow catchments from GLO-90 routing. Licence-clean: no FABDEM.
+- **Metre probe:** value-encoded depth tiles (cm = R x 256 + G) for the lab runs and S1–S3, so the app can read a depth
+  in metres anywhere, not only a class.
+
 ## Vegetation per neighbourhood (descriptive)
 
 `canopy_pct`: share of the cell's ground under canopy 2 m or taller, from the 1 m Meta and WRI canopy height map,

@@ -68,6 +68,21 @@ if [ -f "$DIST/tmp/canopy_rgba.tif" ]; then
     --extend-zooms-if-still-dropping --force "$DIST/tmp/trees.geojsonl"
 fi
 
+# 5. Flood lab (made by lab.py, only when lab runs exist): classed depth, depth change and value-encoded depth per lab
+#    run (+ value tiles for S1-S3), and the lab box's buildings with one class digit per lab run.
+for f in "$DIST"/tmp/lab_*_rgba.tif "$DIST"/tmp/labdiff_*_rgba.tif "$DIST"/tmp/labv_*_rgba.tif; do
+  [ -f "$f" ] || continue
+  n=$(basename "$f" _rgba.tif)
+  gdal_translate -q -of MBTILES -co TILE_FORMAT=PNG -co ZOOM_LEVEL_STRATEGY=UPPER "$f" "$DIST/tmp/$n.mbtiles"
+  gdaladdo -q -r nearest "$DIST/tmp/$n.mbtiles" 2 4 8 16
+  pmtiles convert "$DIST/tmp/$n.mbtiles" "$DIST/pmtiles/$n.pmtiles"
+done
+if [ -f "$DIST/tmp/lab_buildings.geojsonl" ]; then
+  tippecanoe -o "$DIST/pmtiles/lab_buildings.pmtiles" -l lab_buildings -Z13 -z16 \
+    --drop-densest-as-needed --extend-zooms-if-still-dropping --use-attribute-for-id=id --force \
+    "$DIST/tmp/lab_buildings.geojsonl"
+fi
+
 for f in "$DIST"/pmtiles/*.pmtiles; do pmtiles verify "$f"; done
 du -sh "$DIST"/pmtiles/* "$DIST"/cog/*
 rm -rf "$DIST/tmp"

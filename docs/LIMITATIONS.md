@@ -2,6 +2,11 @@
 
 Read this before quoting any number from the map.
 
+- **Flood lab experiments compare, they do not predict.** On an uncalibrated model, read the change between a run and
+  its baseline, not its exact depths. Drains, collectors and their blockage are assumed, not surveyed; the ponds are a
+  volume and an outlet flow, not designed structures; curve-number changes for hillside works or urban growth are
+  assumptions about what they achieve. Every experiment says which of these it rests on. None says that a measure is
+  sufficient or safe, or replaces an engineering study.
 - **Scenario, not an official warning.** The maps are what-if storms and combinations, not forecasts of any date. The
   outlook's "Where are we now?" strip shows the latest satellite lake level and the GloFAS river forecast with their
   dates; it never forecasts rain or flooding. Use IGEBU and

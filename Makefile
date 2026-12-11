@@ -14,6 +14,7 @@ dist:
 	$(PYTHON) pipelines/rollups.py --dist $(DIST)
 	$(PYTHON) pipelines/collect_validation.py --dist $(DIST)
 	$(PYTHON) pipelines/vegetation.py --dist $(DIST)
+	$(PYTHON) pipelines/lab.py --dist $(DIST)
 	bash pipelines/make_tiles.sh $(DIST)
 	$(PYTHON) pipelines/building_preview.py --dist $(DIST)
 	DIST=$(DIST) $(PYTHON) -m pytest -q pipelines/tests/test_dist.py
