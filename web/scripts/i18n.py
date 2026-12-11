@@ -259,10 +259,26 @@ k("chat_busy", "L'assistant est très sollicité. Réessayez dans une minute.", 
 k("chat_too_long", "Question trop longue.", "Question too long.")
 k("chat_you", "Vous", "You")
 k("chat_ai", "Assistant IA", "AI assistant")
+k("chat_fb_busy", "L'assistant est très sollicité. Voici ce que dit la carte.", "The assistant is busy. Here is what the map says.")
+k("chat_fb_limit", "Vous avez posé beaucoup de questions en peu de temps. Voici ce que dit la carte ; réessayez dans quelques minutes pour une réponse complète.", "You have asked many questions in a short time. Here is what the map says; try again in a few minutes for a full answer.")
+k("chat_fb_who", "Données de la carte", "Map data")
+k("chat_fb_head", "Chiffres modélisés (version {release}), à plus de 0,5 m d'eau :", "Modelled figures (release {release}), more than 0.5 m of water:")
+k("chat_fb_row", "**{name}** ({note}) : environ {p} personnes et {b} bâtiments ; {km} km² de terres", "**{name}** ({note}): about {p} people and {b} buildings; {km} km² of land")
+k("chat_fb_top", "Quartiers les plus touchés, {name} (cellules approximatives) :", "Most affected neighbourhoods, {name} (approximate cells):")
+k("chat_fb_zone", "{name} : environ {p} personnes", "{name}: about {p} people")
+k("chat_fb_foot", "Modélisé et non calibré : ce n'est ni une prévision ni un avertissement. Pour les alertes officielles, suivez l'IGEBU et la protection civile.", "Modelled and uncalibrated: this is not a forecast or a warning. For official warnings, follow IGEBU and civil protection.")
 
 # --- mobile sheet
 k("sheet_open", "Afficher les détails", "Show details")
 k("sheet_close", "Réduire", "Collapse")
+
+# --- analytics consent and privacy (added to the JSON directly in b51f8ef; kept here so regeneration keeps them)
+k("consent_label", "Cookies", "Cookies")
+k("consent_text", "Nous utilisons des cookies pour mesurer l'usage de cette carte.", "We use cookies to measure how this map is used.")
+k("consent_accept", "Accepter", "Accept")
+k("consent_decline", "Refuser", "Decline")
+k("cookie_settings", "Paramètres des cookies", "Cookie settings")
+k("privacy", "Confidentialité", "Privacy")
 
 NNBSP, NBSP = " ", " "
 def fr_typo(s: str) -> str:

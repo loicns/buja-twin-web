@@ -1,9 +1,15 @@
 import { $, h } from "../dom";
 import { track } from "../analytics";
-import { getLang, t } from "../i18n";
+import { getLang, nf, people, t } from "../i18n";
 import type { AppState } from "../state";
 
 interface Msg { role: "user" | "model"; text: string }
+/** The server's data-only answer when the assistant is over a cap or Gemini is unavailable. Numbers come from the release. */
+interface Fallback {
+  reason: string; release: string; scenario: string;
+  scenarios: { id: string; km2_over_0p5m: number | null; buildings_over_0p5m: number | null; people_over_0p5m: number | null }[];
+  top_neighbourhoods: { name: string; people_over_0p5m: number }[];
+}
 export interface ChatContext { state: () => AppState; view: () => { z: number; x: number; y: number }; selected: () => Record<string, number | string> | null }
 
 /** Minimal, safe rendering of the model's answer: paragraphs, "- " bullets and **bold**. No HTML is ever inserted. */
@@ -20,14 +26,29 @@ function renderAnswer(text: string): HTMLElement {
   return box;
 }
 
+/** Deterministic text for a fallback, in the interface language; scenarios with a missing figure are left out. */
+function fallbackText(f: Fallback): string {
+  const lines = [t("chat_fb_head", { release: f.release })];
+  for (const s of f.scenarios) {
+    if (s.people_over_0p5m === null || s.buildings_over_0p5m === null || s.km2_over_0p5m === null) continue;
+    lines.push(`- ${t("chat_fb_row", { name: t(`sc_${s.id}`), note: t(`sc_${s.id}_note`), p: people(s.people_over_0p5m), b: nf(s.buildings_over_0p5m), km: nf(s.km2_over_0p5m, 1) })}`);
+  }
+  if (f.top_neighbourhoods.length) {
+    lines.push("", t("chat_fb_top", { name: t(`sc_${f.scenario}`).toLowerCase() }));
+    for (const z of f.top_neighbourhoods) lines.push(`- ${t("chat_fb_zone", { name: z.name, p: people(z.people_over_0p5m) })}`);
+  }
+  lines.push("", t("chat_fb_foot"));
+  return lines.join("\n");
+}
+
 export function initChat(ctx: ChatContext): { rebuild(): void } {
   const history: Msg[] = [];
   const panel = $("chat");
   const log = $("chat-log");
   let busy = false;
 
-  const add = (who: "user" | "model" | "sys", content: string | HTMLElement): HTMLElement => {
-    const el = h("div", { class: `msg msg-${who}` }, who === "sys" ? null : h("div", { class: "msg-who" }, who === "user" ? t("chat_you") : t("chat_ai")),
+  const add = (who: "user" | "model" | "sys", content: string | HTMLElement, label?: string): HTMLElement => {
+    const el = h("div", { class: `msg msg-${who}` }, who === "sys" ? null : h("div", { class: "msg-who" }, label ?? (who === "user" ? t("chat_you") : t("chat_ai"))),
       typeof content === "string" ? h("div", { class: "msg-body" }, h("p", {}, content)) : content);
     log.append(el);
     log.scrollTop = log.scrollHeight;
@@ -64,7 +85,17 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
       if (r.status === 503) { add("sys", t("chat_not_configured")); history.pop(); return; }
       if (r.status === 429) { add("sys", t("chat_busy")); history.pop(); return; }
       if (!r.ok) throw new Error(String(r.status));
-      const { answer } = (await r.json()) as { answer: string };
+      const res = (await r.json()) as { answer?: string; fallback?: Fallback };
+      if (res.fallback) {
+        // Data-only answer: not added to the history, so the next question goes to the model as a fresh user turn.
+        track("chat_fallback", { reason: res.fallback.reason });
+        history.pop();
+        add("sys", t(res.fallback.reason === "visitor_limit" ? "chat_fb_limit" : "chat_fb_busy"));
+        add("model", renderAnswer(fallbackText(res.fallback)), t("chat_fb_who"));
+        return;
+      }
+      const answer = res.answer;
+      if (!answer) throw new Error("no answer");
       track("chat_answered", { ms: Math.round(performance.now() - sentAt) });
       history.push({ role: "model", text: answer });
       add("model", renderAnswer(answer));
