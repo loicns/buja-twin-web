@@ -1,6 +1,7 @@
 import maplibregl, { type ExpressionSpecification, type FilterSpecification, type LayerSpecification, type MapGeoJSONFeature, type SourceSpecification } from "maplibre-gl";
 import { PMTiles, Protocol } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { configureCamera, flyBetween, instant, playTour } from "./camera";
 import { BASEMAP_STYLE } from "./config";
 import type { Release, ScenarioId, Zone } from "./data";
 import { inPublished, isHeadline, scenarioOf, SCENARIO_IDS } from "./data";
@@ -61,7 +62,9 @@ export interface MapApi {
   localize(t: (k: string) => string): void;
 }
 
-interface Options { state: AppState; reduceMotion: boolean; t: (k: string) => string }
+interface Options { state: AppState; reduceMotion: boolean; t: (k: string) => string;
+  /** Slow device (opened in 2D): camera moves jump instead of flying. */
+  lowEnd?: boolean }
 
 /** The opening view: the whole city, slightly south-east of the domain centre (the lake fills the west). */
 const HOME = { center: [29.3779, -3.3646] as [number, number], zoom: 12.3, width: 920 };
@@ -122,6 +125,7 @@ export function createMap(o: Options): MapApi {
   let moveCb: () => void = () => {};
   let toggleCb: (on: boolean) => void = () => {};
   let last: AppState = o.state;
+  configureCamera({ lowEnd: o.lowEnd, flat: () => !last.threeD });
   let release: Release | null = null;
   let sampler: ElevationSampler | null = null;
   const depthSamplers: Partial<Record<ScenarioId, AlphaClassSampler>> = {};
@@ -468,21 +472,13 @@ export function createMap(o: Options): MapApi {
     onPinClick: (cb) => { pinCb = cb; },
     onFlagClick: (cb) => { flagCb = cb; },
     flyOver(at, threeD) {
-      // stops at once if the user touches the map (MapLibre cancels camera animations on input)
-      if (o.reduceMotion) { map.jumpTo({ center: at, zoom: 15.4, pitch: threeD ? 45 : 0 }); return; }
-      let cancelled = false;
-      const stop = (): void => { cancelled = true; };
-      map.once("mousedown", stop); map.once("touchstart", stop); map.once("wheel", stop);
+      // two keyframes: down beside the point, low and from the side, then up to a top view. Any touch stops it.
+      if (instant()) { map.jumpTo({ center: at, zoom: 15.4, pitch: threeD ? 45 : 0 }); return; }
       const bearing = map.getBearing();
-      map.flyTo({ center: at, zoom: 17.4, pitch: threeD ? 72 : 0, bearing, duration: 1600, curve: 1.2 });
-      map.once("moveend", () => {
-        if (cancelled) return;
-        window.setTimeout(() => {
-          if (cancelled) return;
-          map.easeTo({ center: at, zoom: 15.2, pitch: 0, bearing, duration: 2600, easing: (t) => 1 - (1 - t) ** 3 });
-          window.setTimeout(() => { map.off("mousedown", stop); map.off("touchstart", stop); map.off("wheel", stop); }, 2700);
-        }, 700);
-      });
+      playTour(map, [
+        { center: at, zoom: 17.4, pitch: threeD ? 72 : 0, bearing, duration: 1600, fly: true, hold: 700 },
+        { center: at, zoom: 15.2, pitch: 0, bearing, duration: 2600, easing: "out" },
+      ]);
     },
     setFlag(el) {
       flagEl.replaceChildren(...(el ? [el] : []));
@@ -548,7 +544,8 @@ export function createMap(o: Options): MapApi {
         show("zone-focus-casing", true); show("zone-focus", true);
         map.setFilter("zone-focus-casing", focusFilter()); map.setFilter("zone-focus", focusFilter());
       }
-      if (z.bbox) map.fitBounds([[z.bbox[0], z.bbox[1]], [z.bbox[2], z.bbox[3]]], { padding: 48, maxZoom: 15.2, duration: o.reduceMotion ? 0 : 900 });
+      // frames the box inside the map's padding (the phone sheet), keeping the current tilt and heading
+      if (z.bbox) void flyBetween(map, { bounds: z.bbox }, { padding: 48, maxZoom: 15.2 });
     },
     clearFocus() {
       focus = null;
@@ -556,7 +553,7 @@ export function createMap(o: Options): MapApi {
     },
     home() {
       api.clearFocus();
-      map.flyTo({ center: HOME.center, zoom: homeZoom(), pitch: last.threeD ? 55 : 0, bearing: last.threeD ? START_3D.bearing : 0, duration: o.reduceMotion ? 0 : 900 });
+      void flyBetween(map, { center: HOME.center, zoom: homeZoom() }, { pitch: last.threeD ? 55 : 0, bearing: last.threeD ? START_3D.bearing : 0 });
     },
     setBottomPadding(px) { map.setPadding({ top: 0, left: 0, right: 0, bottom: px }); },
     localize(t) {

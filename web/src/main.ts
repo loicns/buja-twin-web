@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   });
 
   // the basemap starts as soon as MapLibre is parsed; the flood layers are added when the release arrives
-  const apiP: Promise<MapApi> = lazyMap.then(({ createMap }) => createMap({ state: st, reduceMotion, t }));
+  const apiP: Promise<MapApi> = lazyMap.then(({ createMap }) => createMap({ state: st, reduceMotion, lowEnd, t }));
   let release: Release;
   try {
     release = await loadRelease(st.release);
@@ -378,6 +378,9 @@ async function main(): Promise<void> {
   let moveTimer = 0;
   api.onMoveEnd(() => { window.clearTimeout(moveTimer); moveTimer = window.setTimeout(syncUrl, 300); panel.zoom(api.map.getZoom()); syncHint(); });
   void api.ready.then(() => { loading.hidden = true; mapReady = true; if (!intro.isOpen()) startHint(); });
+  // test hook for the camera module's demo tours (not in the interface yet): ?tour=north or ?tour=north-path
+  const tour = new URLSearchParams(location.search).get("tour");
+  if (tour) void Promise.all([api.ready, import("./tours")]).then(([, m]) => m.playDemo(api.map, tour));
   if (lowEnd && !st.view && !embed) window.setTimeout(() => toast(t("no3d")), 1500);
 
   // header and footer
