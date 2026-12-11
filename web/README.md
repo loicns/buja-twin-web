@@ -24,7 +24,13 @@ release. The key is only ever read on the server.
 - Local: copy `.env.example` to `.env.local`, paste the key, run `npx vercel dev --listen 3000` and, in another terminal, `npm run dev`
   (Vite proxies `/api` to port 3000).
 - Production: add `GEMINI_API_KEY` in Vercel (Project Settings, Environment Variables), then redeploy.
-- Set a quota or spend alert in Google AI Studio. The function also slows bursts per IP, but serverless instances do not share memory.
+- Set a quota or spend alert in Google AI Studio. The function also caps use itself, best effort (in each instance's memory;
+  serverless instances do not share it): `CHAT_IP_MAX` questions per visitor IP per 10 minutes (default 10) and
+  `CHAT_DAILY_MAX` questions sent to Gemini per UTC day (default 400, under the free-tier flash-lite daily quota).
+- Over a cap, or when Gemini answers 429/5xx, fails or times out, the visitor gets a data-only answer instead of an error:
+  "the assistant is busy; here is what the map says", then the three storms and the most affected neighbourhoods from the
+  release (people rounded as in the app). After every model answers 429/503, Gemini is skipped for a minute.
+- Check: `node scripts/chat-check.ts` runs the handler with Gemini mocked (normal answer, caps, 429, 500, timeout).
 
 ## Hosting on Vercel with buja.servunt.com
 

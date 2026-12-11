@@ -16,6 +16,8 @@ import { buildPanel, type Panel } from "./ui/panel";
 import { renderDepthKey } from "./ui/depthkey";
 import { previewSection } from "./ui/preview";
 import { announce, renderSummary } from "./ui/summary";
+import { initAnalytics, pageview, track } from "./analytics";
+import { consent, initConsent } from "./ui/consent";
 import { scName, validScenario } from "./scenario";
 
 // MapLibre is about 1 MB: it loads in its own chunk, in parallel with the data, while the cover and panel paint.
@@ -45,19 +47,28 @@ const signed = (d: number, fmt: (n: number) => string): string => `${d >= 0 ? "+
 async function main(): Promise<void> {
   document.addEventListener("securitypolicyviolation", (e) => console.warn("CSP blocked:", e.effectiveDirective, e.blockedURI));
   const embed = document.documentElement.classList.contains("embed");
+  const t0 = performance.now();
+  if (!embed) {
+    initAnalytics();
+    initConsent();
+    pageview();
+    const q = new URLSearchParams(location.search);
+    if (["s", "layers", "z", "view", "at", "lab"].some((k) => q.has(k))) track("deep_link_open");
+  }
   applyStatic();
   const loading = $("loading");
   loading.textContent = t("loading_data");
   const dialog = $<HTMLDialogElement>("limits");
   const openLimits = (): void => { if (!dialog.open) dialog.showModal(); };
+  const openLimitsTracked = (from: string): void => { if (!dialog.open) track("limits_opened", { from }); openLimits(); };
 
   let st: AppState = parseUrl(location.search, defaultState());
   if (!st.view && flatStart) st = { ...st, threeD: false };
 
   let mapReady = false;
   const intro = initIntro({
-    closed: () => { document.querySelector<HTMLElement>("#zone-search, .seg[aria-checked=true]")?.focus(); if (mapReady) startHint(); },
-    how: openLimits,
+    closed: () => { track("intro_dismissed"); document.querySelector<HTMLElement>("#zone-search, .seg[aria-checked=true]")?.focus(); if (mapReady) startHint(); },
+    how: () => openLimitsTracked("intro"),
   });
 
   // the basemap starts as soon as MapLibre is parsed; the flood layers are added when the release arrives
@@ -67,6 +78,7 @@ async function main(): Promise<void> {
     release = await loadRelease(st.release);
   } catch (err) {
     console.error(err);
+    track("load_error", { stage: "release", ms: Math.round(performance.now() - t0) });
     const retry = h("button", { type: "button", class: "inline-link" }, t("retry"));
     retry.addEventListener("click", () => location.reload());
     // in development, say which data address failed (the usual cause: a local data server that is not running)
@@ -97,6 +109,7 @@ async function main(): Promise<void> {
     syncHint();
     renderIns();
     if (changed) {
+      track("scenario_changed", { scenario: st.scenario });
       // an open card on a point needs the depth of a newly picked matrix cell (read on demand, one archive per cell)
       const open = ins;
       if (open?.at && open.depth && open.depth[st.scenario] === undefined) {
@@ -175,7 +188,7 @@ async function main(): Promise<void> {
       home: () => api.home(),
       scenario,
       zone: showZone,
-      limits: openLimits,
+      limits: () => openLimitsTracked("insight"),
       share: () => void shareLink(),
       flyover: () => { if (ins?.at) api.flyOver(ins.at, st.threeD); },
     }, Math.max(260, Math.min(360, (insEl.clientWidth || panelEl.clientWidth || 360) - 32)), narrow.matches);
@@ -297,6 +310,7 @@ async function main(): Promise<void> {
   };
   const fromPick = (pick: Pick): Insight => ({ at: pick.at, zone: zoneOf(pick.zone), hex: pick.hex, building: pick.building, bridge: pick.bridge });
   const showZone = (z: Zone): void => {
+    track("zone_selected", { zone: z.name });
     panel.current(z);
     openInsight({ at: null, zone: z, hex: null, building: null, bridge: null }, { focus: true });
     sheetPeek();
@@ -311,7 +325,7 @@ async function main(): Promise<void> {
     }, 320);
   };
 
-  const set3D = (on: boolean): void => { st = { ...st, threeD: on }; api.set3D(on, st); panel.refresh(st); syncUrl(); syncHint(); };
+  const set3D = (on: boolean): void => { track("view_3d_toggled", { on }); st = { ...st, threeD: on }; api.set3D(on, st); panel.refresh(st); syncUrl(); syncHint(); };
   api.onToggle3D(set3D);
   // the water depth key sits on the map, bottom left above the scale (it left the panel to keep the panel short)
   const keyHost = document.createElement("div");
@@ -321,11 +335,11 @@ async function main(): Promise<void> {
     renderDepthKey(keyHost, release.catalog.depth_classes);
     panel = buildPanel($("panel-body"), release, st, {
       scenario,
-      layer: (id, on) => update({ ...st, layers: { ...st.layers, [id]: { ...st.layers[id], on } } }),
+      layer: (id, on) => { track("layer_toggled", { layer: id, on }); update({ ...st, layers: { ...st.layers, [id]: { ...st.layers[id], on } } }); },
       opacity: (id, v) => { st = { ...st, layers: { ...st.layers, [id]: { ...st.layers[id], opacity: v } } }; api.apply(st); },
       zone: showZone,
       zoomTo: (z) => api.map.easeTo({ zoom: z, duration: reduceMotion ? 0 : 600 }),
-      limits: openLimits,
+      limits: () => openLimitsTracked("panel"),
       intro: () => intro.open(),
     }, previewSection(api));
     panel.zoom(api.map.getZoom());
@@ -346,7 +360,10 @@ async function main(): Promise<void> {
   mount();
   const chat = initChat({ state: () => st, view: () => api.view(), selected: () => selected });
 
-  api.onPick((pick, keyboard) => openInsight(fromPick(pick), { focus: keyboard }));
+  api.onPick((pick, keyboard) => {
+    track("feature_opened", { kind: pick.building ? "building" : pick.bridge ? "bridge" : pick.zone ? "zone" : "point" });
+    openInsight(fromPick(pick), { focus: keyboard });
+  });
   api.onPinClick(() => closeInsight());
   // the flag brings the full card into view
   api.onFlagClick(() => {
@@ -368,6 +385,7 @@ async function main(): Promise<void> {
   async function shareLink(): Promise<void> {
     syncUrl();
     const link = location.href;
+    track("share_clicked", { method: narrow.matches && typeof navigator.share === "function" ? "native" : "copy" });
     try {
       if (narrow.matches && navigator.share) await navigator.share({ title: document.title, url: link });
       else { await navigator.clipboard.writeText(link); toast(t("share_copied")); }
@@ -377,16 +395,19 @@ async function main(): Promise<void> {
   }
   let moveTimer = 0;
   api.onMoveEnd(() => { window.clearTimeout(moveTimer); moveTimer = window.setTimeout(syncUrl, 300); panel.zoom(api.map.getZoom()); syncHint(); });
-  void api.ready.then(() => { loading.hidden = true; mapReady = true; if (!intro.isOpen()) startHint(); });
+  void api.ready.then(() => {
+    loading.hidden = true; mapReady = true; if (!intro.isOpen()) startHint();
+    track("map_loaded", { ms: Math.round(performance.now() - t0), low_end: lowEnd, webgl2: hasWebGL2(), three_d: st.threeD, lang: document.documentElement.lang });
+  });
   // test hook for the camera module's demo tours (not in the interface yet): ?tour=north or ?tour=north-path
   const tour = new URLSearchParams(location.search).get("tour");
   if (tour) void Promise.all([api.ready, import("./tours")]).then(([, m]) => m.playDemo(api.map, tour));
   if (lowEnd && !st.view && !embed) window.setTimeout(() => toast(t("no3d")), 1500);
 
   // header and footer
-  $("lang").addEventListener("click", () => { toggleLang(); mount(); chat.rebuild(); });
-  $("status").addEventListener("click", openLimits);
-  $("collar-sources").addEventListener("click", openLimits);
+  $("lang").addEventListener("click", () => { toggleLang(); mount(); chat.rebuild(); consent.refresh(); track("language_changed", { lang: document.documentElement.lang }); });
+  $("status").addEventListener("click", () => openLimitsTracked("status"));
+  $("collar-sources").addEventListener("click", () => openLimitsTracked("sources"));
   $("limits-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   $("ask").addEventListener("click", () => { if (!$("chat").hidden) sheetPeek(); });

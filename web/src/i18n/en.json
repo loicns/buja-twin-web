@@ -268,6 +268,14 @@
  "chat_too_long": "Question too long.",
  "chat_you": "You",
  "chat_ai": "AI assistant",
+ "chat_fb_busy": "The assistant is busy. Here is what the map says.",
+ "chat_fb_limit": "You have asked many questions in a short time. Here is what the map says; try again in a few minutes for a full answer.",
+ "chat_fb_who": "Map data",
+ "chat_fb_head": "Modelled figures (release {release}), more than 0.5 m of water:",
+ "chat_fb_row": "**{name}** ({note}): about {p} people and {b} buildings; {km} km² of land",
+ "chat_fb_top": "Most affected neighbourhoods, {name} (approximate cells):",
+ "chat_fb_zone": "{name}: about {p} people",
+ "chat_fb_foot": "Modelled and uncalibrated: this is not a forecast or a warning. For official warnings, follow IGEBU and civil protection.",
  "ins_back": "Overview",
  "ins_close": "Close",
  "ins_outside": "Outside the neighbourhoods",
@@ -341,5 +349,11 @@
  "compare_delta": "{where}: {dp} people and {db} buildings in over 0.5 m of water compared with S1.",
  "compare_city": "Whole city",
  "sheet_open": "Show details",
- "sheet_close": "Collapse"
+ "sheet_close": "Collapse",
+ "consent_label": "Cookies",
+ "consent_text": "We use cookies to measure how this map is used.",
+ "consent_accept": "Accept",
+ "consent_decline": "Decline",
+ "cookie_settings": "Cookie settings",
+ "privacy": "Privacy"
 }
