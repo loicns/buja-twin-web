@@ -9,12 +9,13 @@ function tileXY(lng: number, lat: number, z: number): [number, number] {
 
 /**
  * Reads the class of a classed RGBA raster (the flood depth tiles) from its alpha byte: package_data.py gives each
- * depth class its own alpha (150, 175, 195, 215, 235). Returns 0 for transparent (under 0.1 m, or the lake), 1 to 5 for
- * the classes, null outside the tiles. Exact metres are not in the tiles, and the app does not claim them.
+ * depth class its own alpha (150, 175, 195, 215, 235). Updated releases also encode covered dry land with its own
+ * alpha. Older tiles use transparency for both dry ground and absent coverage.
  */
 export class AlphaClassSampler {
   private cache = new Map<string, Promise<Uint8ClampedArray | null>>();
-  constructor(private readonly pm: PMTiles, private readonly alphas: number[], private readonly z = 14) {}
+  constructor(private readonly pm: PMTiles, private readonly alphas: number[], private readonly z = 14,
+    private readonly dryAlpha?: number) {}
   async at(lng: number, lat: number): Promise<number | null> {
     const [fx, fy] = tileXY(lng, lat, this.z);
     const key = `${Math.floor(fx)}/${Math.floor(fy)}`;
@@ -27,7 +28,7 @@ export class AlphaClassSampler {
     const data = await hit;
     if (!data) return null;
     const a = data[(Math.min(255, Math.floor((fy % 1) * 256)) * 256 + Math.min(255, Math.floor((fx % 1) * 256))) * 4 + 3];
-    if (a < 20) return 0;
+    if (a < 20) return this.dryAlpha === undefined || a === this.dryAlpha ? 0 : null;
     let best = 0, gap = Infinity;
     this.alphas.forEach((v, i) => { if (Math.abs(v - a) < gap) { gap = Math.abs(v - a); best = i + 1; } });
     return best;

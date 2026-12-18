@@ -1,4 +1,6 @@
 import { DATA_BASE } from "./config";
+import { readPlaces, readRenders, relativeAsset, type Place, type PlaceRender } from "./place-model";
+import { parseCsv } from "./csv";
 
 /** "s1", "s2", "s3" (the headline storms, keys 1/2/3) or, from v20261202, a cell of the outlook matrix ("o_high_record_r10"). */
 export type ScenarioId = string;
@@ -50,6 +52,7 @@ export interface Catalog {
   version: string;
   bounds_4326: [number, number, number, number];
   depth_classes: ClassDef[];
+  depth_dry_alpha?: number;
   vegetation: { trees: number; canopy_km2_ge_2m: number; canopy_classes: ClassDef[] };
   scenarios: Scenario[];
   /** From v20261128: zoomed-out building fabric rasters, one per scenario (pipelines/building_preview.py). */
@@ -59,6 +62,12 @@ export interface Catalog {
   /** From v20261202: Burundi inside the model bounds (polygons of lon/lat rings). The model also covers the DR Congo
    *  bank of the Rusizi, which is not published. */
   published_polygon_4326?: number[][][][];
+  /** From the first release with a flood lab (pipelines/lab.py): where its lab.json is and how many runs it holds. */
+  lab?: { file: string; runs: number };
+  /** From the first release with the Africa flood screen (pipelines/africa_screen.py): where its screen.json is. */
+  screen?: { path: string; kind: string };
+  places?: { file: string };
+  place_renders?: { file: string };
 }
 
 /** Whether a point is in the published area (always true for releases without a published polygon). */
@@ -120,38 +129,13 @@ export interface Release {
   summary: Summary;
   zones: Zone[];
   validation: Validation;
+  places: Place[];
 }
 
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return (await r.json()) as T;
-}
-
-/** Minimal CSV reader with double-quote support (neighbourhood names may contain commas). */
-export function parseCsv(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell); cell = "";
-      if (row.length > 1 || row[0] !== "") rows.push(row);
-      row = [];
-    } else cell += c;
-  }
-  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
 }
 
 /**
@@ -168,7 +152,10 @@ export async function loadRelease(pin: string | null = null): Promise<Release> {
   const [catalog, summary, zonesCsv, validation] = await Promise.all([
     getJson<Catalog>(`${base}/catalog.json`),
     getJson<Summary>(`${base}/exposure/exposure_summary.json`),
-    fetch(`${base}/exposure/exposure_zones.csv`).then((r) => r.text()),
+    fetch(`${base}/exposure/exposure_zones.csv`).then((r) => {
+      if (!r.ok) throw new Error(`Exposure zones unavailable for ${current}`);
+      return r.text();
+    }),
     getJson<Validation>(`${base}/validation.json`),
   ]);
   const opt = (v: string | undefined): number | null => (v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -186,5 +173,17 @@ export async function loadRelease(pin: string | null = null): Promise<Release> {
     treesHa: opt(r.trees_ha),
     group: r.group || null,
   }));
-  return { base, catalog, summary, zones, validation };
+  const file = catalog.places?.file;
+  const places = relativeAsset(file)
+    ? await getJson<unknown>(`${base}/${file}`).then((raw) => readPlaces(raw, catalog.version, ids)).catch(() => [])
+    : [];
+  return { base, catalog, summary, zones, validation, places };
+}
+
+export async function loadPlaceRenders(release: Release): Promise<PlaceRender[]> {
+  const file = release.catalog.place_renders?.file;
+  if (!relativeAsset(file)) return [];
+  return getJson<unknown>(`${release.base}/${file}`).then((raw) =>
+    readRenders(raw, release.catalog.version, new Set(release.places.map((p) => p.id)), new Set(scenarioIds(release))),
+  ).catch(() => []);
 }

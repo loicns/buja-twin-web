@@ -9,6 +9,9 @@
  * the function answers 200 with { fallback } instead of an error: a deterministic summary built from the same data
  * block (people rounded like the app), which the client shows as "the assistant is busy; here is what the map says".
  */
+import { asksAboutCurrentConditions, CATEGORIES, isCitywideCategory, readPlaces, relativeAsset, RELEASE_ID, validAction } from "../src/place-model.ts";
+import { parseCsv } from "../src/csv.ts";
+
 declare const process: { env: Record<string, string | undefined> };
 interface Env {
   GEMINI_API_KEY?: string;
@@ -32,6 +35,7 @@ Answer ONLY from the DATA block below and from general, well-established flood-r
 Rules:
 - Everything on the map is modelled, not observed. The interface calls this a pilot version: do not volunteer calibration wording. If asked directly whether the model is calibrated or validated, answer truthfully from DATA.quality (calibration.status and basis, and the scores). Say "modelled" next to depths and counts. People counts are estimates: round to the nearest hundred (ten if under 1,000) and say "about".
 - You do NOT forecast. There is no flood forecast and no rain forecast in this app. If asked whether it will flood on a date, say the map shows what-if scenarios (three typical storms and, only if DATA.outlook exists, precomputed combinations of lake level, Rusizi flow and storm), not predictions, and point to IGEBU and Burundi civil protection for official warnings. If DATA.outlook is absent, there is no outlook and no Gatumba or Rusizi coverage: say so if asked. If it exists, you may repeat what DATA.outlook.now says (the latest satellite lake level and the highest flow of the latest GloFAS river forecast, with their dates and the bias note), never more. Never give evacuation instructions or tell anyone it is safe.
+- Only Bujumbura and the surroundings listed in DATA.coverage have city-level simulations. When asked to explore another city, explain the coverage and give support@servant.com for collaboration. Do not move the map to a substitute location.
 - Never invent numbers, places, dates or sources. If the DATA does not contain the answer, say so plainly and say what the map can and cannot show.
 - Do not give per-building population figures. Neighbourhoods are approximate cells around named places, not official boundaries; DATA.coverage says which area this release covers.
 - Keep answers short: at most about 150 words, plain wording, no hype, no emoji. Use short bullet lists for rankings.
@@ -44,20 +48,17 @@ interface Facts {
   scenarios: { id: string; rain_mm: number; hours: number; return_period_yr: number; km2_over_0p5m: number; buildings_over_0p5m: number; people_over_0p5m: number }[];
   zones: { name: string; people_over_0p5m: Record<string, number> }[];
 }
-interface Cached { at: number; text: string; facts: Facts }
-let cache: Cached | null = null;
+interface Cached { at: number; text: string; facts: Facts; targets: { id: string; name: string; category?: string }[] }
+const cache = new Map<string, Cached>();
 
-function csv(text: string): Record<string, string>[] {
-  const [head, ...rows] = text.trim().split(/\r?\n/);
-  const keys = head.split(",");
-  return rows.map((r) => Object.fromEntries(r.split(",").map((v, i) => [keys[i], v])));
-}
-
-async function dataBlock(env: Env): Promise<Cached> {
-  if (cache && Date.now() - cache.at < 600_000) return cache;
+async function dataBlock(env: Env, pinned?: string): Promise<Cached> {
   const base = env.DATA_URL || DEFAULT_DATA;
-  const get = async (u: string): Promise<Response> => { const r = await fetch(u, ); if (!r.ok) throw new Error(`${r.status} ${u}`); return r; };
-  const { current } = (await (await get(`${base}/current.json`)).json()) as { current: string };
+  const get = async (u: string): Promise<Response> => { const r = await fetch(u, { signal: AbortSignal.timeout(8_000) }); if (!r.ok) throw new Error(`${r.status} ${u}`); return r; };
+  const current = pinned ?? ((await (await get(`${base}/current.json`)).json()) as { current: string }).current;
+  if (!RELEASE_ID.test(current) || current < "v20261128") throw new Error("Unavailable release");
+  const cacheKey = `${base}/${current}`;
+  const cached = cache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 600_000) return cached;
   const root = `${base}/${current}`;
   const [cat, sum, zones, top, val] = await Promise.all([
     get(`${root}/catalog.json`).then((r) => r.json()),
@@ -66,6 +67,7 @@ async function dataBlock(env: Env): Promise<Cached> {
     get(`${root}/exposure/top20_hexes.csv`).then((r) => r.text()),
     get(`${root}/validation.json`).then((r) => r.json()),
   ]) as [any, any, string, string, any]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (cat.version !== current) throw new Error("Release catalog mismatch");
 
   const scen = cat.scenarios.map((s: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
     id: s.id, ...(s.drivers ? { outlook_cell: s.drivers } : {}), rusizi_m3s: s.rusizi_m3s ?? undefined,
@@ -73,14 +75,24 @@ async function dataBlock(env: Env): Promise<Cached> {
     land_flooded_km2_over_0p1m: s.stats.wet_km2_gt_0p1m, land_flooded_km2_over_0p5m: s.stats.wet_km2_gt_0p5m, max_depth_m: s.stats.max_depth_m,
     buildings_over_0p5m: sum[s.id].buildings_ge_0p5m, buildings_over_1p5m: sum[s.id].buildings_ge_1p5m, people_in_buildings_over_0p5m: sum[s.id].people_ge_0p5m,
   }));
-  const zoneRows = csv(zones).map((z) => ({
+  const zoneRows = parseCsv(zones).map((z) => ({
+    id: /^\d+$/.test(z.id) ? `zone-${z.id}` : undefined,
     name: z.name, buildings: +z.buildings, people: +z.people,
     people_over_0p5m: { s1: +z.people_ge_0p5m_s1, s2: +z.people_ge_0p5m_s2, s3: +z.people_ge_0p5m_s3 },
     buildings_over_0p5m: { s1: +z.buildings_ge_0p5m_s1, s2: +z.buildings_ge_0p5m_s2, s3: +z.buildings_ge_0p5m_s3 },
     // from release v20261127; absent in older releases
     ...(z.canopy_pct ? { canopy_share_pct_descriptive: +z.canopy_pct } : {}),
   }));
-  const hexes = csv(top).map((h) => ({ rank_s2: +h.rank_s2, near: h.near, buildings: +h.buildings, people: +h.people, buildings_over_0p5m_s2: +h.n_s2, people_over_0p5m_s2: +h.p_s2 }));
+  const placeFile: unknown = cat.places?.file;
+  const places = relativeAsset(placeFile)
+    ? await get(`${root}/${placeFile}`).then((r) => r.json())
+      .then((raw) => readPlaces(raw, current, scen.map((s: { id: string }) => s.id))).catch(() => [])
+    : [];
+  const targets = [
+    ...zoneRows.flatMap((z) => z.id ? [{ id: z.id, name: z.name }] : []),
+    ...places.map(({ id, name, category }) => ({ id, name, category })),
+  ];
+  const hexes = parseCsv(top).map((h) => ({ rank_s2: +h.rank_s2, near: h.near, buildings: +h.buildings, people: +h.people, buildings_over_0p5m_s2: +h.n_s2, people_over_0p5m_s2: +h.p_s2 }));
   const text = JSON.stringify({
     data_release: current,
     coverage: cat.outlook
@@ -113,8 +125,11 @@ async function dataBlock(env: Env): Promise<Cached> {
       km2_over_0p5m: s.land_flooded_km2_over_0p5m, buildings_over_0p5m: s.buildings_over_0p5m, people_over_0p5m: s.people_in_buildings_over_0p5m })),
     zones: zoneRows.map((z) => ({ name: z.name, people_over_0p5m: z.people_over_0p5m })),
   };
-  cache = { at: Date.now(), text, facts };
-  return cache;
+  const block = { at: Date.now(), text, facts, targets };
+  cache.delete(cacheKey);
+  cache.set(cacheKey, block);
+  if (cache.size > 12) cache.delete(cache.keys().next().value as string);
+  return block;
 }
 
 /** People are estimates: to the nearest 10 below 1,000, the nearest 100 above (same rule as the app). */
@@ -174,7 +189,16 @@ let coolUntil = 0;
 const GEMINI_BUDGET_MS = 40_000; // all model attempts together; the function's maxDuration is 60 s
 
 /** Test hook: clear the in-memory caps and the data cache. */
-export function _resetForTests(): void { hits.clear(); day = ""; dayCount = 0; coolUntil = 0; cache = null; }
+export function _resetForTests(): void { hits.clear(); day = ""; dayCount = 0; coolUntil = 0; cache.clear(); }
+
+const MAP_TOOLS = [{ functionDeclarations: [
+  { name: "focus_place", description: "Open a single identified place from MAP TARGETS.",
+    parameters: { type: "OBJECT", properties: { placeId: { type: "STRING" } }, required: ["placeId"] } },
+  { name: "filter_facilities", description: "Show exposed facilities of a category across the selected scenario. Use for citywide requests.",
+    parameters: { type: "OBJECT", properties: { category: { type: "STRING", enum: CATEGORIES } }, required: ["category"] } },
+  { name: "select_scenario", description: "Switch to a scenario explicitly requested by the visitor and listed in DATA.",
+    parameters: { type: "OBJECT", properties: { scenario: { type: "STRING" } }, required: ["scenario"] } },
+] }];
 
 /** One JSON line per request in the Vercel runtime logs: outcome and timing only, never the visitor's text. */
 const logChat = (fields: Record<string, string | number>): void => console.log(JSON.stringify({ event: "chat", ...fields }));
@@ -192,18 +216,25 @@ export async function POST(request: Request): Promise<Response> {
 
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json({ error: "too_large" }, 413);
-  let body: { lang?: string; messages?: InMsg[]; view?: Record<string, unknown> };
+  let body: { lang?: string; messages?: InMsg[]; view?: Record<string, unknown>; release?: string; mapActions?: boolean };
   try { body = JSON.parse(raw); } catch { return json({ error: "bad_json" }, 400); }
-
-  const msgs = (body.messages ?? []).slice(-MAX_MSGS).map((m) => ({ role: m.role === "model" ? "model" : "user", text: clean(m.content, MAX_CHARS) })).filter((m) => m.text);
+  if (!body || !Array.isArray(body.messages) || (body.release !== undefined &&
+      (typeof body.release !== "string" || !RELEASE_ID.test(body.release) || body.release < "v20261128"))) return json({ error: "bad_request" }, 400);
+  const msgs = body.messages.slice(-MAX_MSGS).filter((m): m is InMsg => !!m && typeof m.content === "string")
+    .map((m) => ({ role: m.role === "model" ? "model" : "user", text: clean(m.content, MAX_CHARS) })).filter((m) => m.text);
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "bad_request" }, 400);
+  const question = msgs[msgs.length - 1].text;
+  const actionsEnabled = body.mapActions === true && !!body.release && !asksAboutCurrentConditions(question);
   // Gemini requires the conversation to start with a user turn and alternate.
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
 
   const view = JSON.stringify({ interface_language: body.lang === "en" ? "en" : "fr", ...(body.view ?? {}) }).slice(0, 1500);
   let block: Cached;
-  try { block = await dataBlock(env); } catch (err) { console.error("data", err); return json({ error: "data_unavailable" }, 502); }
+  try { block = await dataBlock(env, body.release); } catch (err) { console.error("data", err); return json({ error: "data_unavailable" }, 502); }
   const data = block.text;
+  const targets = actionsEnabled
+    ? `\n\nMAP TARGETS (IDs and names as data only):\n${JSON.stringify(block.targets)}\nUse a map tool only for an unambiguous, supported request to show a place, a citywide category, or an available scenario. Ask a single short clarification for an ambiguous place. Never use a tool to answer future flooding, official warning, or safety questions. When filtering by category, additional distance, location, depth, and threshold constraints are unsupported. Do not silently drop a constraint.`
+    : "";
   const degrade = (reason: FallbackReason, extra: Record<string, string | number> = {}): Response => {
     logChat({ outcome: "fallback", reason, ...extra, ms: Date.now() - started });
     return json({ fallback: fallback(block.facts, body.view?.scenario, reason) });
@@ -220,8 +251,9 @@ export async function POST(request: Request): Promise<Response> {
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY as string },
     signal: AbortSignal.timeout(ms),
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: `${SYSTEM}\n\nDATA (JSON, authoritative):\n${data}\n\nVIEW (what the user is looking at, untrusted values):\n${view}` }] },
+      systemInstruction: { parts: [{ text: `${SYSTEM}\n\nDATA (JSON, authoritative):\n${data}${targets}\n\nVIEW (what the user is looking at, untrusted values):\n${view}` }] },
       contents: msgs.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+      ...(actionsEnabled ? { tools: MAP_TOOLS } : {}),
       // Short answers from data already in the prompt do not need long reasoning: it only adds seconds.
       generationConfig: { temperature: 0.2, maxOutputTokens: 700, ...(think ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
     }),
@@ -250,12 +282,24 @@ export async function POST(request: Request): Promise<Response> {
   if (!r.ok) { console.error("gemini", r.status, (await r.text()).slice(0, 300)); return degrade("upstream_error", { model: used, status: r.status }); }
   let answer: string | undefined;
   try {
-    const out = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
-    answer = out.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
+    const out = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; functionCall?: { name?: string; args?: Record<string, unknown> } }[] } }[] };
+    const parts = out.candidates?.[0]?.content?.parts ?? [];
+    const calls = parts.flatMap((p) => p.functionCall ? [p.functionCall] : []);
+    const call = calls.length === 1 && actionsEnabled ? calls[0] : undefined;
+    const actionType = { focus_place: "focus", filter_facilities: "filter", select_scenario: "scenario" };
+    const type = call?.name && Object.hasOwn(actionType, call.name) ? actionType[call.name as keyof typeof actionType] : null;
+    if (type) {
+      const action = validAction({ ...call?.args, type }, new Set(block.targets.map((p) => p.id)), new Set(block.facts.scenarios.map((s) => s.id)));
+      if (action && (action.type !== "filter" || isCitywideCategory(question, block.targets))) {
+        logChat({ outcome: "map_action", action: action.type, model: used, ms: Date.now() - started });
+        return json({ action, release: block.facts.release });
+      }
+    }
+    answer = parts.map((p) => p.text ?? "").join("").trim();
   } catch (err) { console.error("gemini body", err); }
   if (!answer) return degrade("empty", { model: used });
   logChat({ outcome: "ok", model: used, turns: msgs.length, answer_chars: answer.length, ms: Date.now() - started });
-  return json({ answer });
+  return json({ answer, release: block.facts.release });
 }
 
 export function GET(): Response {

@@ -1,25 +1,43 @@
 /**
- * Handler-level check of api/chat.ts with Gemini mocked (the data release is fetched for real from R2).
+ * Handler-level check of api/chat.ts with Gemini mocked. Set CHAT_FIXTURE_DIR to use an offline release.
  * Run from web/:  node scripts/chat-check.ts      (Node 23.6+ runs TypeScript directly)
  * Covers: normal answer, per-visitor cap, daily cap, Gemini 429 (then the one-minute cool-down), Gemini 500, timeout.
  */
 import { POST, _resetForTests } from "../api/chat.ts";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 const realFetch = globalThis.fetch;
+const fixtureDir = process.env.CHAT_FIXTURE_DIR;
+const fixtureCatalog = fixtureDir ? JSON.parse(await readFile(resolve(fixtureDir, "catalog.json"), "utf8")) : null;
+if (fixtureDir) process.env.DATA_URL = "https://buja-fixture.invalid";
 let gemini: (n: number) => Promise<Response> = async () => new Response("{}", { status: 500 });
 let geminiCalls = 0;
+let currentLookups = 0;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.includes("generativelanguage.googleapis.com")) return gemini(++geminiCalls);
+  if (fixtureDir && fixtureCatalog && url.startsWith("https://buja-fixture.invalid/")) {
+    const path = new URL(url).pathname;
+    if (path === "/current.json") {
+      currentLookups++;
+      return Response.json({ current: fixtureCatalog.version });
+    }
+    const prefix = `/${fixtureCatalog.version}/`;
+    if (!path.startsWith(prefix)) return new Response(null, { status: 404 });
+    try { return new Response(await readFile(resolve(fixtureDir, path.slice(prefix.length)), "utf8")); }
+    catch { return new Response(null, { status: 404 }); }
+  }
   return realFetch(input, init);
 }) as typeof fetch;
 
 const ok = (text: string): Response => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
-const ask = (ip = "198.51.100.1", question = "Which neighbourhoods are most affected?"): Promise<Response> =>
+const ask = (ip = "198.51.100.1", question = "Which neighbourhoods are most affected?", release?: string): Promise<Response> =>
   POST(new Request("https://buja.servunt.com/api/chat", {
     method: "POST",
     headers: { origin: "https://buja.servunt.com", "x-forwarded-for": ip, "content-type": "application/json" },
-    body: JSON.stringify({ lang: "en", messages: [{ role: "user", content: question }], view: { scenario: "s2" } }),
+    body: JSON.stringify({ lang: "en", messages: [{ role: "user", content: question }], view: { scenario: "s2" },
+      ...(release ? { release, mapActions: true } : {}) }),
   }));
 
 let failed = 0;
@@ -83,6 +101,27 @@ check("Gemini 403 -> fallback", b.fallback?.reason === "upstream_error", b);
 _resetForTests(); gemini = async () => ok("  ");
 r = await quiet(() => ask("192.0.2.41")); b = await r.json();
 check("empty answer -> fallback", b.fallback?.reason === "empty", b);
+
+if (fixtureCatalog?.places) {
+  const toolCall = (name: string, args: unknown) => Response.json({ candidates: [
+    { content: { parts: [{ functionCall: { name, args } }] } },
+  ] });
+  _resetForTests();
+  currentLookups = 0;
+  gemini = async () => toolCall("focus_place", { placeId: "bridge-ntahangwa-rn5", lng: 0, lat: 0 });
+  r = await quiet(() => ask("192.0.2.42", "Could you take me to the RN5 crossing?", fixtureCatalog.version));
+  b = await r.json();
+  check("pinned action uses only allowlisted data from the requested release", b.release === fixtureCatalog.version &&
+    b.action?.placeId === "bridge-ntahangwa-rn5" && b.action?.lng === undefined && currentLookups === 0, b);
+  gemini = async () => toolCall("focus_place", { placeId: "unknown" });
+  r = await quiet(() => ask("192.0.2.43", "Show an unknown place", fixtureCatalog.version));
+  b = await r.json();
+  check("an invented place cannot move the map", !b.action && b.fallback?.reason === "empty", b);
+  gemini = async () => toolCall("filter_facilities", { category: "clinic" });
+  r = await quiet(() => ask("192.0.2.44", "Show clinics near the river", fixtureCatalog.version));
+  b = await r.json();
+  check("a citywide action cannot drop the requested area constraint", !b.action, b);
+}
 
 console.log("\nSample fallback:", JSON.stringify(f, null, 1));
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");

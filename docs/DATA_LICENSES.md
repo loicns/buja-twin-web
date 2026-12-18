@@ -12,6 +12,7 @@ FABDEM (CC BY-NC-SA 4.0), and no building footprint traced from Google Satellite
 | Buildings | Google Open Buildings 2.5D + OpenStreetMap (sources `google_ai_extracted`, `google_vrt`, `default_3.5m`) | CC BY 4.0 + ODbL 1.0 | Google Open Buildings; © OpenStreetMap contributors | vector tiles |
 | Rivers and streams | OpenStreetMap waterways (Geofabrik extract, 2026-10-28) | ODbL 1.0 | © OpenStreetMap contributors | vector tiles |
 | Bridges, boundary, neighbourhood points | OpenStreetMap | ODbL 1.0 | © OpenStreetMap contributors | vector tiles |
+| Named facility index | OpenStreetMap (Geofabrik and archived Overpass extracts) | ODbL 1.0 | © OpenStreetMap contributors | JSON with assessment method and modelled depths |
 | Basemap (roads, water, labels) | OpenFreeMap, OpenMapTiles, OpenStreetMap | ODbL 1.0 / CC BY 4.0 | © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap | third-party vector tiles |
 | Canopy height and detected trees | Meta / WRI 1 m CHM (co-registered 6 m N, 4 m E) | CC BY 4.0 | Meta & WRI High Resolution Canopy Height | raster tiles (5 m) and points |
 | Flood depth S1–S3 and the 24 other outlook runs | Own SFINCS runs (`ow_*`, GLO-30, wider domain; Burundi only) | CC BY 4.0 | Bujumbura Flood Twin | raster tiles + COG |

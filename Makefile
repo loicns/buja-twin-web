@@ -12,12 +12,17 @@ dist:
 	$(PYTHON) pipelines/package_data.py --out $(DIST)
 	$(PYTHON) pipelines/exposure.py --dist $(DIST) --pop $(POP)
 	$(PYTHON) pipelines/rollups.py --dist $(DIST)
+	$(PYTHON) pipelines/places.py --dist $(DIST)
 	$(PYTHON) pipelines/collect_validation.py --dist $(DIST)
 	$(PYTHON) pipelines/vegetation.py --dist $(DIST)
 	$(PYTHON) pipelines/lab.py --dist $(DIST)
 	bash pipelines/make_tiles.sh $(DIST)
 	$(PYTHON) pipelines/building_preview.py --dist $(DIST)
 	DIST=$(DIST) $(PYTHON) -m pytest -q pipelines/tests/test_dist.py
+
+.PHONY: place-render
+place-render:
+	$(PYTHON) pipelines/place_render.py --dist $(DIST)
 
 test:
 	DIST=$(DIST) $(PYTHON) -m pytest -q pipelines/tests/test_dist.py

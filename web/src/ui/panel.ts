@@ -4,7 +4,6 @@ import { LAKE_KEYS, RAIN_KEYS, RUSIZI_KEYS, SCENARIO_IDS, cellKey, scenarioOf, t
 import { nf, people, t } from "../i18n";
 import { GROUPS, LAYER_BY_ID, type Basis, type LayerId } from "../layers";
 import type { AppState } from "../state";
-import { searchBox } from "./search";
 import { cloud, ensureStyles, scrubber } from "./graphics";
 
 export interface PanelHandlers {
@@ -39,7 +38,6 @@ const swatch = (colour: string, label: string): HTMLElement => {
 
 export function buildPanel(root: HTMLElement, release: Release, st0: AppState, hd: PanelHandlers, extra: HTMLElement[]): Panel {
   const veg = release.catalog.vegetation;
-  const flyable = release.zones.some((z) => z.bbox);
   const ol = release.catalog.outlook; // from v20261202
 
   // --- scenario: a rain cloud (one, two or three streaks) and one word, the same switch as the place card's; the
@@ -56,8 +54,8 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     radios.forEach((b, i) => { b.dataset.id = SCENARIO_IDS[i]; });
     return { el, radios };
   };
-  const panelStorms = stormSwitch(), sheetStorms = stormSwitch();
-  const radios = panelStorms.radios, sheetRadios = sheetStorms.radios;
+  const panelStorms = stormSwitch();
+  const radios = panelStorms.radios;
   // the "i": what each storm is, the open data it comes from, and the method page
   const infoBtn = h("button", { type: "button", class: "info-i", "aria-expanded": "false", "aria-controls": "scen-info", title: t("info_scen_open"), "aria-label": t("info_scen_open") }, "i");
   const src = (label: string, href: string): HTMLElement => h("li", {}, h("a", { href, target: "_blank", rel: "noopener" }, label));
@@ -148,14 +146,14 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
   // --- mobile sheet head ----------------------------------------------------------------------------------------
   const handle = h("button", { type: "button", class: "sheet-handle", "aria-expanded": "false", "aria-controls": "panel-main" });
   const sheetFig = h("p", { class: "sheet-fig" });
-  const sheetHead = h("div", { class: "sheet-head" }, handle,
-    h("div", { class: "sheet-segs" }, sheetStorms.el), sheetFig);
+  const scenarioTitle = h("h2", { class: "overview-title", id: "sc-label" });
+  const sheetHead = h("div", { class: "sheet-head overview-sheet-head" }, sheetFig, handle);
   const panelEl = root.closest<HTMLElement>(".panel")!;
   const setSheet = (open: boolean): void => {
     panelEl.dataset.sheet = open ? "open" : "peek";
     handle.setAttribute("aria-expanded", String(open));
     handle.textContent = open ? t("sheet_close") : t("sheet_open");
-    if (!open) panelEl.scrollTop = 0;
+    if (!open) root.closest(".panel-view")?.scrollTo(0, 0);
   };
   handle.addEventListener("click", () => setSheet(panelEl.dataset.sheet !== "open"));
   // a short swipe on the head opens or closes it; the button above is the non-drag way (WCAG 2.5.7)
@@ -206,7 +204,7 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     g.id === "vegetation" ? h("p", { class: "lg-why" }, h("strong", {}, t("veg_why_title")), t("veg_why")) : null));
 
 
-  const fold = (title: string, ...kids: (Node | null)[]): HTMLElement =>
+  const fold = (title: string, ...kids: (Node | null)[]): HTMLDetailsElement =>
     h("details", { class: "fold" }, h("summary", {}, title), h("div", { class: "fold-body" }, ...kids));
   const link = (label: string, fn: () => void): HTMLButtonElement => {
     const b = h("button", { type: "button", class: "inline-link" }, label);
@@ -214,20 +212,26 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     return b;
   };
 
-  const main = h("div", { class: "panel-main", id: "panel-main" },
-    h("section", { class: "first" }, searchBox(release.zones, (z) => hd.zone(z))),
-    h("section", {}, h("div", { class: "label-row" }, h("h2", { class: "label", id: "sc-label" }, t("sec_scenario")), infoBtn),
-      panelStorms.el, info, stats),
-    outlookSec,
-    h("section", {}, h("h2", { class: "label" }, t("sec_top")), bars, h("p", { class: "note" }, flyable ? t("top_note") : t("top_note").split(". ")[0] + ".")),
+  const explore = fold(t("overview_explore"), stats, outlookSec,
+    h("div", { class: "about-links" },
+      document.getElementById("lab-btn")?.hidden === false ? link(t("lab_btn"), () => document.getElementById("lab-btn")?.click()) : null,
+      document.getElementById("africa-btn")?.hidden === false ? link(t("africa_btn"), () => document.getElementById("africa-btn")?.click()) : null),
     fold(t("sec_layers"), ...layerGroups),
-    extra.length ? fold(t("sec_view"), ...extra) : null, // the 3D / 2D switch is on the map
-    fold(t("sec_about"),
-      h("div", { class: "about-links" }, link(t("intro_reopen"), hd.intro), link(t("limits_title"), hd.limits),
-        h("a", { href: CODE_URL, target: "_blank", rel: "noopener" }, t("d_code")),
-        FEEDBACK_URL ? h("a", { href: FEEDBACK_URL, target: "_blank", rel: "noopener" }, t("feedback")) : null),
-      FEEDBACK_URL ? h("p", { class: "note" }, t("about_feedback_hint")) : null,
-      h("p", { class: "note" }, t("version_label", { v: release.catalog.version }))));
+    extra.length ? fold(t("sec_view"), ...extra) : null,
+    h("div", { class: "about-links" }, link(t("intro_reopen"), hd.intro), link(t("limits_title"), hd.limits),
+      h("a", { href: CODE_URL, target: "_blank", rel: "noopener" }, t("d_code")),
+      FEEDBACK_URL ? h("a", { href: FEEDBACK_URL, target: "_blank", rel: "noopener" }, t("feedback")) : null),
+    h("p", { class: "note" }, t("version_label", { v: release.catalog.version })));
+  explore.classList.add("overview-explore");
+  explore.open = root.querySelector<HTMLDetailsElement>(".overview-explore")?.open ?? false;
+  const main = h("div", { class: "panel-main overview-main", id: "panel-main" },
+    h("section", { class: "first overview-scenario" },
+      h("div", { class: "label-row" }, scenarioTitle, infoBtn),
+      h("p", { class: "overview-model note" }, t("overview_model")), panelStorms.el, info),
+    h("section", { class: "overview-top" },
+      h("h2", { class: "overview-title", id: "overview-top-title" }, t("overview_top")),
+      h("p", { class: "note" }, t("overview_top_metric")), bars),
+    explore);
 
   root.replaceChildren(sheetHead, main);
 
@@ -247,7 +251,7 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     const sc = scenarioOf(release, st.scenario)!;
     const ex = release.summary[st.scenario];
     const headline = SCENARIO_IDS.includes(st.scenario);
-    for (const set of [radios, sheetRadios]) for (const r of set) {
+    for (const r of radios) {
       const on = r.dataset.id === st.scenario;
       r.setAttribute("aria-checked", String(on));
       r.tabIndex = on || (!headline && r.dataset.id === "s1") ? 0 : -1; // a matrix cell is shown: the group stays reachable
@@ -268,7 +272,9 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
       ...stat(t("stat_people"), pp, true),
       ...stat(t("stat_buildings"), `${t("approx")} ${nf(Math.round(ex.buildings_ge_0p5m / 100) * 100)}`),
       ...stat(t("stat_wet"), `${nf(sc.stats.wet_km2_gt_0p5m, 0)} ${t("km2")}`));
-    sheetFig.replaceChildren(h("strong", {}, pp), " ", t("intro_people"));
+    const title = headline ? t(`sc_${sc.id}`) : t("overview_custom");
+    scenarioTitle.textContent = title;
+    sheetFig.replaceChildren(h("strong", {}, title), h("span", {}, t("overview_model_short")));
 
     for (const [id, r] of rows) {
       r.box.checked = st.layers[id].on;
@@ -278,31 +284,22 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
     }
     zoom(zoomNow);
 
-    // most affected: water bars. Each bar's length is the people in more than 0.5 m of water (on the largest), its
-    // label the share of the neighbourhood's residents; a storm change makes the water rise or fall in place
-    const top = [...release.zones].sort((a, b) => b.people05[st.scenario] - a.people05[st.scenario]).slice(0, 5);
-    const max = Math.max(1, ...top.map((z) => z.people05[st.scenario]));
-    const prev = new Map([...bars.querySelectorAll<HTMLElement>(".wbar-b")].map((b) => [b.dataset.zone!, Number(b.dataset.f)]));
-    const list = h("ol", { class: "wbars", "aria-label": t("gx_top_aria") });
+    const top = release.zones.filter((z) => z.buildings05[st.scenario] > 0)
+      .sort((a, b) => b.buildings05[st.scenario] - a.buildings05[st.scenario] || a.name.localeCompare(b.name))
+      .slice(0, 3);
+    const max = top[0]?.buildings05[st.scenario] ?? 1;
+    const list = h("ol", { class: "wbars", "aria-labelledby": "overview-top-title" });
     for (const z of top) {
-      const n = z.people05[st.scenario], f = n / max, pct = z.people ? Math.round((100 * n) / z.people) : 0;
-      const fillEl = h("span", { class: "wbar-fill" });
-      fillEl.style.transform = `scaleX(${f.toFixed(3)})`;
-      const b = h(flyable ? "button" : "div", { class: "wbar-b", type: flyable ? "button" : undefined, "data-zone": zoneKey(z), "data-f": f.toFixed(3),
-        "aria-label": `${t("top_go", { name: z.name })}, ${t("approx")} ${people(n)}, ${t("top_share", { pct: nf(pct) })}` },
-        h("span", { class: "wbar-row" }, h("span", { class: "wbar-name" }, z.name), h("span", { class: "wbar-v num" }, `${t("approx")}\u00a0${people(n)}`)),
-        h("span", { class: "wbar-track", "aria-hidden": "true" }, fillEl),
-        h("span", { class: "wbar-share" }, t("top_share", { pct: nf(pct) })));
-      if (flyable) b.addEventListener("click", () => hd.zone(z));
-      const was = prev.get(zoneKey(z));
-      if (was !== undefined && was !== f && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        fillEl.animate([{ transform: `scaleX(${was})` }, { transform: `scaleX(${f.toFixed(3)})` }], { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" });
-      } else if (was === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        fillEl.animate([{ transform: "scaleX(0)" }, { transform: `scaleX(${f.toFixed(3)})` }], { duration: 600, delay: 80 * top.indexOf(z), easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
-      }
+      const count = z.buildings05[st.scenario];
+      const fill = h("span", { class: "wbar-fill" });
+      fill.style.transform = `scaleX(${count / max})`;
+      const b = h(z.bbox ? "button" : "div", { class: "wbar-b", type: z.bbox ? "button" : undefined, "data-zone": zoneKey(z) },
+        h("span", { class: "wbar-row" }, h("span", { class: "wbar-name" }, z.name), h("span", { class: "wbar-v num" }, nf(count))),
+        h("span", { class: "wbar-track", "aria-hidden": "true" }, fill));
+      if (z.bbox) b.addEventListener("click", () => hd.zone(z));
       list.append(h("li", {}, b));
     }
-    bars.replaceChildren(list);
+    bars.replaceChildren(top.length ? list : h("p", { class: "note" }, t("overview_top_empty")));
     current(currentZone);
   }
   refresh(st0);

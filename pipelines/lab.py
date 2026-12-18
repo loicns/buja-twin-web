@@ -13,7 +13,8 @@ numbers. This step writes, for every finished lab run:
   tmp/labdiff_<run>_rgba.tif   drier (teal) / wetter (orange) classes -> pmtiles/labdiff_<run>.pmtiles
   tmp/labv_<id>_rgba.tif       value-encoded depth for the metre probe (cm = R * 256 + G) for the lab runs and S1-S3
                                -> pmtiles/labv_<id>.pmtiles
-  tmp/lab_buildings.geojsonl   buildings in the lab box with one depth-class digit per lab run ("k", lab.json order)
+  tmp/lab_buildings.geojsonl   buildings in the lab box with one map depth-class digit (0-5) per lab run ("k", lab.json order)
+                               and the height in metres ("h")
                                -> pmtiles/lab_buildings.pmtiles. No people per building, as everywhere.
   lab/lab.json                 runs, labels, what each changes, scorecards per focus neighbourhood and for the box,
                                source counterfactuals, ponds, and the paths of frames / flow / factors / trace
@@ -37,6 +38,7 @@ from shapely.geometry import box, mapping
 
 from common import (DEM, LAB_BOX, LAB_FOCUS, LAB_PRODUCTS, LAB_STORMS, LAB_VARIANTS, RUNS, lab_run, load_buildings,
                     round_people)
+from building_layer import EDGES as MAP_EDGES
 from exposure import depth_class, lake_masked_depth
 from package_data import LAKE_DEM_M, NODATA, burundi_depth, colourise, depth_stats, to_cog
 
@@ -133,10 +135,12 @@ def rgba_from_cog(cog: Path, dst: Path, paint) -> None:
                          rasterio.enums.ColorInterp.blue, rasterio.enums.ColorInterp.alpha]
 
 
-def paint_diff(v, ok):
+def paint_diff(v: np.ndarray, ok: np.ndarray) -> np.ndarray:
+    """Show changes of at least 10 cm; exactly -50 cm belongs to the strong decrease band."""
     rgba = np.zeros((4, *v.shape), dtype="uint8")
     for lo, hi, hexc, a in DIFF_EDGES:
-        m = ok & (v >= lo) & (v < hi)
+        interval = (v > lo) & (v <= hi) if hi < 0 else (v >= lo) & (v < hi)
+        m = ok & np.isfinite(v) & interval
         for b, val in enumerate([int(hexc[i:i + 2], 16) for i in (1, 3, 5)] + [a]):
             rgba[b][m] = val
     return rgba
@@ -268,12 +272,15 @@ def main() -> None:
     b["zone"] = j.groupby(level=0)["id"].first().reindex(b.index)
 
     # buildings tileset: one class digit per lab run, in lab.json order
-    lb = gpd.GeoDataFrame(b[["bid"]].assign(k=["".join(str(int(x)) for x in row)
-                                               for row in b[[f"c_{r}" for r in rids]].to_numpy()]),
+    # and its height for 3D (h, metres, as in buildings.pmtiles); no people per building, as everywhere
+    # digits are the map's depth classes (0 dry, 1-5 as catalog depth_classes), as in buildings.pmtiles' "k"
+    cls = np.stack([np.searchsorted(MAP_EDGES, b[f"d_{r}"].to_numpy(), side="right") for r in rids], axis=1)
+    lb = gpd.GeoDataFrame(b[["bid"]].assign(k=["".join(map(str, row)) for row in cls],
+                                            h=(b["height_m"].fillna(3) * 2).round() / 2),
                           geometry=b.geometry, crs=b.crs).to_crs(4326)
     with open(dist / "tmp/lab_buildings.geojsonl", "w") as f:
-        for bid, k, g in zip(lb["bid"], lb["k"], lb.geometry):
-            f.write(json.dumps({"type": "Feature", "id": int(bid), "properties": {"k": k},
+        for bid, k, hh, g in zip(lb["bid"], lb["k"], lb["h"], lb.geometry):
+            f.write(json.dumps({"type": "Feature", "id": int(bid), "properties": {"k": k, "h": float(hh)},
                                 "geometry": mapping(g)}) + "\n")
 
     # ---- scorecards ----

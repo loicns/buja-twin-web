@@ -151,13 +151,13 @@ LAB_VARIANTS = {
     "x_base":     {"kind": "baseline", "vs": None, "assumption": False},
     "a_norivers": {"kind": "source", "vs": "x_base", "assumption": False},
     "a_nolocal":  {"kind": "source", "vs": "x_base", "assumption": False},
-    "x_blocked":  {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_blocked":  {"kind": "risk", "vs": "x_base", "assumption": True},
     "x_drains":   {"kind": "intervention", "vs": "x_base", "assumption": True},
     "x_pond":     {"kind": "intervention", "vs": "x_base", "assumption": True},
     "x_park":     {"kind": "intervention", "vs": "x_base", "assumption": False},
     "x_bank":     {"kind": "intervention", "vs": "x_base", "assumption": False},
     "x_hills":    {"kind": "intervention", "vs": "x_base", "assumption": True},
-    "x_growth":   {"kind": "intervention", "vs": "x_base", "assumption": True},
+    "x_growth":   {"kind": "risk", "vs": "x_base", "assumption": True},
     "x_pkg2":     {"kind": "package", "vs": "x_base", "assumption": True},
 }
 

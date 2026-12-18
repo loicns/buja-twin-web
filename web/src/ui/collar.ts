@@ -20,13 +20,15 @@ export class Collar {
     }, { passive: false });
   }
 
-  render(st: AppState): void {
+  /** extra: credits that replace the city layers' (the Africa screen's global sources). */
+  render(st: AppState, extra?: string[]): void {
     $("collar-sources").title = t("limits_title");
     $("collar-scroll").setAttribute("aria-label", t("collar_sources"));
     this.hint = t("collar_hint");
     if (!$("collar-readout").dataset.live) $("collar-readout").textContent = this.hint;
     const credits = new Set<string>([BASEMAP_CREDIT]);
-    for (const l of LAYERS) if (st.layers[l.id].on) credits.add(l.credit);
+    if (extra) for (const c of extra) credits.add(c);
+    else for (const l of LAYERS) if (st.layers[l.id].on) credits.add(l.credit);
     $("collar-sources").textContent = `${t("collar_sources")}${getLang() === "fr" ? "\u202f:" : ":"} ${[...credits].join(" · ")}`;
     $("collar-version").textContent = t("version_label", { v: this.release.catalog.version });
   }

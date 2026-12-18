@@ -27,8 +27,6 @@ from common import SCENARIOS, load_buildings
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 
-EDGES = [0.10, 0.50, 1.50, 3.00, 5.00]                      # same classes as package_data.py
-HEX = ["#cfccc4", "#d4e1f0", "#a6c1e2", "#6c95c9", "#3866a6", "#163d78"]  # dry first, then the five depth classes
 ORIGIN = 20037508.342789244                                  # Web Mercator half-width
 Z = 13
 PX = 2 * ORIGIN / (256 * 2**Z)                               # z13 pixel, about 19.1 m
@@ -43,6 +41,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", required=True)
     dist = Path(ap.parse_args().dist)
+    cat_path = dist / "catalog.json"
+    cat = json.loads(cat_path.read_text())
+    depth_classes = cat["depth_classes"]
+    edges = [entry["min"] for entry in depth_classes]
+    colors = ["#cfccc4", *(entry["colour"] for entry in depth_classes)]
     tmp = dist / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
 
@@ -63,7 +66,7 @@ def main() -> None:
 
     files, info = {}, {}
     for sid in SCENARIOS:
-        cls = np.digitize(e[f"d_{sid}"].fillna(0).to_numpy(), EDGES) + 1  # 1 = dry ... 6 = over 5 m
+        cls = np.digitize(e[f"d_{sid}"].fillna(0).to_numpy(), edges) + 1  # 1 = dry ... 6 = over 5 m
         order = np.argsort(cls, kind="stable")                          # deeper burns last, so it wins
         burned = rasterize(((geom, int(c)) for geom, c in zip(g.geometry.to_numpy()[order], cls[order])),
                            out_shape=(height * SS, width * SS), transform=fine, fill=0, dtype="uint8")
@@ -71,7 +74,7 @@ def main() -> None:
         top = blocks.max(axis=(1, 3))
         cover = (blocks > 0).mean(axis=(1, 3))
         rgba = np.zeros((4, height, width), dtype="uint8")
-        for k, h in enumerate(HEX, start=1):
+        for k, h in enumerate(colors, start=1):
             m = top == k
             for b, v in enumerate(rgb(h)):
                 rgba[b][m] = v
@@ -96,7 +99,6 @@ def main() -> None:
         files[sid] = f"pmtiles/{pm.name}"
         info[sid] = {"pixels_with_buildings": int(on.sum()), "kb": round(pm.stat().st_size / 1024)}
 
-    cat_path = dist / "catalog.json"
     cat = json.loads(cat_path.read_text())
     cat["building_preview"] = {"files": files, "min_zoom": 10, "max_zoom": Z, "pixel_m": round(PX, 2),
                                "colour": "deepest water under any building in the pixel; dry = warm grey",

@@ -561,3 +561,82 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 16px; background: v
 .o-old { color: var(--warn-text); }
 .o-go { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .o-seg button { transition: none; } }
+.o-seg button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ---- flood lab: a third panel view (data releases with a lab section) ------------------------------------------ */
+.bar-btn[hidden] { display: none; }
+/* narrow phones: the Africa and Lab buttons keep only their icons (the names stay for screen readers), and the logo
+   gives way (the map's home button does the same job), so the header never pushes the page sideways */
+@media (max-width: 440px) {
+  #africa-btn .short, #lab-btn .short { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #africa-btn, #lab-btn { padding: 0 10px; }
+}
+@media (max-width: 400px) { .bar .brand { display: none; } }
+.bar-btn[aria-pressed="true"] { background: var(--white); color: var(--navy-950); border-color: var(--white); }
+.lab-badge { display: flex; align-items: center; gap: 8px; color: var(--warn-text); }
+.lab-badge-sq { flex: none; width: 8px; height: 8px; border: 1px solid var(--warn); background: linear-gradient(90deg, var(--warn) 50%, transparent 50%); }
+.lab-sec { padding: 14px 0; border-top: 1px solid var(--rule-dark); }
+.lab-sec > .label { margin-bottom: 8px; }
+.lab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-chip { min-height: 36px; padding: 4px 12px; background: transparent; color: var(--white); border: 1px solid var(--edge-dark); border-radius: 0; font-size: var(--fs-md); font-weight: 600; transition: background var(--dur) var(--ease); }
+.lab-chip:hover:not([aria-checked="true"]) { background: var(--navy-800); }
+.lab-chip[aria-checked="true"] { background: var(--white); color: var(--navy-950); border-color: var(--white); }
+.lab-seg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lab-seg2 button { display: grid; justify-items: center; gap: 2px; }
+.lab-seg-sub { font: 500 var(--fs-xs)/1.2 var(--mono); opacity: .75; }
+.lab-grp + .lab-grp { margin-top: 12px; }
+.lab-grp > .label { margin-bottom: 6px; }
+.lab-list { display: grid; border: 1px solid var(--rule-dark-2); }
+.lab-x { display: grid; gap: 3px; width: 100%; padding: 9px 10px; text-align: left; background: transparent; color: var(--white); border: 0; border-top: 1px solid var(--rule-dark-2); border-left: 3px solid transparent; transition: background var(--dur) var(--ease); }
+.lab-x:first-child { border-top: 0; }
+.lab-x:hover:not([aria-checked="true"]):not(:disabled) { background: var(--navy-900); }
+.lab-x[aria-checked="true"] { background: var(--navy-800); border-left-color: var(--white); }
+.lab-x:disabled { cursor: not-allowed; opacity: .55; }
+.lab-x-top { display: flex; align-items: baseline; gap: 8px; }
+.lab-x-name { font-size: var(--fs-base); font-weight: 600; }
+.lab-x-change { font-size: var(--fs-sm); line-height: 1.4; color: var(--on-dark-3); }
+.lab-tag { flex: none; padding: 2px 4px; border: 1px solid rgba(220,154,76,.6); color: var(--warn-text); font: 500 var(--fs-xs)/1 var(--mono); letter-spacing: var(--track); text-transform: uppercase; }
+.lab-dx { margin-left: auto; white-space: nowrap; font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-dark-2); }
+.lab-dx.none { font: 400 var(--fs-xs)/1.2 var(--mono); letter-spacing: var(--track); text-transform: uppercase; color: var(--on-dark-3); }
+/* better = teal, worse = orange: the same hues as the change map, lightened to pass on navy */
+.lab-dx.better, .lab-d.better, .lab-big.better { color: #7fd1c2; }
+.lab-dx.worse, .lab-d.worse, .lab-big.worse { color: #f5b77a; }
+.lab-dx.same, .lab-d.same { color: var(--on-dark-3); }
+.lab-d { font-weight: 700; }
+.lab-table th, .lab-table td { padding-left: 10px; vertical-align: top; }
+.lab-table th:first-child { padding-left: 0; }
+.lab-table tbody th { font-family: var(--sans); font-size: var(--fs-sm); letter-spacing: 0; text-transform: none; line-height: 1.35; color: var(--on-dark-2); }
+.lab-table thead th { white-space: nowrap; }
+.lab-legend { margin-top: 8px; }
+.lab-sub { margin: 12px 0 2px; }
+.lab-lead .ins-kicker { margin-bottom: 2px; }
+/* Africa screen: "screening" reads apart from the city's "modelled" (an outlined square, not the half-filled one) */
+.scr-badge { color: #b9cde6; }
+.scr-badge .lab-badge-sq { border-color: #8fb0d8; background: transparent; }
+.scr-toggle { width: 100%; text-align: left; }
+.scr-toggle[aria-pressed="true"] { background: var(--white); color: var(--navy-950); border-color: var(--white); }
+.scr-toggle::before { content: "○ "; }
+.scr-toggle[aria-pressed="true"]::before { content: "● "; }
+.scr-event { margin-top: 10px; padding: 8px 10px; border-left: 3px solid var(--warn); background: var(--navy-900); }
+.scr-ev-name { margin: 0 0 2px; font-weight: 600; }
+.scr-city { border: 1px solid var(--edge-dark); }
+.scr-limits { margin: 4px 0 0; padding-left: 1.1rem; font-size: var(--fs-sm); line-height: 1.45; color: var(--on-dark-2); }
+.scr-limits li + li { margin-top: 4px; }
+.city-mark { display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 6px; background: var(--navy-950); color: var(--white);
+  border: 1px solid var(--white); border-radius: 0; font: 600 var(--fs-sm)/1.2 var(--sans); white-space: nowrap; cursor: pointer; box-shadow: 0 1px 4px rgba(7,20,38,.35); }
+.city-mark::before { content: ""; width: 8px; height: 8px; flex: none; border: 1px solid var(--warn); background: linear-gradient(90deg, var(--warn) 50%, transparent 50%); }
+.city-mark:hover { background: var(--navy-800); }
+.city-mark:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+@media (max-width: 860px) {
+  .panel:is([data-view="lab"], [data-view="africa"])[data-sheet="peek"] { height: 128px; }
+  .panel:is([data-view="lab"], [data-view="africa"])[data-sheet="half"] { height: 56%; }
+  .panel:is([data-view="lab"], [data-view="africa"])[data-sheet="full"] { height: calc(100% - 48px); max-height: none; }
+  .panel:is([data-view="lab"], [data-view="africa"])[data-sheet="peek"] .labp > :not(.ins-head),
+  .panel:is([data-view="lab"], [data-view="africa"])[data-sheet="peek"] .lab-badge { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lab-chip, .lab-x { transition: none; } }
+
+@media (max-width: 860px) {
+  /* The sticky lab grip must remain opaque while its long scorecard scrolls beneath it. */
+  #labview .ins-handle { background: var(--navy-950); color: transparent; font-size: 0; min-height: 22px; }
+}

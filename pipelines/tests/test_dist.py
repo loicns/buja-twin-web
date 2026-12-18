@@ -125,7 +125,10 @@ def test_depth_tiles_use_the_five_classes():
     for _, data in tiles:
         a = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))[..., 3]
         alphas |= set(np.unique(a).tolist())
-    assert len(alphas & {150, 175, 195, 215, 235}) >= 4, alphas  # five navy-blue classes; a class may be absent in a mild scenario
+    assert len(alphas & {150, 175, 195, 215, 235}) >= 4, alphas
+    dry = catalog().get("depth_dry_alpha")
+    if dry is not None:
+        assert {0, dry} <= alphas, alphas
 
 
 def _first_tile(name: str, z: int) -> dict:
@@ -379,8 +382,9 @@ def test_lab_difference_is_run_minus_baseline():
     import rasterio
 
     lab = _lab()
-    for r in [r for r in lab["runs"] if r["diff_cog"]][:3]:
+    for r in [r for r in lab["runs"] if r["diff_cog"]]:
         base = next(b for b in lab["runs"] if b["id"] == r["vs"])
+        assert base["storm"] == r["storm"] and base["rain_mm"] == r["rain_mm"]
         with rasterio.open(DIST / r["cog"]) as a, rasterio.open(DIST / base["cog"]) as b, \
                 rasterio.open(DIST / r["diff_cog"]) as d:
             assert a.transform == b.transform == d.transform
@@ -398,8 +402,8 @@ def test_lab_buildings_have_classes_and_no_people():
     feats = [f for t in tiles for f in t.get("lab_buildings", {}).get("features", [])]
     assert feats
     for f in feats[:500]:
-        assert set(f["properties"]) == {"k"}, f["properties"]
-        assert len(f["properties"]["k"]) == n and set(f["properties"]["k"]) <= set("0123")
+        assert set(f["properties"]) == {"k", "h"}, f["properties"]
+        assert len(f["properties"]["k"]) == n and set(f["properties"]["k"]) <= set("012345")
 
 
 @lab_only
@@ -439,3 +443,51 @@ def test_lab_frames_fit_the_box():
         fj = json.loads((DIST / r["frames"]).read_text())
         assert fj["box_utm"] == lab["box_utm"] and fj["check"]["frames_max_le_run_max"]
         assert all((DIST / r["frames"]).parent.joinpath(f["file"]).is_file() for f in fj["frames"])
+
+
+def test_places_match_release_and_scenarios():
+    cat = catalog()
+    if "places" not in cat:
+        pytest.skip("release predates the facility index")
+    path = DIST / cat["places"]["file"]
+    content = json.loads(path.read_text())
+    assert content["version"] == cat["version"]
+    places = {row["id"]: row for row in content["places"]}
+    assert len(places) == len(content["places"])
+    assert {"airport-bujumbura", "port-bujumbura", "water-buterere", "bridge-ntahangwa-rn5"} <= set(places)
+    assert places["bridge-ntahangwa-rn5"]["geometryType"] == "approach"
+    west, south, east, north = cat["bounds_4326"]
+    for place in places.values():
+        lng, lat = place["at"]
+        assert west <= lng <= east and south <= lat <= north
+        assert place["name"] and place["source"]
+        assert set(place["scenarios"]) == set(_sids())
+        for risk in place["scenarios"].values():
+            assert risk["coverage"] in {"full", "partial", "none"}
+            if risk["coverage"] == "none":
+                assert risk["depthM"] is None
+            else:
+                assert np.isfinite(risk["depthM"]) and risk["depthM"] >= 0
+
+
+def test_blender_still_matches_the_published_place_and_run():
+    from PIL import Image
+
+    cat = catalog()
+    if "place_renders" not in cat:
+        pytest.skip("release has no optional Blender still")
+    content = json.loads((DIST / cat["place_renders"]["file"]).read_text())
+    assert content["version"] == cat["version"]
+    places = json.loads((DIST / cat["places"]["file"]).read_text())["places"]
+    ids = {place["id"] for place in places}
+    assert {"placeId": "bridge-ntahangwa-rn5", "scenario": "s2"} in [
+        {key: item[key] for key in ("placeId", "scenario")} for item in content["renders"]
+    ]
+    for render in content["renders"]:
+        assert render["placeId"] in ids and render["scenario"] in _sids()
+        assert "OpenStreetMap" in render["credit"] and "Copernicus" in render["credit"]
+        image = DIST / render["src"]
+        assert image.stat().st_size < 200_000
+        with Image.open(image) as asset:
+            assert asset.format == "WEBP"
+            asset.verify()

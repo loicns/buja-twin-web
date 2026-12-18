@@ -10,7 +10,13 @@ interface Fallback {
   scenarios: { id: string; km2_over_0p5m: number | null; buildings_over_0p5m: number | null; people_over_0p5m: number | null }[];
   top_neighbourhoods: { name: string; people_over_0p5m: number }[];
 }
-export interface ChatContext { state: () => AppState; view: () => { z: number; x: number; y: number }; selected: () => Record<string, number | string> | null }
+export interface ChatContext {
+  state: () => AppState;
+  view: () => { z: number; x: number; y: number };
+  selected: () => Record<string, number | string> | null;
+  release: string;
+  apply: (action: unknown) => boolean;
+}
 
 /** Minimal, safe rendering of the model's answer: paragraphs, "- " bullets and **bold**. No HTML is ever inserted. */
 function renderAnswer(text: string): HTMLElement {
@@ -41,11 +47,12 @@ function fallbackText(f: Fallback): string {
   return lines.join("\n");
 }
 
-export function initChat(ctx: ChatContext): { rebuild(): void } {
+export function initChat(ctx: ChatContext): { rebuild(): void; ask(text: string): void } {
   const history: Msg[] = [];
   const panel = $("chat");
   const log = $("chat-log");
-  let busy = false;
+  let pending: AbortController | null = null;
+  let generation = 0;
 
   const add = (who: "user" | "model" | "sys", content: string | HTMLElement, label?: string): HTMLElement => {
     const el = h("div", { class: `msg msg-${who}` }, who === "sys" ? null : h("div", { class: "msg-who" }, label ?? (who === "user" ? t("chat_you") : t("chat_ai"))),
@@ -57,35 +64,54 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
 
   async function send(text: string): Promise<void> {
     text = text.trim();
-    if (!text || busy) return;
+    if (!text || pending) return;
     if (text.length > 600) { add("sys", t("chat_too_long")); return; }
-    busy = true;
+    pending = new AbortController();
+    const requestGeneration = generation;
     const sentAt = performance.now();
     track("chat_message_sent", { chars: text.length, turn: history.length + 1 });
     ($("chat-send") as HTMLButtonElement).disabled = true;
     history.push({ role: "user", text });
     add("user", text);
     const wait = add("sys", t("chat_thinking"));
+    wait.dataset.waiting = "";
     try {
       const st = ctx.state();
+      const view = ctx.view();
+      const viewStillMatches = (): boolean => {
+        const current = ctx.view();
+        return st === ctx.state() && view.x === current.x && view.y === current.y && view.z === current.z;
+      };
       const r = await fetch("/api/chat", {
+        signal: pending.signal,
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           lang: getLang(),
+          release: ctx.release,
+          mapActions: true,
           messages: history.slice(-8).map((m) => ({ role: m.role, content: m.text })),
           view: {
             scenario: st.scenario, layers: Object.entries(st.layers).filter(([, v]) => v.on).map(([k]) => k),
-            map: ctx.view(), selected: ctx.selected(),
+            map: view, selected: ctx.selected(),
           },
         }),
       });
       wait.remove();
+      if (generation !== requestGeneration) return;
+      if (!viewStillMatches()) { history.pop(); return; }
       if (!r.ok) track("chat_failed", { status: r.status });
       if (r.status === 503) { add("sys", t("chat_not_configured")); history.pop(); return; }
       if (r.status === 429) { add("sys", t("chat_busy")); history.pop(); return; }
       if (!r.ok) throw new Error(String(r.status));
-      const res = (await r.json()) as { answer?: string; fallback?: Fallback };
+      const res = (await r.json()) as { answer?: string; fallback?: Fallback; action?: unknown; release?: string };
+      if (generation !== requestGeneration) return;
+      if (!viewStillMatches()) { history.pop(); return; }
+      if (res.release === ctx.release && res.action && ctx.apply(res.action)) {
+        history.pop();
+        close(false);
+        return;
+      }
       if (res.fallback) {
         // Data-only answer: not added to the history, so the next question goes to the model as a fresh user turn.
         track("chat_fallback", { reason: res.fallback.reason });
@@ -100,18 +126,33 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
       history.push({ role: "model", text: answer });
       add("model", renderAnswer(answer));
     } catch (err) {
+      if (generation !== requestGeneration) return;
       console.error(err);
       track("chat_failed", { status: 0 });
       wait.remove();
       add("sys", t("chat_error"));
       history.pop();
     } finally {
-      busy = false;
+      if (generation === requestGeneration) {
+        pending = null;
+        ($("chat-send") as HTMLButtonElement).disabled = false;
+      }
+    }
+  }
+
+  function cancelPending(): void {
+    generation++;
+    if (pending) {
+      pending.abort();
+      pending = null;
+      if (history.at(-1)?.role === "user") history.pop();
+      log.querySelector("[data-waiting]")?.remove();
       ($("chat-send") as HTMLButtonElement).disabled = false;
     }
   }
 
   function rebuild(): void {
+    cancelPending();
     log.replaceChildren();
     $("chat-title").textContent = t("chat_title");
     $("chat-note").textContent = t("chat_note");
@@ -130,17 +171,30 @@ export function initChat(ctx: ChatContext): { rebuild(): void } {
 
   const form = $("chat-form") as HTMLFormElement;
   const input = $("chat-input") as HTMLTextAreaElement;
-  form.addEventListener("submit", (e) => { e.preventDefault(); const v = input.value; input.value = ""; void send(v); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); if (pending || !input.value.trim()) return; const v = input.value; input.value = ""; void send(v); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
   $("chat-clear").addEventListener("click", rebuild);
-  $("chat-close").addEventListener("click", () => { panel.hidden = true; $("ask").setAttribute("aria-expanded", "false"); $("ask").focus(); });
+  const close = (focus = true): void => {
+    cancelPending();
+    panel.hidden = true;
+    $("ask").setAttribute("aria-expanded", "false");
+    if (focus) (document.querySelector<HTMLElement>("#find-trigger:not([hidden])") ?? $("ask")).focus();
+  };
+  $("chat-close").addEventListener("click", () => close());
   $("ask").addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) track("chat_opened");
+    if (!panel.hidden) { close(); return; }
+    panel.hidden = false;
+    track("chat_opened");
     $("ask").setAttribute("aria-expanded", String(!panel.hidden));
     if (!panel.hidden) input.focus();
   });
   panel.addEventListener("keydown", (e) => { if (e.key === "Escape") $("chat-close").click(); });
   rebuild();
-  return { rebuild };
+  return { rebuild, ask: (text: string) => {
+    cancelPending();
+    panel.hidden = false;
+    $("ask").setAttribute("aria-expanded", "true");
+    input.focus();
+    void send(text);
+  } };
 }

@@ -1,3 +1,4 @@
+import type * as GeoJSON from "geojson";
 import maplibregl, { type ExpressionSpecification, type FilterSpecification, type LayerSpecification, type MapGeoJSONFeature, type SourceSpecification } from "maplibre-gl";
 import { PMTiles, Protocol } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -7,11 +8,18 @@ import type { Release, ScenarioId, Zone } from "./data";
 import { inPublished, isHeadline, scenarioOf, SCENARIO_IDS } from "./data";
 import { AlphaClassSampler, ElevationSampler } from "./elevation";
 import { LAYERS } from "./layers";
+import { runById, runOf, shownRun, type Lab, type LabState } from "./lab";
+import { tilesOf, type Screen, type ScreenState } from "./screen";
 import type { AppState, View } from "./state";
+import { coverageNotice } from "./ui/coverage";
+import { depthBand, exposed } from "./place-model";
 
 export type FeatureKind = "building" | "bridge" | "hex" | "zone";
 export type Props = Record<string, number | string>;
-export interface Pick { at: [number, number]; zone: Props | null; hex: Props | null; building: (Props & { id: number }) | null; bridge: Props | null }
+export interface Pick { at: [number, number]; zone: Props | null; hex: Props | null; building: (Props & { id: number }) | null; bridge: Props | null;
+  /** Africa screen: the Copernicus EMS mapping area under the point. */
+  event?: Props | null;
+  placeId?: string }
 export interface Selection {
   at?: [number, number]; hex?: string | null; zone?: { id: number | null; name: string } | null; building?: number | null;
   /** The key-fact flag beside the pin (aria-hidden: the card and the announcement carry the same fact). */
@@ -53,10 +61,23 @@ export interface MapApi {
   /** Frames a neighbourhood and outlines it, whatever layers are on. */
   focusZone(z: Zone): void;
   clearFocus(): void;
+  onHome(cb: () => void): void;
   /** Back to the whole city. */
   home(): void;
   /** Space taken by overlays at the bottom (the mobile sheet), so framing centres on the visible map. */
   setBottomPadding(px: number): void;
+  /** Adds the release's flood lab (its layers are made when lab mode first shows them). */
+  attachLab(lab: Lab): void;
+  /** Frames a lab focus: one of its neighbourhoods (outlined) or the whole lab area. */
+  frameLab(ls: LabState): void;
+  /** Updates the selected lab boundary without changing a shared camera view. */
+  outlineLab(ls: LabState): void;
+  /** Adds the release's Africa flood screen (its layers are made when the screen first shows them). */
+  attachScreen(s: Screen): void;
+  /** Frames the whole continent, flat. */
+  frameAfrica(): void;
+  /** The city marker shown on the Africa screen was clicked. */
+  onCity(cb: () => void): void;
   /** Resolves when the visible flood tiles have drawn. */
   ready: Promise<void>;
   localize(t: (k: string) => string): void;
@@ -67,7 +88,7 @@ interface Options { state: AppState; reduceMotion: boolean; t: (k: string) => st
   lowEnd?: boolean }
 
 /** The opening view: the whole city, slightly south-east of the domain centre (the lake fills the west). */
-const HOME = { center: [29.3779, -3.3646] as [number, number], zoom: 12.3, width: 920 };
+const HOME = { center: [29.35, -3.36] as [number, number], zoom: 12.3, width: 920 };
 /** The opening 3D view: framed on the most affected cluster, around Buyenzi (the 19 hexagons with the most people in
  *  over 0.5 m of water; the same cluster in all three storms), with the lake on the left and the blocks in front. */
 const START_3D = { center: [29.3575, -3.3660] as [number, number], zoom: 14.4, pitch: 60, bearing: -35 };
@@ -102,13 +123,15 @@ export function createMap(o: Options): MapApi {
     zoom: v?.z ?? (o.state.threeD ? start3DZoom() : homeZoom()),
     pitch: v?.p ?? (o.state.threeD ? startPitch() : 0),
     bearing: v?.b ?? (o.state.threeD ? START_3D.bearing : 0),
+    minZoom: 0,
     maxPitch: 75,
     attributionControl: false, // credits live in the collar bar and the limits dialog
     fadeDuration: o.reduceMotion ? 0 : 200,
     canvasContextAttributes: { antialias: false },
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-left");
-  map.addControl(new HomeControl(() => api.home(), o.t), "top-left");
+  let homeRequested = (): void => api.home();
+  map.addControl(new HomeControl(() => homeRequested(), o.t), "top-left");
   const viewCtl = new ViewControl((on) => toggleCb(on), o.t, o.state.threeD);
   map.addControl(viewCtl, "top-right");
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-left");
@@ -127,6 +150,72 @@ export function createMap(o: Options): MapApi {
   let last: AppState = o.state;
   configureCamera({ lowEnd: o.lowEnd, flat: () => !last.threeD });
   let release: Release | null = null;
+  let facilityView = "";
+  const updateFacilities = (): void => {
+    if (!release?.places.length || !styleReady) return;
+    const view = [last.lab || last.africa ? "hidden" : "city", last.scenario, last.place, last.facilityCategory].join("|");
+    if (view === facilityView) return;
+    facilityView = view;
+    const data: GeoJSON.FeatureCollection<GeoJSON.Point> = {
+      type: "FeatureCollection",
+      features: last.lab || last.africa ? [] : release.places
+        .filter((p) => p.id === last.place || (exposed(p, last.scenario) &&
+            (!last.facilityCategory || last.facilityCategory === p.category)))
+        .map((p) => ({
+          type: "Feature", id: p.id,
+          geometry: { type: "Point", coordinates: p.at },
+          properties: { id: p.id, name: p.name, band: depthBand(p.scenarios[last.scenario]) },
+        })),
+    };
+    const source = map.getSource<maplibregl.GeoJSONSource>("facilities");
+    if (source) { source.setData(data); return; }
+    const colors = { yellow: "#f2cf43", orange: "#f28b32", red: "#c9362c", below: "#9da9af", none: "#687882" };
+    for (const [band, color] of Object.entries(colors)) {
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) continue;
+      ctx.canvas.width = ctx.canvas.height = 40;
+      ctx.beginPath();
+      if (band === "red") { ctx.moveTo(20, 4); ctx.lineTo(36, 34); ctx.lineTo(4, 34); ctx.closePath(); }
+      else if (band === "orange") { ctx.moveTo(20, 3); ctx.lineTo(37, 20); ctx.lineTo(20, 37); ctx.lineTo(3, 20); ctx.closePath(); }
+      else ctx.arc(20, 20, 15, 0, 2 * Math.PI);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#192b38";
+      ctx.stroke();
+      map.addImage(`facility-${band}`, ctx.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
+    }
+    map.addSource("facilities", { type: "geojson", data });
+    map.addLayer({
+      id: "facilities", type: "symbol", source: "facilities",
+      layout: {
+        "icon-image": ["concat", "facility-", ["get", "band"]],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+    });
+    map.addLayer({
+      id: "facility-labels", type: "symbol", source: "facilities", minzoom: 11,
+      layout: {
+        "text-field": ["get", "name"], "text-size": 11, "text-anchor": "left", "text-offset": [1.1, 0],
+        "text-max-width": 11,
+      },
+      paint: { "text-color": "#172631", "text-halo-color": "#fff", "text-halo-width": 1.8 },
+    });
+    map.on("mouseenter", "facilities", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "facilities", () => { map.getCanvas().style.cursor = ""; });
+  };
+  let labData: Lab | null = null;
+  let screenData: Screen | null = null;
+  let cityCb: () => void = () => {};
+  let showingAfrica = false;
+  const notice = coverageNotice(map.getContainer(), () => { homeRequested(); map.getCanvas().focus(); }, o.t);
+  // Reuse a single city marker for the world view and the Africa screening layer.
+  const cityEl = document.createElement("button");
+  cityEl.type = "button";
+  cityEl.className = "city-mark";
+  cityEl.addEventListener("click", (e) => { e.stopPropagation(); if (last.africa) cityCb(); else homeRequested(); });
+  const cityMarker = new maplibregl.Marker({ element: cityEl, anchor: "left", offset: [-7, 0] }).setLngLat(HOME.center);
   let sampler: ElevationSampler | null = null;
   const depthSamplers: Partial<Record<ScenarioId, AlphaClassSampler>> = {};
   // one marker for the whole session: the pin (a navy square on a stem) and its key-fact flag; moved, never rebuilt
@@ -195,10 +284,29 @@ export function createMap(o: Options): MapApi {
     "zones": () => ({ type: "vector", url: pm("zones.pmtiles") }),
     "trees": () => ({ type: "vector", url: pm("trees.pmtiles") }),
     "context": () => ({ type: "vector", url: pm("context.pmtiles") }),
+    // flood lab: buildings of the lab area with one depth-class digit per lab run, and a veil outside the lab area
+    "labbldg": () => ({ type: "vector", url: pmRel(labData!.buildings.tiles) }),
+    "labmask": () => ({ type: "geojson", data: labMask() }),
+    // Africa screen: Copernicus EMS mapping areas (one polygon per area of interest)
+    "africa_ems": () => ({ type: "vector", url: pmRel(screenData!.events.tiles) }),
   };
+  const labMask = (): GeoJSON.Feature<GeoJSON.Polygon> => {
+    const [w, s, e, n] = release!.catalog.bounds_4326, m = 1;
+    const [bw, bs, be, bn] = labData!.box_4326;
+    return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [
+      [[w - m, s - m], [e + m, s - m], [e + m, n + m], [w - m, n + m], [w - m, s - m]],
+      [[bw, bs], [bw, bn], [be, bn], [be, bs], [bw, bs]]] } };
+  };
+  const isLabRaster = (id: string): boolean => /^lab(diff)?_/.test(id);
   /** One flood source and one building-fabric source per scenario, made when the scenario is first shown (28 from
    *  v20261202, so never all at once). */
   const sourceSpec = (id: string): SourceSpecification => {
+    if (id === "africa_rp10" || id === "africa_rp100") return { type: "raster", url: pmRel(tilesOf(screenData!, id.slice(7) as "rp10" | "rp100")), tileSize: 256 };
+    if (isLabRaster(id)) {
+      const diff = id.startsWith("labdiff_");
+      const run = runById(labData!, id.slice(diff ? 8 : 4));
+      return { type: "raster", url: pmRel((diff ? run?.diff_tiles : run?.tiles)!), tileSize: 256 };
+    } // lab_<run>, labdiff_<run>
     if (id.startsWith("flood_")) return { type: "raster", url: pm(`depth_${id.slice(6)}.pmtiles`), tileSize: 256 };
     if (id.startsWith("bprev_")) return { type: "raster", url: pmRel(release!.catalog.building_preview!.files[id.slice(6)]), tileSize: 256 };
     return SOURCES[id]();
@@ -211,12 +319,21 @@ export function createMap(o: Options): MapApi {
     ["hillshade", () => ({ id: "hillshade", type: "hillshade", source: "terrain-shade",
       paint: { "hillshade-shadow-color": "#46576a", "hillshade-highlight-color": "#ffffff", "hillshade-exaggeration": 0.3 } })],
     ["canopy", () => ({ id: "canopy", type: "raster", source: "canopy", paint: { "raster-resampling": "nearest" } })],
+    // Africa screen: JRC river-flood depth, one layer per return period shown so far, at this place in the order
+    ["africa_*", () => ({ id: "africa_*", type: "raster", source: "africa_*", paint: { "raster-resampling": "nearest", "raster-opacity-transition": fade } })],
     // "flood_*" and "bprev_*" are slots: every scenario's layer is drawn at this place in the order
     ["flood_*", () => ({ id: "flood_*", type: "raster", source: "flood_*", paint: { "raster-resampling": "nearest", "raster-opacity-transition": fade } })],
+    // flood lab: one layer per run shown so far (depth "lab_<run>" or change "labdiff_<run>"), at this place in the order
+    ["lab_*", () => ({ id: "lab_*", type: "raster", source: "lab_*", paint: { "raster-resampling": "nearest", "raster-opacity-transition": fade } })],
     // rivers sit on the water: a white casing keeps them readable over the deepest class, which shares their blue
     ["rivers-casing", () => casing("rivers-casing", "context", "rivers", ["interpolate", ["linear"], ["zoom"], 10, 1.6, 15, 3.6], 0.7)],
     ["rivers", () => ({ id: "rivers", type: "line", source: "context", "source-layer": "rivers",
       paint: { "line-color": "#3866a6", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 2] } })],
+    ["ems-fill", () => ({ id: "ems-fill", type: "fill", source: "africa_ems", "source-layer": screenData!.events.layer, paint: { "fill-color": "#dc9a4c", "fill-opacity": 0.1 } })],
+    ["ems-line", () => ({ id: "ems-line", type: "line", source: "africa_ems", "source-layer": screenData!.events.layer,
+      paint: { "line-color": "#a65d1c", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 9, 1.6] } })],
+    ["ems-sel", () => ({ id: "ems-sel", type: "line", source: "africa_ems", "source-layer": screenData!.events.layer, filter: ["==", ["get", "code"], ""],
+      paint: { "line-color": "#071426", "line-width": 2.5 } })],
     // invisible hit layers: a click anywhere finds its neighbourhood and hexagon, whatever layers are switched on
     ["zones-hit", () => ({ id: "zones-hit", type: "fill", source: "zones", "source-layer": "zones", paint: { "fill-opacity": 0 } })],
     ["hex-hit", () => ({ id: "hex-hit", type: "fill", source: "hex", "source-layer": "hex", paint: { "fill-opacity": 0 } })],
@@ -228,6 +345,8 @@ export function createMap(o: Options): MapApi {
       paint: { "fill-color": ["step", ["coalesce", ["get", "priority"], 0], "#f3d9b5", 0.5, "#e6ab62", 0.8, "#c8693a", 0.95, "#8f2f1f"] } })],
     ["hex-line", () => ({ id: "hex-line", type: "line", source: "hex", "source-layer": "hex", filter: [">", ["coalesce", ["get", "p_s2"], 0], 0],
       paint: { "line-color": "#7a2f1f", "line-width": 0.5, "line-opacity": 0.45 } })],
+    ["lab-mask", () => ({ id: "lab-mask", type: "fill", source: "labmask", paint: { "fill-color": "#f6f6f3", "fill-opacity": 0.6 } })],
+    ["lab-edge", () => ({ id: "lab-edge", type: "line", source: "labmask", paint: { "line-color": "#22416a", "line-width": 1.2, "line-dasharray": [4, 3] } })],
     // zoomed out: the building fabric (every footprint, rasterised), fading out as each building fades in
     ["bprev_*", () => ({ id: "bprev_*", type: "raster", source: "bprev_*", maxzoom: 14.2, paint: { "raster-resampling": "linear" } })],
     ["buildings-flat", () => ({ id: "buildings-flat", type: "fill", source: "buildings", "source-layer": "buildings", minzoom: BUILDING_ZOOM,
@@ -236,6 +355,10 @@ export function createMap(o: Options): MapApi {
     ["buildings-3d", () => ({ id: "buildings-3d", type: "fill-extrusion", source: "buildings", "source-layer": "buildings", minzoom: BUILDING_ZOOM,
       paint: { "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], BUILDING_ZOOM, 0, 14, ["coalesce", ["get", "h"], 3]], "fill-extrusion-base": 0,
         "fill-extrusion-color": selectable(depthStep(last.scenario)) } })],
+    ["labb-flat", () => ({ id: "labb-flat", type: "fill", source: "labbldg", "source-layer": "lab_buildings", minzoom: 13,
+      paint: { "fill-color": DRY, "fill-outline-color": "rgba(15,27,43,0.18)" } })],
+    ["labb-3d", () => ({ id: "labb-3d", type: "fill-extrusion", source: "labbldg", "source-layer": "lab_buildings", minzoom: 13,
+      paint: { "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.6, ["coalesce", ["get", "h"], 3]], "fill-extrusion-base": 0, "fill-extrusion-color": DRY } })],
     ["trees", () => ({ id: "trees", type: "circle", source: "trees", "source-layer": "trees", minzoom: 15,
       paint: {
         "circle-pitch-alignment": "map",
@@ -258,7 +381,8 @@ export function createMap(o: Options): MapApi {
   const ORDER_IDS = ORDER.map(([id]) => id);
 
   const ensureSource = (id: string): void => { if (!map.getSource(id)) map.addSource(id, sourceSpec(id)); };
-  const slot = (id: string): string => (id.startsWith("flood_") ? "flood_*" : id.startsWith("bprev_") ? "bprev_*" : id);
+  const slot = (id: string): string => (id.startsWith("flood_") ? "flood_*" : id.startsWith("bprev_") ? "bprev_*" : isLabRaster(id) ? "lab_*"
+    : id.startsWith("africa_rp") ? "africa_*" : id);
   /** Layers already on the map that sit at a slot (one per scenario shown so far). */
   const inSlot = (sl: string): string[] => map.getStyle().layers.map((l) => l.id).filter((l) => slot(l) === sl && l !== sl);
   const ensure = (id: string): void => {
@@ -294,7 +418,7 @@ export function createMap(o: Options): MapApi {
     const cur = `flood_${last.scenario}`;
     if (!settleStart) settleStart = performance.now();
     const waited = performance.now() - settleStart;
-    if (last.layers.flood.on && map.getSource(cur) && !drawn(cur) && waited < 3000) { // never two scenarios for long
+    if (last.layers.flood.on && !last.lab && !last.africa && map.getSource(cur) && !drawn(cur) && waited < 3000) { // never two scenarios for long
       window.clearTimeout(settleBy);
       settleBy = window.setTimeout(settleFloods, 150);
       return;
@@ -304,18 +428,21 @@ export function createMap(o: Options): MapApi {
     for (const id of pendingOut) {
       map.setPaintProperty(id, "raster-opacity", 0);
       window.clearTimeout(fadeTimers.get(id));
-      fadeTimers.set(id, window.setTimeout(() => { if (id !== `flood_${last.scenario}` || !last.layers.flood.on) show(id, false); }, fade.duration + 50));
+      fadeTimers.set(id, window.setTimeout(() => { if (id !== `flood_${last.scenario}` || !last.layers.flood.on || last.lab || last.africa) show(id, false); }, fade.duration + 50));
     }
     pendingOut.clear();
   };
 
   const applyNow = (st: AppState): void => {
     const L = st.layers;
-    show("hillshade", L.terrain.on);
-    show("canopy", L.canopy.on);
-    for (const id of new Set([...inSlot("flood_*"), `flood_${st.scenario}`])) {
+    const af = st.africa && screenData ? st.africa : null;
+    const city = !af; // the Africa screen shows only its own layers: the city's cover a few pixels from that far out
+    show("hillshade", city && L.terrain.on);
+    show("canopy", city && L.canopy.on);
+    const lab = st.lab && labData ? st.lab : null;
+    for (const id of new Set([...inSlot("flood_*"), ...(lab || af ? [] : [`flood_${st.scenario}`])])) {
       const s = id.slice(6);
-      if (L.flood.on && st.scenario === s) {
+      if (L.flood.on && !lab && !af && st.scenario === s) {
         window.clearTimeout(fadeTimers.get(id));
         pendingOut.delete(id);
         show(id, true);
@@ -323,16 +450,18 @@ export function createMap(o: Options): MapApi {
       } else if (L.flood.on && visible(id)) pendingOut.add(id);
       else { pendingOut.delete(id); show(id, false); }
     }
-    show("rivers-casing", L.rivers.on); show("rivers", L.rivers.on);
-    for (const id of ["zones-fill", "zones-casing", "zones-line"]) show(id, L.zones.on);
-    show("hex-fill", L.priority.on); show("hex-line", L.priority.on);
+    show("rivers-casing", city && L.rivers.on); show("rivers", city && L.rivers.on);
+    for (const id of ["zones-fill", "zones-casing", "zones-line"]) show(id, city && L.zones.on);
+    show("hex-fill", city && L.priority.on); show("hex-line", city && L.priority.on);
     const hasPreview = !!release?.catalog.building_preview;
-    if (hasPreview) for (const id of new Set([...inSlot("bprev_*"), `bprev_${st.scenario}`])) show(id, L.buildings.on && id === `bprev_${st.scenario}`);
-    show("buildings-flat", L.buildings.on && !st.threeD);
-    show("buildings-3d", L.buildings.on && st.threeD);
-    show("zones-hit", true); show("hex-hit", true);
-    show("trees", L.trees.on);
-    show("bridges", L.bridges.on);
+    if (hasPreview) for (const id of new Set([...inSlot("bprev_*"), `bprev_${st.scenario}`])) show(id, city && L.buildings.on && !lab && id === `bprev_${st.scenario}`);
+    show("buildings-flat", city && L.buildings.on && !lab && !st.threeD);
+    show("buildings-3d", city && L.buildings.on && !lab && st.threeD);
+    applyLab(lab, st);
+    applyScreen(af, st);
+    show("zones-hit", city); show("hex-hit", city);
+    show("trees", city && L.trees.on);
+    show("bridges", city && L.bridges.on);
     for (const l of LAYERS) {
       if (l.id === "flood" || l.id === "buildings") continue; // handled with their fades
       for (const t of l.opacity) if (map.getLayer(t.layer)) map.setPaintProperty(t.layer, t.prop, L[l.id].opacity * (t.scale ?? 1));
@@ -349,11 +478,116 @@ export function createMap(o: Options): MapApi {
       map.setPaintProperty("buildings-3d", "fill-extrusion-color", selectable(depthStep(st.scenario)));
       map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", bo);
     }
-    if (st.threeD && !map.getTerrain()) { ensureSource("terrain"); map.setTerrain({ source: "terrain", exaggeration: 1.3 }); }
-    if (!st.threeD && map.getTerrain()) map.setTerrain(null);
-    gestures(st.threeD);
+    syncTerrain();
+    gestures(st.threeD && city);
     viewCtl.sync(st.threeD);
     settleFloods();
+  };
+
+  /** The lab layer a lab state shows: the change map, or the depth of the experiment or of its baseline. */
+  const labLayer = (ls: LabState): string | null => {
+    const run = runOf(labData!, ls.x, ls.storm);
+    if (!run) return null;
+    if (ls.cmp === "diff" && run.diff_tiles) return `labdiff_${run.id}`;
+    return `lab_${shownRun(labData!, ls)!.id}`;
+  };
+  /** Lab buildings: their depth class in the shown run, or on the change map how many classes they gained or lost. */
+  const labColour = (ls: LabState): ExpressionSpecification | string => {
+    const run = runOf(labData!, ls.x, ls.storm);
+    if (!run) return DRY;
+    const k = (i: number): ExpressionSpecification => ["to-number", ["slice", ["coalesce", ["get", "k"], ""], i, i + 1], 0];
+    const base = runById(labData!, run.vs);
+    if (ls.cmp === "diff" && base) {
+      const c = labData!.diff_classes.map((d) => d.colour); // drier strong, drier, wetter, wetter strong
+      return ["step", ["-", k(run.kidx), k(base.kidx)], c[0], -1, c[1], 0, DRY, 1, c[2], 2, c[3]] as ExpressionSpecification;
+    }
+    const steps: (string | number)[] = [DRY];
+    release!.catalog.depth_classes.forEach((c, i) => steps.push(i + 1, c.colour));
+    return ["step", k(shownRun(labData!, ls)!.kidx), ...steps] as unknown as ExpressionSpecification;
+  };
+  const applyLab = (lab: LabState | null, st: AppState): void => {
+    const L = st.layers;
+    const want = lab && L.flood.on ? labLayer(lab) : null;
+    for (const id of new Set([...inSlot("lab_*"), ...(want ? [want] : [])])) {
+      window.clearTimeout(fadeTimers.get(id));
+      if (id === want) { show(id, true); map.setPaintProperty(id, "raster-opacity", L.flood.opacity); }
+      else if (visible(id)) { // the change between two lab maps cross-fades, like the storms
+        map.setPaintProperty(id, "raster-opacity", 0);
+        fadeTimers.set(id, window.setTimeout(() => { if (!last.lab || labLayer(last.lab) !== id) show(id, false); }, fade.duration + 50));
+      }
+    }
+    const b = !!lab && L.buildings.on;
+    show("labb-flat", b && !st.threeD);
+    show("labb-3d", b && st.threeD);
+    if (lab) {
+      const colour = labColour(lab);
+      if (map.getLayer("labb-flat")) { map.setPaintProperty("labb-flat", "fill-color", colour); map.setPaintProperty("labb-flat", "fill-opacity", L.buildings.opacity); }
+      if (map.getLayer("labb-3d")) { map.setPaintProperty("labb-3d", "fill-extrusion-color", colour); map.setPaintProperty("labb-3d", "fill-extrusion-opacity", L.buildings.opacity); }
+    }
+    show("lab-mask", !!lab); show("lab-edge", !!lab);
+    // a focus set before the style was ready (a shared lab link) gets its outline now
+    show("zone-focus-casing", !!focus); show("zone-focus", !!focus);
+    if (focus) {
+      map.setFilter("zone-focus-casing", focusFilter()); map.setFilter("zone-focus", focusFilter());
+    }
+  };
+
+  const outsideCity = (lng: number, lat: number): boolean => {
+    if (!release || last.africa) return false;
+    const [w, s, e, n] = release.catalog.bounds_4326;
+    return lng < w || lng > e || lat < s || lat > n || !inPublished(release.catalog, lng, lat);
+  };
+  const syncTerrain = (): void => {
+    if (!release || !styleReady) return;
+    const center = map.getCenter().wrap();
+    const enabled = last.threeD && !last.africa && map.getZoom() >= 8 && !outsideCity(center.lng, center.lat);
+    if (enabled && !map.getTerrain()) {
+      ensureSource("terrain");
+      map.setTerrain({ source: "terrain", exaggeration: 1.3 });
+    } else if (!enabled && map.getTerrain()) map.setTerrain(null);
+  };
+  const refreshCoverage = (): void => {
+    if (!release) return;
+    const center = map.getCenter().wrap();
+    const distant = map.getZoom() < 8;
+    notice.hidden = !!last.africa || (!distant && !outsideCity(center.lng, center.lat));
+    if (last.africa || distant) {
+      if (!cityEl.isConnected) cityMarker.addTo(map);
+    } else cityMarker.remove();
+    const label = last.africa ? o.t("africa_city_mark") : "Bujumbura";
+    cityEl.textContent = label;
+    cityEl.setAttribute("aria-label", o.t(last.africa ? "africa_city_mark_aria" : "coverage_return"));
+  };
+  const inspect = (at: [number, number], keyboard: boolean): void => {
+    if (outsideCity(...at)) {
+      notice.hidden = false;
+      if (keyboard) notice.querySelector("button")?.focus();
+      return;
+    }
+    pickCb(pickAt(at), keyboard);
+  };
+  const applyScreen = (af: ScreenState | null, st: AppState): void => {
+    const want = af && st.layers.flood.on ? `africa_${af.rp}` : null;
+    for (const id of new Set([...inSlot("africa_*"), ...(want ? [want] : [])])) {
+      window.clearTimeout(fadeTimers.get(id));
+      if (id === want) {
+        // from far out every wet cell of the zoomed-out tiles reads as flooding: lighter until the rivers separate
+        const o = Math.min(0.9, st.layers.flood.opacity);
+        show(id, true);
+        map.setPaintProperty(id, "raster-opacity", ["interpolate", ["linear"], ["zoom"], 3, o * 0.45, 6, o * 0.7, 8, o]);
+      }
+      else if (visible(id)) { // the two return periods cross-fade, like the storms
+        map.setPaintProperty(id, "raster-opacity", 0);
+        fadeTimers.set(id, window.setTimeout(() => { if (!last.africa || `africa_${last.africa.rp}` !== id) show(id, false); }, fade.duration + 50));
+      }
+    }
+    const ems = !!af?.ems;
+    show("ems-fill", ems); show("ems-line", ems); show("ems-sel", ems);
+    if (map.getLayer("ems-sel")) map.setFilter("ems-sel", ["==", ["get", "code"], af?.ev ?? ""]);
+    const leavingAfrica = showingAfrica && !af;
+    showingAfrica = !!af;
+    if (leavingAfrica) api.home();
+    refreshCoverage();
   };
 
   /** In 2D, tilting and rotating by accident is the commonest touch mistake: switch those gestures off. */
@@ -364,13 +598,12 @@ export function createMap(o: Options): MapApi {
 
   const start = (): void => {
     if (!styleReady || !release) return;
-    const [w, s, e, n] = release.catalog.bounds_4326;
-    const margin = 0.06;
-    map.setMaxBounds([[w - margin, s - margin], [e + margin, n + margin]]);
     applyNow(last);
     const t0 = performance.now();
     const check = (): void => {
-      if (!last.layers.flood.on || drawn(`flood_${last.scenario}`) || performance.now() - t0 > 20000) {
+      // the lab and the Africa screen draw their own layers: nothing to wait for here
+      const labOn = (!!last.lab && !!labData) || (!!last.africa && !!screenData);
+      if (!last.layers.flood.on || labOn || drawn(`flood_${last.scenario}`) || performance.now() - t0 > 20000) {
         performance.mark("bft:flood-ready");
         resolveReady();
       } else window.setTimeout(check, 200);
@@ -381,12 +614,14 @@ export function createMap(o: Options): MapApi {
   // "style.load", not "load": "load" waits for the basemap's first complete render, which held the flood tiles back by ~10 s.
   map.once("style.load", () => {
     performance.mark("bft:style-load");
+    map.setProjection({ type: ["interpolate", ["linear"], ["zoom"], 5, "vertical-perspective", 7, "mercator"] });
     const style = map.getStyle().layers;
     firstSymbol = style.find((l) => l.type === "symbol")?.id;
     firstLine = style.find((l) => l.type === "line")?.id;
     for (const l of style) if (l.id.startsWith("building")) map.setLayoutProperty(l.id, "visibility", "none");
     styleReady = true;
     start();
+    updateFacilities();
   });
 
   map.once("load", () => performance.mark("bft:first-render")); // timing marks: performance.getEntriesByType("mark")
@@ -400,6 +635,11 @@ export function createMap(o: Options): MapApi {
       return map.queryRenderedFeatures(pad ? box : pt, { layers: ls })[0];
     };
     const props = (f?: MapGeoJSONFeature): Props | null => (f ? (f.properties ?? {}) as Props : null);
+    const facility = first(["facilities", "facility-labels"], 8);
+    if (facility && facility.geometry.type === "Point") {
+      const [lng, lat] = facility.geometry.coordinates;
+      return { at: [lng, lat], zone: null, hex: null, building: null, bridge: null, placeId: String(facility.properties.id) };
+    }
     const b = first(["buildings-3d", "buildings-flat"]);
     // on a tilted map a click on a roof unprojects to the ground behind it: read the building's own centre instead
     if (b && (b.geometry.type === "Polygon" || b.geometry.type === "MultiPolygon")) {
@@ -415,6 +655,7 @@ export function createMap(o: Options): MapApi {
       hex: props(first(["hex-hit"])),
       zone: props(first(["zones-hit"])),
       bridge: props(first(["bridges"], 6)),
+      event: props(first(["ems-fill"], 4)),
     };
   };
   map.on("click", (ev) => {
@@ -423,21 +664,23 @@ export function createMap(o: Options): MapApi {
     const near = Math.hypot(ev.point.x - lastClick.x, ev.point.y - lastClick.y) < 12;
     if (near && now - lastClick.t < 300) return;
     lastClick = { t: now, x: ev.point.x, y: ev.point.y };
-    pickCb(pickAt([ev.lngLat.lng, ev.lngLat.lat]), false);
+    inspect([ev.lngLat.lng, ev.lngLat.lat], false);
   });
   // keyboard: Enter on the focused map inspects its centre (the same insight as a click)
   map.getCanvas().addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     const c = map.getCenter();
-    pickCb(pickAt([c.lng, c.lat]), true);
+    inspect([c.lng, c.lat], true);
   });
   for (const [, layer] of CLICKABLE) {
     map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
   }
+  map.on("mouseenter", "ems-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", "ems-fill", () => { map.getCanvas().style.cursor = ""; });
   map.on("mousemove", (ev) => cursorCb(ev.lngLat));
   map.getCanvas().addEventListener("mouseleave", () => cursorCb(null));
-  map.on("moveend", () => moveCb());
+  map.on("moveend", () => { refreshCoverage(); syncTerrain(); moveCb(); });
 
   const api: MapApi = {
     map,
@@ -449,21 +692,61 @@ export function createMap(o: Options): MapApi {
       protocol.add(terrainPm); // one header fetch serves the map and the elevation readout
       sampler = new ElevationSampler(terrainPm);
       start();
+      updateFacilities();
+    },
+    attachLab(lab) {
+      labData = lab;
+      if (styleReady && release) applyNow(last);
+    },
+    attachScreen(s) {
+      screenData = s;
+      if (styleReady && release) applyNow(last);
+    },
+    frameAfrica() {
+      if (!screenData) return;
+      api.clearFocus();
+      // fit the continent for a flat view by hand: cameraForBounds works at the current tilt, and from a tilted city view
+      // a box this large has no finite answer (NaN centre)
+      const [w, s, e, n] = screenData.bounds_4326;
+      const merc = (lat: number): number => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+      const pad = map.getPadding(), box = map.getContainer();
+      const W = box.clientWidth - (pad.left ?? 0) - (pad.right ?? 0) - 24, H = box.clientHeight - (pad.top ?? 0) - (pad.bottom ?? 0) - 24;
+      const zoom = Math.max(1.5, Math.min(Math.log2(W / (512 * ((e - w) / 360))), Math.log2(H / (512 * (merc(s) - merc(n))))));
+      const ym = (merc(s) + merc(n)) / 2;
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * ym))) * 180) / Math.PI;
+      void flyBetween(map, { center: [(w + e) / 2, lat], zoom }, { pitch: 0, bearing: 0, maxDuration: 2600 });
+    },
+    onCity: (cb) => { cityCb = cb; },
+    outlineLab(ls) {
+      const z = release?.zones.find((x) => x.id !== null && `z${x.id}` === ls.focus);
+      focus = z ?? null;
+      if (styleReady && release) applyNow(last);
+    },
+    frameLab(ls) {
+      if (!labData || !release) return;
+      const z = release.zones.find((x) => x.id !== null && `z${x.id}` === ls.focus);
+      if (z) { api.focusZone(z); return; }
+      api.clearFocus();
+      const f = labData.focus.find((x) => x.key === ls.focus);
+      void flyBetween(map, { bounds: f ? f.bbox_4326 : labData.box_4326 }, { padding: 40, maxZoom: 15.2 });
     },
     apply(st) {
       last = st;
       if (styleReady && release) applyNow(st);
+      updateFacilities();
     },
     set3D(on, st) {
       api.apply({ ...st, threeD: on });
       viewCtl.sync(on);
       // 3D means houses: from far out, also come close enough for the buildings to stand up
       const zoom = on && map.getZoom() < BUILDINGS_3D_ZOOM ? start3DZoom() : undefined;
-      map.easeTo({ pitch: on ? startPitch() : 0, bearing: on ? START_3D.bearing : 0, zoom, duration: o.reduceMotion ? 0 : 900 });
+      const position = map.getCenter().wrap();
+      const center = on && outsideCity(position.lng, position.lat) ? HOME.center : undefined;
+      map.easeTo({ center, pitch: on ? startPitch() : 0, bearing: on ? START_3D.bearing : 0, zoom, duration: o.reduceMotion ? 0 : 900 });
     },
     onToggle3D: (cb) => { toggleCb = cb; },
     view() {
-      const c = map.getCenter();
+      const c = map.getCenter().wrap();
       return { z: map.getZoom(), x: c.lng, y: c.lat, b: map.getBearing(), p: map.getPitch() };
     },
     elevationAt: (lng, lat) => (sampler ? sampler.at(lng, lat) : Promise.resolve(null)),
@@ -498,7 +781,7 @@ export function createMap(o: Options): MapApi {
         if (!depthSamplers[sid] && release) { // registered with the protocol, so the map and the point query share one header
           const depthPm = new PMTiles(url(`depth_${sid}.pmtiles`));
           protocol.add(depthPm);
-          depthSamplers[sid] = new AlphaClassSampler(depthPm, [150, 175, 195, 215, 235]);
+          depthSamplers[sid] = new AlphaClassSampler(depthPm, [150, 175, 195, 215, 235], 14, release.catalog.depth_dry_alpha);
         }
         const k = inside && depthSamplers[sid] ? await depthSamplers[sid]!.at(lng, lat) : null;
         out[sid] = inside ? k ?? 0 : null;
@@ -551,7 +834,9 @@ export function createMap(o: Options): MapApi {
       focus = null;
       if (map.getLayer("zone-focus")) { map.setFilter("zone-focus-casing", focusFilter()); map.setFilter("zone-focus", focusFilter()); }
     },
+    onHome(cb) { homeRequested = cb; },
     home() {
+      if (last.africa && screenData) { api.frameAfrica(); return; }
       api.clearFocus();
       void flyBetween(map, { center: HOME.center, zoom: homeZoom() }, { pitch: last.threeD ? 55 : 0, bearing: last.threeD ? START_3D.bearing : 0 });
     },
@@ -566,6 +851,8 @@ export function createMap(o: Options): MapApi {
       set(".maplibregl-ctrl-compass", "reset_north");
       set(".ctrl-home", "home");
       viewCtl.localize(t);
+      notice.localize(t);
+      refreshCoverage();
       map.getCanvas().setAttribute("aria-label", t("map_label"));
     },
   };

@@ -1,5 +1,5 @@
 import { $, h } from "../dom";
-import { setConsent } from "../analytics";
+import { consent } from "./consent";
 import { CODE_URL, FEEDBACK_URL, PRIVACY_URL } from "../config";
 import type { Release } from "../data";
 import { nf, t } from "../i18n";
@@ -13,7 +13,7 @@ export function renderLimits(release: Release): void {
   const sec = (title: string, ...kids: (Node | string)[]): Node[] => [h("h3", {}, title), ...kids.map((k) => (typeof k === "string" ? h("p", {}, k) : k))];
   const cookieSettings = h("button", { type: "button", class: "inline-link" }, t("cookie_settings"));
   // the dialog is modal, so close it first: the notice sits underneath it otherwise
-  cookieSettings.addEventListener("click", () => { $<HTMLDialogElement>("limits").close(); setConsent("unset"); });
+  cookieSettings.addEventListener("click", () => { $<HTMLDialogElement>("limits").close(); consent.show(); });
   const credits = [...new Set([BASEMAP_CREDIT, ...LAYERS.map((l) => l.credit)])];
   $("limits-body").replaceChildren(
     h("div", { class: "warnbox" }, h("strong", {}, t("d_caveat_title") + ". "), t("d_caveat")),

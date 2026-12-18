@@ -14,6 +14,7 @@ const LAKE_FLOOR_DEM_M = 770.1; // the DEM holds open lake flat at 770.0 m
 /** What the map knows about one place: a clicked point, or a neighbourhood picked from search or the top five. */
 export interface Insight {
   at: [number, number] | null;
+  place?: import("../place-model").Place;
   zone: Zone | null;
   hex: Props | null;
   building: (Props & { id: number }) | null;
@@ -71,6 +72,14 @@ const classFor = (release: Release, b: Props, id: ScenarioId): number => {
   const kidx = isHeadline(id) ? undefined : scenarioOf(release, id)?.kidx;
   if (kidx === undefined) return classOf(release, num(b[`d_${id}`]));
   return Number(String(b.k ?? "").charAt(kidx)) || 0;
+};
+const pointClass = (ins: Insight, release: Release, id: ScenarioId): number | null | undefined => {
+  if (!ins.building) return ins.depth?.[id];
+  const k = classFor(release, ins.building, id);
+  // A wet footprint has a known modeled sample. A zero in the building tiles needs the coverage check.
+  if (k || release.catalog.depth_dry_alpha === undefined) return k;
+  const coverage = ins.depth?.[id];
+  return coverage == null ? coverage : 0;
 };
 /** The scenarios a card shows side by side: the three headline storms, plus the shown matrix cell. */
 const cardIds = (sc: ScenarioId): ScenarioId[] => (isHeadline(sc) ? SCENARIO_IDS : [...SCENARIO_IDS, sc]);
@@ -133,22 +142,20 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
   let stats: HTMLElement | null = null;
   let canFly = false; // only where there is a place to fly to (not the lake, not outside the model)
   if (pointMode) {
-    // a matrix cell picked while the card is open: its depth is still being read (not "outside the model")
-    const pending = ins.depth !== undefined && ins.depth[sc] === undefined && ins.depth.s1 !== null && !ins.building;
-    const outside = ins.depth !== undefined && !pending && !lake && (ins.depth[sc] === null || ins.depth[sc] === undefined);
-    if ((ins.depth === undefined || pending) && !ins.building) lead = h("section", { class: "ins-answer", "aria-busy": "true" }, label,
+    const k = pointClass(ins, release, sc);
+    if (lake) lead = h("section", { class: "ins-answer" }, label, h("p", { class: "ins-body" }, t("ins_lake_note")));
+    else if (k === undefined) lead = h("section", { class: "ins-answer", "aria-busy": "true" }, label,
       h("div", { class: "ins-skel", style: `height:${compact ? 136 : 168}px` }), h("p", { class: "ins-big ins-wait" }, t("ins_loading")));
-    else if (lake) lead = h("section", { class: "ins-answer" }, label, h("p", { class: "ins-body" }, t("ins_lake_note"))); // the title already says it
-    else if (outside) {
+    else if (k === null) {
       const home = h("button", { type: "button", class: "ins-link" }, t("home"), " →");
       home.addEventListener("click", hd.home);
       lead = h("section", { class: "ins-answer" }, label, h("p", { class: "ins-big" }, "—"), h("p", { class: "note" }, t("ins_outside_model")), home);
     } else {
       // a clicked building shows its own water (the deepest under its footprint); otherwise the water at the point
       const b = ins.building;
-      const ks = ids.map((id) => (b ? classFor(release, b, id) : ins.depth![id] ?? 0));
-      const k = ks[ids.indexOf(sc)];
-      const allDry = ks.every((v) => v === 0);
+      const readings = ids.map((id) => pointClass(ins, release, id));
+      const ks = readings.map((v) => v ?? 0);
+      const allDry = readings.every((v) => v === 0);
       const d = depthText(release, k);
       const x = ins.hex;
       const pTotal = x ? num(x.people) : 0, bTotal = x ? num(x.buildings) : 0;
@@ -200,7 +207,10 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
           h("p", { class: "ins-body" }, k === 0 ? t("ins_dry_note") : b ? d.body : [d.body, childWords(k)].filter(Boolean).join(" · "))];
       const scrub = allDry ? null : scrubber({
         label: t("gx_pick_storm"), value: sc, onChange: (id) => hd.scenario(id as ScenarioId),
-        items: SCENARIO_IDS.map((id, i) => ({ id, code: id.toUpperCase(), level: (i + 1) as 1 | 2 | 3, colour: depthText(release, ks[i]).colour, range: ks[i] === 0 ? `< ${nf(0.1, 1)}` : depthText(release, ks[i]).range.replace(/\s?m$/, ""), title: t(`sc_${id}`) })),
+        items: SCENARIO_IDS.map((id, i) => ({ id, code: id.toUpperCase(), level: (i + 1) as 1 | 2 | 3,
+          colour: readings[i] == null ? "" : depthText(release, ks[i]).colour,
+          range: readings[i] == null ? "—" : ks[i] === 0 ? `< ${nf(0.1, 1)}` : depthText(release, ks[i]).range.replace(/\s?m$/, ""),
+          title: t(`sc_${id}`) })),
       });
       scrub?.querySelectorAll("button").forEach((btn, i) => { btn.id = `ins-sc-${SCENARIO_IDS[i]}`; }); // focus survives re-renders
       if (scrub && !isHeadline(sc)) scrub.querySelector<HTMLElement>("button")?.setAttribute("tabindex", "0"); // reachable while a matrix cell is shown
@@ -232,11 +242,12 @@ export function renderInsight(ins: Insight, st: AppState, release: Release, hd: 
   // ---- the clicked building -------------------------------------------------------------------------------------------
   let building: HTMLElement | null = null;
   if (ins.building) {
-    const k = classFor(release, ins.building, sc);
+    const k = pointClass(ins, release, sc);
     building = section(t("ins_building"),
       h("p", { class: "ins-line" }, t("ins_bld_line", { h: nf(num(ins.building.h), 0), a: nf(num(ins.building.a)) })),
-      h("p", { class: "ins-line" }, sw(depthText(release, k).colour),
-        t("ins_bld_water", { d: depthText(release, k).range }), " · ", depthText(release, k).body));
+      k == null ? h("p", { class: "ins-line" }, t(k === null ? "ins_outside_model" : "ins_loading")) :
+        h("p", { class: "ins-line" }, sw(depthText(release, k).colour),
+          t("ins_bld_water", { d: depthText(release, k).range }), " · ", depthText(release, k).body));
   }
 
   // ---- the ~10 ha hexagon ---------------------------------------------------------------------------------------------
@@ -318,10 +329,10 @@ export function insightSummary(ins: Insight, st: AppState, release: Release): st
   const lake = ins.elev !== undefined && ins.elev !== null && ins.elev <= LAKE_FLOOR_DEM_M;
   if (!ins.at && ins.zone) return `${t("approx")} ${people(ins.zone.people05[st.scenario])} · ${t("stat_people")}`;
   if (lake) return t("ins_lake");
-  const k = ins.depth?.[st.scenario];
-  if (ins.depth === undefined || (k === undefined && ins.depth.s1 !== null)) return t("ins_loading");
-  if (k === null || k === undefined) return t("ins_outside_model");
-  if (cardIds(st.scenario).every((id) => (ins.depth![id] ?? 0) === 0)) return t("ins_dry_all");
+  const k = pointClass(ins, release, st.scenario);
+  if (k === undefined) return t("ins_loading");
+  if (k === null) return t("ins_outside_model");
+  if (cardIds(st.scenario).every((id) => pointClass(ins, release, id) === 0)) return t("ins_dry_all");
   const d = depthText(release, k);
   return `${scCode(st.scenario)} · ${k === 0 ? t("ins_dry") : `${d.range} · ${d.body}`}`;
 }
@@ -336,7 +347,7 @@ export function insightFlag(ins: Insight, st: AppState, release: Release, compac
   const sc = st.scenario;
   const lake = ins.elev !== undefined && ins.elev !== null && ins.elev <= LAKE_FLOOR_DEM_M;
   if (lake) return null;
-  const k = ins.building ? classFor(release, ins.building, sc) : ins.depth?.[sc];
+  const k = pointClass(ins, release, sc);
   if (k === null || k === undefined) return null;
   const d = depthText(release, k);
   const p05 = ins.hex ? num(ins.hex[`p_${sc}`]) : 0;

@@ -36,3 +36,11 @@ make dist V=v20261202                          # COGs, PMTiles, catalog.json, th
 
 The two research folders (`buja_geo_twin`, `buja_flood_forecast`) are expected next to this repo, or set
 `BUJA_TWIN_DIR` / `BUJA_LAB_DIR`. Output goes to `dist/<version>/` (not tracked by git).
+
+The release includes a named facility index sampled from each run’s covered land. A facility card identifies
+whether the sample represents its mapped building or site, a mapped point, or a bridge approach. The map’s
+yellow, orange and red bands indicate modelled water depth.
+
+Use `make place-render V=v20261217` after building that local release to add the optional scenario-matched
+Ntahangwa Blender still. Blender must be on PATH. Use a fresh version for a new publication and open its
+pinned preview before updating the release pointer.

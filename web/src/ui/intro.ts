@@ -2,22 +2,15 @@ import { $ } from "../dom";
 import type { Release } from "../data";
 import { nf, people, t } from "../i18n";
 
-const KEY = "bft:intro:v1"; // bump the version only after a major model change, to show the cover again
-
 export interface Intro { fill(release: Release): void; open(): void; isOpen(): boolean }
 
-/**
- * The first-visit cover. Its markup is static in index.html, and public/boot.js decides before first paint whether it
- * shows (first visit with no state in the link, or ?intro=1; never in embeds). This module wires it up and fills the
- * figures once the release has loaded.
- */
+/** Fills and wires the optional introduction for the active release. */
 export function initIntro(o: { closed(): void; how(): void }): Intro {
   const root = document.documentElement;
   const el = $("intro");
   const close = (): void => {
     if (!root.classList.contains("with-intro")) return;
     root.classList.remove("with-intro");
-    try { localStorage.setItem(KEY, new Date().toISOString().slice(0, 10)); } catch { /* storage blocked: the cover shows again next time */ }
     o.closed();
   };
   $("intro-go").addEventListener("click", close);
