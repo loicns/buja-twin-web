@@ -29,7 +29,7 @@ export function defaultState(): AppState {
   return {
     scenario: "s2",
     layers: Object.fromEntries(LAYERS.map((l) => [l.id, { on: l.defaultOn, opacity: l.defaultOpacity }])) as Record<LayerId, LayerState>,
-    threeD: false,
+    threeD: true,
     release: null,
     view: null,
     at: null,

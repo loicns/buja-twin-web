@@ -94,6 +94,8 @@ export function mountQuery(host: HTMLElement, opts: QueryOptions): { refresh(): 
   function refresh(): void {
     const words = copy();
     trigger.querySelector("span")!.textContent = words.find;
+    trigger.title = words.find;
+    trigger.setAttribute("aria-label", words.find);
     input.placeholder = words.hint;
     input.setAttribute("aria-label", words.find);
     submit.textContent = words.send;

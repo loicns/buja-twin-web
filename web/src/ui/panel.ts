@@ -152,7 +152,8 @@ export function buildPanel(root: HTMLElement, release: Release, st0: AppState, h
   const setSheet = (open: boolean): void => {
     panelEl.dataset.sheet = open ? "open" : "peek";
     handle.setAttribute("aria-expanded", String(open));
-    handle.textContent = open ? t("sheet_close") : t("sheet_open");
+    handle.title = open ? t("sheet_close") : t("sheet_open");
+    handle.setAttribute("aria-label", handle.title);
     if (!open) root.closest(".panel-view")?.scrollTo(0, 0);
   };
   handle.addEventListener("click", () => setSheet(panelEl.dataset.sheet !== "open"));

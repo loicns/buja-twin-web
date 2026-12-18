@@ -198,7 +198,7 @@ export function createMap(o: Options): MapApi {
       id: "facility-labels", type: "symbol", source: "facilities", minzoom: 11,
       layout: {
         "text-field": ["get", "name"], "text-size": 11, "text-anchor": "left", "text-offset": [1.1, 0],
-        "text-max-width": 11,
+        "text-font": ["Noto Sans Regular"], "text-max-width": 11,
       },
       paint: { "text-color": "#172631", "text-halo-color": "#fff", "text-halo-width": 1.8 },
     });

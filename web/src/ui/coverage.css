@@ -13,11 +13,9 @@
   background: #fff;
   color: #182631;
   border: 1px solid #cbd2d8;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px #10233624;
   font: 13px/1.4 var(--sans, sans-serif);
 }
 .map-coverage[hidden] { display: none; }
 .map-coverage strong { font-size: 14px; }
 .map-coverage a { color: #245883; overflow-wrap: anywhere; }
-.map-coverage button { margin-top: 4px; min-height: 40px; color: white; background: #142637; border: 0; border-radius: 5px; font: inherit; font-weight: 650; cursor: pointer; }
+.map-coverage button { margin-top: 4px; min-height: 40px; color: white; background: var(--navy-950); border: 0; border-radius: 0; font: inherit; font-weight: 650; cursor: pointer; }
