@@ -20,5 +20,6 @@ gcp-*.json
 # tooling
 node_modules/
 __pycache__/
+.cache/
 .venv/
 .DS_Store
