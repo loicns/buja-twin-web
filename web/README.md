@@ -1,4 +1,44 @@
-# Web map
+# Buja Flood Twin
+
+## Local city demo
+
+On the presentation Mac, double-click [bujumbura-demo.command](../tools/bujumbura-demo.command).
+It reuses the viewer on port 5174 or starts a loopback-only preview of the compiled city. Keep its
+terminal open. [Launch the guide in French](http://127.0.0.1:5174/?lang=fr) or
+[open the RN5 approaches at hour four](http://127.0.0.1:5174/?lang=en&scenario=s2&minute=240&place=bridge-ntahangwa-rn5).
+The guide appears once per session and can be reopened in the header.
+
+From this directory, use the installed dependencies and the staged `../dist/v20261217/city` data.
+
+```sh
+LIVE_DATA=../dist/v20261217/city LAB_JSON=../dist/v20261217/lab/lab.json npm test
+BUJA_VIEW=city npm run build
+BUJA_VIEW=city npm run preview -- --host 127.0.0.1 --port 5174
+```
+
+The web build and the scientific archives are separate. The Vite server reads the latter under
+`/city-data`. The scenario selector requires the three manifests and all their grids. From the repo
+root, rebuild S1 or S3 with `.venv/bin/python pipelines/city_results.py --dist dist/v20261217 --scenario s1`
+or the same command with `--scenario s3`. To retain S2 currents, pass `--scenario s2 --velocity-job`
+followed by the verified S2 job directory described in [local jobs](../tools/README.md).
+
+| Reference | Rain | Lake EGM2008 | Post-warm-up frames | Direction |
+| --- | --- | --- | --- | --- |
+| S1 | 64.6 mm in 6 h | 772.50 m | 73 through 36 h | unavailable |
+| S2 | 100.4 mm in 6 h | 772.50 m | 73 through 36 h | signed replay where stage matches within 1 mm |
+| S3 | 162.5 mm in 8 h | 772.95 m | 33 through 16 h | unavailable |
+
+The project computed all three references. S1 and S2 use ERA5 design rain. S3 uses Copernicus
+EMSN191 scenario 4 rain and lake assumptions with local river inputs. Read [methods](../docs/METHODS.md)
+and [limitations](../docs/LIMITATIONS.md) before interpreting results. Each peak combines local maxima
+including 12 h of initialization. A threshold crossing identifies a location for field review.
+
+Advanced runs locally on desktop with a separate experimental 36-hour solver. Comparisons require
+a common sample. Results include differences between solvers when compared to an archive. Planning
+ranks sites from actual timed samples and prepares an optional study request. It makes no paid AI
+calls and does not send the draft. Keep reports internal pending calibration and independent review.
+
+## Map pilot
 
 Vite + TypeScript + MapLibre GL 5 + PMTiles. No framework and no backend: the app reads the data release
 that `current.json` points to on R2.
@@ -34,11 +74,18 @@ release. The key is only ever read on the server.
 
 ## Hosting on Vercel with buja.servunt.com
 
-1. `cd web && npx vercel login`, then `npx vercel link` (create a project, root directory `web`).
-2. `npx vercel env add GEMINI_API_KEY production` and paste the key.
-3. `npx vercel deploy --prod`.
-4. `npx vercel domains add buja.servunt.com` and add the DNS record it prints in Route 53 (a CNAME to the Vercel target).
-5. Add `https://buja.servunt.com` to the R2 CORS policy (`../infra/r2-cors.json`).
+The existing `buja-flood-twin` project uses `web` as its root directory. For the
+city viewer deployment, set `BUJA_VIEW=city` and pass a versioned `VITE_CITY_URL`
+as build environment values. The reviewed demo package is at
+`https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev/v20261217/city-20261222`.
+Its city assets are independent of the map pilot's `current.json` pointer.
+
+Stage future packages under a fresh prefix. Verify scenario, terrain and solver
+files before deployment. Keep the R2 origin in the image and connection sources
+in `vercel.json`, and verify browser access for the target origin against
+`../infra/r2-cors.json`. Use `vercel deploy --prod --skip-domain` with the two
+build variables, exercise all three archives and Advanced on the candidate,
+then promote that deployment. Record the previous deployment for rollback.
 
 ## Embedding
 
@@ -51,3 +98,33 @@ release. The key is only ever read on the server.
 trees, rivers, bridges, terrain), `z`, `x`, `y`, `b`, `p` (view), `o` (opacity, e.g. `o=flood:60`), `release` (pin a data version),
 `intro` (`1` always shows the first-visit cover, `0` never; by default it shows once, on a visit with no state in the link).
 Framing is allowed from servunt.com only (see `vercel.json`).
+
+## Intervention lab
+
+A release with `catalog.lab.file` enables Flood lab. The loader validates the lab manifest, same-storm baselines,
+scorecard consistency and building class order before displaying it. Releases without a lab retain the city map.
+Choose an area, storm and experiment, then Before, After or Change. The Change legend describes ground depth
+in metres; building colours describe depth bands gained or lost. Building counts are exact counts of modelled
+footprints; population figures are rounded estimates. The assistant supports city scenarios and is unavailable
+inside the experimental lab.
+
+Use the `web-lab` launch configuration to serve `dist/lablocal` on 5183 and Vite on 5175. A reproducible link is
+`http://localhost:5175/?release=v20261216&lab=z5&xp=x_drains&rs=r100&cmp=diff&intro=0`.
+The local `v20261212` fixture currently contains ten completed runs: baseline, no hill inflows, no city rain,
+half-blocked drains and extended drains, each at both storms. Other interventions require completed model runs.
+The original fixture was copied from `v20261202` and retains that catalogue version. The local `v20261216`
+release gives the intervention data its own catalogue version and regenerates all eight change archives with
+correct inclusive -0.50/-0.10 m boundaries. `lab/build.json` records its derivation and pipeline source hashes.
+Published immutable releases remain unchanged.
+
+Verification (Node 22.18+):
+
+```bash
+npm test
+LAB_JSON=../dist/lablocal/v20261216/lab/lab.json npm test
+npm run build
+cd ..
+DIST=dist/lablocal/v20261216 .venv/bin/python -m pytest -q pipelines/tests
+```
+
+A passing software check does not calibrate the flood model.

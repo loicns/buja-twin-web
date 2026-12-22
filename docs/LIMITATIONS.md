@@ -19,7 +19,7 @@ Read this before quoting any number from the map.
 - **River inflows are the largest uncertainty.** The 28 inflows drain about 1,016 km2 of hills. Their timing (a storm
   moving at 20 km/h, mid-range time of concentration) is assumed. For S2 the plausible range is 50.8 km2 (slower
   basins) to 83.4 km2 (all peaks together); the map shows the middle value.
-- **Against Copernicus EMSN191 scenario 4** (same forcing as S3), land inside the hull of the Copernicus flood,
+- **Against Copernicus EMSN191 scenario 4** (S3 shares its rainfall and lake assumptions but uses project river inputs), land inside the hull of the Copernicus flood,
   0.15 m: CSI 0.57, hit rate 0.77, false-alarm ratio 0.32. It floods about 13 % more area than Copernicus (62 km2
   against 54 km2). This compares two models. (v20261201: CSI 0.57, hit rate 0.78, false alarms 0.32, 63 km2.) The model without drainage of
   v20261128 scored the same CSI (0.57) with a higher hit rate (0.86) and more false alarms (0.37, 74 km2).

@@ -19,8 +19,9 @@ ground model differs only in the first 190 m east of the old edge, where the ope
 ## Scenarios
 
 Three headline storms (keys 1, 2, 3) and the **outlook**: every combination of three lake levels, three Rusizi flows and
-three rains, 27 runs (lab `scripts/flood/run_outlook_matrix.py`). S1 and S2 are two of the 27; S3 is the Copernicus
-benchmark.
+three rains, 27 runs (lab `scripts/flood/run_outlook_matrix.py`). S1 and S2 are two of the 27. Their return
+periods describe the design rainfall alone. S3 uses the rain and lake assumptions from Copernicus EMSN191
+scenario 4 with the project's river inputs. The project computed all three SFINCS runs.
 
 | Id | Name | Lab run | Rain | Lake (EGM2008) | Rusizi |
 |---|---|---|---|---|---|
@@ -49,8 +50,10 @@ mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows 
   the mean of Kirpich and the NRCS lag equation; the storm moves across the basins at 20 km/h, so peaks arrive in turn.
 - **Rusizi:** a boundary river, not an SCS basin (its catchment reaches Lake Kivu, outside the terrain data). It enters
   at the north edge on the OpenStreetMap main channel (D8 on the flat delta put it 1.7 km west, on the small border
-  branch) at a **constant** discharge for the whole run. Storm runs start with 12 h of Rusizi and lake alone, then the
-  storm, then 36 h as before (48 h in all); runs without a storm last 36 h. The flows come from the GloFAS v4 reanalysis
+  branch) at a **constant** discharge for the whole run. After 12 h of initialization with the Rusizi and lake alone,
+  S1 and S2 cover 36 h from rain onset (48 h total). S3 covers 16 h from rain onset (28 h total). The city viewer
+  shows half-hour samples from onset and a separate peak that includes initialization. Runs without a storm last
+  36 h. The flows come from the GloFAS v4 reanalysis
   (lab `scripts/flood/rusizi_design_flows.py`), which is not calibrated on the Rusizi: see LIMITATIONS.md.
 - **Drainage:** river and canal channels (OpenStreetMap, named rivers with their own sections) and assumed side drains
   on main roads are cut into a 5 m copy of the ground used by the sub-grid; inflows with no mapped channel get a
