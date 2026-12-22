@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "../contact";
 import { h } from "../dom";
 import "./coverage.css";
 
@@ -6,7 +7,7 @@ export function coverageNotice(host: HTMLElement, home: () => void, t: (key: str
   const title = h("strong", { role: "status" });
   const message = h("span");
   const back = h("button", { type: "button" });
-  const email = h("a", { href: "mailto:support@servant.com" }, "support@servant.com");
+  const email = h("a", { href: `mailto:${SUPPORT_EMAIL}` }, SUPPORT_EMAIL);
   const region = h("section", { class: "map-coverage", hidden: true }, title, message, email, back);
   for (const event of ["click", "dblclick", "mousedown", "touchstart", "keydown"])
     region.addEventListener(event, (e) => e.stopPropagation());

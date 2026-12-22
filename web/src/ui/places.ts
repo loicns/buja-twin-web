@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "../contact";
 import { h } from "../dom";
 import { getLang, nf } from "../i18n";
 import { depthBand, exposed, localQuery, normalizeQuery, type Category, type DepthBand, type NamedPlace, type Place, type PlaceRender, type QueryAction } from "../place-model";
@@ -107,7 +108,7 @@ export function mountQuery(host: HTMLElement, opts: QueryOptions): { refresh(): 
         .sort((a, b) => (b.scenarios[opts.scenario()].depthM ?? 0) - (a.scenarios[opts.scenario()].depthM ?? 0)) : [];
     const unmatched = q.length > 1 && !matches.length && !localQuery(input.value, opts.names, opts.scenarios);
     empty.hidden = !unmatched;
-    if (unmatched) empty.replaceChildren(words.scope, " ", h("a", { href: "mailto:support@servant.com" }, words.contact, " · support@servant.com"));
+    if (unmatched) empty.replaceChildren(words.scope, " ", h("a", { href: `mailto:${SUPPORT_EMAIL}` }, words.contact, ` · ${SUPPORT_EMAIL}`));
     submit.textContent = unmatched && opts.ask ? words.ask : words.send;
     results.hidden = !matches.length && !category && !unmatched;
     const existing = results.querySelector(".place-query-label");
