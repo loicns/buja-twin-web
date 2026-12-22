@@ -748,6 +748,25 @@ export function setState(el: Element, next: { k: number; prevK?: number; count?:
   if (st.arr && prevCount !== st.count) countUp(st, prevCount, st.count, 200);
 }
 
+/** Optional exact sample on a class-based gauge. Stay in the same metre
+ *  coordinate system as the original waves, even as deep water widens the scale. */
+export function markDepth(svg: SVGSVGElement, metres: number, instant = false): void {
+  const st = STATES.get(svg);
+  if (!st) return;
+  const sc = st.scene.sc;
+  let marker = svg.querySelector<SVGPathElement>(".gx-sample");
+  if (!marker) {
+    marker = s("path", { class: "gx-sample", d: "M-15 0L-5 -5V-2H0V2H-5V5Z",
+      fill: st.pal.line, stroke: st.pal.bg, "stroke-width": 1, "aria-hidden": "true" });
+    st.scene.root.append(marker);
+  }
+  // The open-ended band can include values above the top of the drawing.
+  const visible = Number.isFinite(metres) && metres > 0 && metres <= sc.am;
+  marker.style.display = visible ? "" : "none";
+  marker.style.transition = instant || reduced() ? "none" : "transform 300ms ease-out";
+  marker.style.transform = `translate(${sc.right}px, ${sc.y(visible ? metres : 0)}px)`;
+}
+
 /** The gauge with its permanent caption and a replay button. */
 export function gaugeFigure(svg: SVGSVGElement, o: { caption?: string; replayLabel?: string; lang?: Lang } = {}): HTMLElement {
   const w = WORDS[o.lang ?? "en"];
