@@ -33,10 +33,19 @@ EMSN191 scenario 4 rain and lake assumptions with local river inputs. Read [meth
 and [limitations](../docs/LIMITATIONS.md) before interpreting results. Each peak combines local maxima
 including 12 h of initialization. A threshold crossing identifies a location for field review.
 
-Advanced runs locally on desktop with a separate experimental 36-hour solver. Comparisons require
-a common sample. Results include differences between solvers when compared to an archive. Planning
-ranks sites from actual timed samples and prepares an optional study request. It makes no paid AI
-calls and does not send the draft. Keep reports internal pending calibration and independent review.
+**Planning** has two tabs. *Sites to review* ranks sites from timed samples and prepares an optional study
+request; it makes no paid AI calls and sends nothing. *Measures before / after* reads `lab/lab.json` from the same
+release and shows extended and half-blocked drains, for both storms, on the northern plain and in each listed
+neighbourhood. Drains are assumed. Its baseline uses a higher Rusizi flow than S1 and S2, so do not mix the figures.
+Links from the former map (`lab`, `xp`, `rs`, `cmp`) open this tab.
+
+**Search** finds places by name or category. It is not AI: questions get a plain refusal, never a loosely matching place.
+**Compare** shows each scenario's peak first, then the displayed hour on request.
+**Exports** are labelled experimental and not calibrated.
+
+**Browser simulator (Advanced): local only.** It does not agree with SFINCS yet, so the public build leaves it out.
+Run it with `VITE_SIMULATOR=1 BUJA_VIEW=city npm run dev`. Never set that variable on a public build. Comparisons with
+an archive include differences between the two solvers.
 
 ## Map pilot
 
@@ -84,7 +93,7 @@ Stage future packages under a fresh prefix. Verify scenario, terrain and solver
 files before deployment. Keep the R2 origin in the image and connection sources
 in `vercel.json`, and verify browser access for the target origin against
 `../infra/r2-cors.json`. Use `vercel deploy --prod --skip-domain` with the two
-build variables, exercise all three archives and Advanced on the candidate,
+build variables, exercise all three archives and Planning on the candidate,
 then promote that deployment. Record the previous deployment for rollback.
 
 ## Embedding
