@@ -1,11 +1,29 @@
 import { h } from "../dom";
 import { button, dialog, num, t } from "./interface";
 import { depthText, shortName, type View } from "./inspect";
+import { SUPPORT_EMAIL } from "../contact";
 import { archiveId, band, site, time, type Catalog, type Place, type Probe } from "./records";
 
 /** A locally assembled request using existing samples. No assessment of
  * structural capacity or mitigation effectiveness is inferred from depth. */
-export function planningPreview(meta:Catalog,view:View,probe:Probe|undefined,focus:(place:Place)=>void){
+export function planningPreview(meta:Catalog,view:View,probe:Probe|undefined,focus:(place:Place)=>void,
+    measures:()=>HTMLElement,first:"sites"|"measures"="sites"){
+  const sites=sitesPane(meta,view,probe,focus);
+  let changes:HTMLElement|undefined;
+  const body=h("section",{class:"planning-body"});
+  const tabs=[button("plan-sites",t("Sites à étudier","Sites to review")),button("plan-measures",t("Mesures avant / après","Measures before / after"))];
+  const show=(which:"sites"|"measures")=>{
+    if(which==="measures")changes??=measures();
+    tabs.forEach((tab,i)=>tab.setAttribute("aria-pressed",String((i===1)===(which==="measures"))));
+    body.replaceChildren(h("div",{class:"choice-tabs",role:"group","aria-label":t("Planification","Planning")},...tabs),
+      which==="measures"?changes!:sites);
+  };
+  tabs[0].onclick=()=>{show("sites");tabs[0].focus();};
+  tabs[1].onclick=()=>{show("measures");tabs[1].focus();};
+  show(first);
+  dialog(t("Planification urbaine","Urban planning"),body);
+}
+function sitesPane(meta:Catalog,view:View,probe:Probe|undefined,focus:(place:Place)=>void):HTMLElement{
   const local=view.mode==="original"?view.original:view.mode==="published"?undefined:view.exp;
   const label=local?t("Essai local","Local run")+" · "+local.id:archiveId(meta).toUpperCase()+" · SFINCS";
   const rows=meta.places.map(place=>{
@@ -14,10 +32,7 @@ export function planningPreview(meta:Catalog,view:View,probe:Probe|undefined,foc
     const max=samples.reduce<(typeof samples)[number]|undefined>((best,p)=>!best||p.depth>best.depth?p:best,undefined);
     return {place,samples,max};
   }).filter(row=>!!row.max).sort((a,b)=>b.max!.depth-a.max!.depth);
-  if(!rows.length){
-    dialog(t("Planification","Planning"),h("p",{},t("Aucun site avec données disponibles.","No site samples available.")));
-    return;
-  }
+  if(!rows.length)return h("p",{},t("Aucun site avec données disponibles.","No site samples available."));
   const select=h("select",{id:"plan-site"},...rows.map(({place,max})=>
     h("option",{value:place.id},shortName(place)+" · "+depthText(max!.depth))));
   select.value=rows.find(r=>r.place.id===probe?.place?.id)?.place.id??rows[0].place.id;
@@ -53,13 +68,13 @@ export function planningPreview(meta:Catalog,view:View,probe:Probe|undefined,foc
     const body=["Buja Flood Twin · "+meta.version+" · "+label,place,
       firstLabel+" ≥ "+num(cutoff)+" m · "+crossing,peakLabel+" · "+peakText,
       t("Simulation expérimentale · vérifier sur le terrain.","Experimental simulation · field checks required."),"",question.value].join("\n");
-    draft.href="mailto:support@servant.com?subject="+encodeURIComponent(t("Étude de résilience","Resilience study")+" · "+place)+"&body="+encodeURIComponent(body);
+    draft.href="mailto:"+SUPPORT_EMAIL+"?subject="+encodeURIComponent(t("Étude de résilience","Resilience study")+" · "+place)+"&body="+encodeURIComponent(body);
   }
   select.onchange=()=>update(true);
   threshold.onchange=()=>update();
   question.oninput=()=>update();
   update(true);
-  dialog(t("Planification urbaine","Urban planning"),h("section",{class:"planning-body"},
+  return h("div",{},
     h("div",{class:"eyebrow"},label+" · "+(local?t("JUSQU’À ","THROUGH ")+time(local.last?.minute??0):t("TOUS LES RELEVÉS","ALL SAMPLES"))),
     h("div",{class:"plan-fields"},
       h("label",{},h("span",{},t("Sites par profondeur","Sites by depth")),select),
@@ -73,5 +88,5 @@ export function planningPreview(meta:Catalog,view:View,probe:Probe|undefined,foc
     h("label",{},h("span",{},t("Question pour l’équipe d’ingénierie","Question for the engineering team")),question),
     detail,h("div",{class:"row buttons"},show,draft),
     h("small",{},t("Le brouillon s’ouvre dans votre messagerie. Aucun envoi automatique.",
-      "Opens your email app. You decide whether to send."))));
+      "Opens your email app. You decide whether to send.")));
 }

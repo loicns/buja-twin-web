@@ -159,23 +159,5 @@ export function details(p:Probe,v:View,id:ScenarioId,ground:Float32Array,history
   }
 }
 
-export function searchMatches(meta:Catalog,query:string,v:View) {
-  const clean=(s:string)=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-  const q=clean(query);
-  const cats:Record<string,RegExp>={
-    clinic:/\b(hospitals?|hopitaux|hopital|sante|cliniques?|clinics?)\b/,
-    school:/\b(schools?|ecoles?)\b/,bridge:/\b(bridges?|ponts?)\b/,airport:/\b(airport|aeroport)\b/,
-    market:/\b(marche|markets?)\b/,port:/\b(port|harbou?r)\b/,water:/\b(waterworks|eau potable)\b/
-  };
-  const category=Object.entries(cats).find(([,r])=>r.test(q))?.[0];
-  const threshold=/(\d+(?:[.,]\d+)?)\s*(cm|m)\b/i.exec(query);
-  const limit=threshold?Number(threshold[1].replace(",","."))/(threshold[2].toLowerCase()==="cm"?100:1):
-    /\b(exposed|exposes|exposees|risk|risque|flooded|inondes|inondees)\b/.test(q)?0.1:-Infinity;
-  const names=meta.places.filter(p=>clean(p.name+" "+p.id).includes(q));
-  return (q&&names.length?names:meta.places.filter(p=>category?p.category===category:
-    !q || limit!==-Infinity || q.split(" ").some(s=>s.length>=4&&clean(p.name).split(" ").includes(s))))
-    .filter(p=>(placeValue(p,v)??-Infinity)>=limit)
-    .sort((a,b)=>(placeValue(b,v)??-Infinity)-(placeValue(a,v)??-Infinity));
-}
 export function validProbe(p:Probe){return gridIndex(p.east,p.north)!==-1 && p.index>=0 && p.index<1400000;}
 

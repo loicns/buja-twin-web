@@ -35,6 +35,10 @@ export const t=(fr:string,eng:string)=>en?eng:fr;
 export const num=(n:number|null|undefined,digits=2)=>n==null||!Number.isFinite(n)?"—":n.toLocaleString(lang,{minimumFractionDigits:digits,maximumFractionDigits:digits});
 export const desktop=!(navigator.maxTouchPoints>0 && (/iPhone|Android|iPad|Mobile/.test(navigator.userAgent)||matchMedia("(pointer:coarse)").matches || /Mac/.test(navigator.platform))) && innerWidth>=860;
 
+/** Local builds only (VITE_SIMULATOR=1). The public build leaves the solver out. */
+declare const __SIMULATOR__:boolean;
+export const simulator=__SIMULATOR__&&desktop;
+
 export function scenarioName(id:ScenarioId){
   return id==="s1"?t("Pluie décennale","10-year rain"):
     id==="s2"?t("Pluie centennale","100-year rain"):t("Lac haut et pluie","High lake and rain");
@@ -45,7 +49,7 @@ export function forcing(id:ScenarioId){
 }
 export function shell(base:string){
   document.documentElement.lang=lang;
-  const find=t("Trouver ou demander","Find or ask");
+  const find=t("Trouver un lieu","Find a place");
   const query=h("input",{id:"query",type:"search",placeholder:find,"aria-label":find,maxlength:120,autocomplete:"off"});
   const menu=h("div",{id:"results",class:"box",hidden:true});
   const search=h("div",{id:"search"},button("find",find,"search"),query,h("kbd",{},"/"),menu);
@@ -77,7 +81,7 @@ export function shell(base:string){
         h("b",{},id.toUpperCase()),h("small",{},num(SCENARIOS[id].rain,1)+" mm"));
     }),button("about",t("Comparer et comprendre les scénarios","Compare scenarios and methods"),"info"));
   scenarios.querySelector("#about")!.append(h("span",{},t("Comparer","Compare")));
-  const advanced=desktop?button("configure",t("Avancé","Advanced"),"settings",true):null;
+  const advanced=simulator?button("configure",t("Avancé","Advanced"),"settings",true):null;
   if(advanced){
     const label=t("Avancé · Expérimental","Advanced · Experimental");
     advanced.title=label;

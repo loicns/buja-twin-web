@@ -22,6 +22,20 @@
 #track{min-width:135px}
 footer{gap:clamp(12px,1.4vw,24px)}
 #dialog:has(.review-body),#dialog:has(.planning-body){width:min(555px,96vw)}
+.choice-tabs{display:flex;gap:1px;margin:0 0 12px}
+.choice-tabs button{flex:1;min-height:44px;font-size:13px;border:1px solid var(--line)}
+.choice-tabs button[aria-pressed=true]{box-shadow:inset 0 -3px var(--cyan);background:#193b52}
+.plan-fields.measure-fields{grid-template-columns:1fr 1fr}
+.measures .moved{border-left:3px solid var(--cyan);padding:6px 10px}
+.measure-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.measure-table caption{text-align:left;font-size:13px;font-weight:630;padding:6px 0}
+.measure-table th,.measure-table td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);font-size:12px;vertical-align:top}
+.measure-table thead th{color:var(--dim);font-weight:500}
+.measure-table th:first-child{text-align:left}
+.measure-table td b{font:500 13px var(--mono)}
+.measure-table small{display:block;font-size:11px;color:var(--dim);margin-top:3px;white-space:nowrap}
+.measure-table .asked th:first-child{box-shadow:inset 3px 0 var(--cyan);padding-left:10px}
+#results .search-link{border:1px solid var(--line);font-size:13px;min-height:44px;padding:0 12px}
 .review-body .eyebrow,.planning-body .eyebrow,.future-label{color:var(--cyan);letter-spacing:.035em;font:500 11px/1.5 var(--mono)}
 .review-body details,.planning-body details{border-top:1px solid var(--line)}
 .review-body summary,.planning-body summary{padding:12px 0;margin:0;font-weight:630}
@@ -97,6 +111,9 @@ footer{gap:clamp(12px,1.4vw,24px)}
   .compare-row small{font-size:10px}
   .plan-fields{grid-template-columns:minmax(0,1fr) 108px;gap:8px}
   .plan-metrics{gap:5px}
+  .plan-fields.measure-fields{grid-template-columns:1fr}
+  .measure-table th,.measure-table td{padding:7px 3px}
+  .measure-table small{font-size:10px}
   .plan-metrics strong{font-size:11px}
   .planning-body .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #plan-draft,#plan-locate{font-size:12px;padding:0 6px}

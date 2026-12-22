@@ -1,5 +1,5 @@
 import { h } from "../dom";
-import { desktop, dialog, forcing, num, scenarioName, t } from "./interface";
+import { button as action, dialog, forcing, num, scenarioName, simulator, t } from "./interface";
 import { depthText, shortName, type View } from "./inspect";
 import { archiveId, checkCompatibility, pairedMinute, publishedValue, SCENARIOS, SCENARIO_IDS,
   time, type Catalog, type Probe, type ScenarioId } from "./records";
@@ -8,13 +8,14 @@ const note=(text:string)=>h("p",{},text);
 const disclosure=(heading:string,...content:Node[])=>h("details",{},h("summary",{},heading),...content);
 const source=(name:string,href:string)=>h("a",{href,target:"_blank",rel:"noopener noreferrer"},name);
 
-/** Comparison uses only matching instants. Area comes from the 10 m land mask,
+/** Peaks by default; the displayed time on request. Comparison uses only matching instants. Area comes from the 10 m land mask,
  * not the visual area of animated water or a count of coloured roofs. */
 export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
-    load:(key:ScenarioId)=>Promise<Catalog>,choose:(key:ScenarioId)=>void){
+    load:(key:ScenarioId)=>Promise<Catalog>,choose:(key:ScenarioId)=>void,atTime=false){
   const current=archiveId(meta);
   const local=view.mode!=="published";
-  const minute=view.frame.minute<0?-1:Math.floor(view.frame.minute/30)*30;
+  const shown=view.frame.minute<0?-1:Math.floor(view.frame.minute/30)*30;
+  const minute=atTime?shown:-1;
   const when=minute<0?t("Pic de chaque scénario","Each scenario’s peak"):time(minute);
   const site=probe?.place;
   const group=h("div",{class:"comparison-list"});
@@ -23,6 +24,14 @@ export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
   const headings=h("div",{class:"compare-row compare-head"},h("span",{},t("Pluie et lac","Rain and lake")),
     h("span",{},"≥ 10 cm"),h("span",{},site?t("Site","Site"):"≥ 50 cm"));
   group.append(intro,headings);
+  const peaks=action("compare-peaks",t("Pics","Peaks")),moment=action("compare-time",t("À ","At ")+time(Math.max(0,shown)));
+  const switchTo=(next:boolean)=>{
+    reviewScenarios(meta,view,probe,load,choose,next);
+    document.getElementById(next?"compare-time":"compare-peaks")?.focus();
+  };
+  peaks.onclick=()=>switchTo(false);moment.onclick=()=>switchTo(true);
+  peaks.setAttribute("aria-pressed",String(!atTime));moment.setAttribute("aria-pressed",String(atTime));
+  const tabs=shown<0?null:h("div",{class:"choice-tabs",role:"group","aria-label":t("Instant comparé","Time compared")},peaks,moment);
   for(const key of SCENARIO_IDS){
     const wet=h("span",{},"…"),secondary=h("span",{},"…");
     const button=h("button",{type:"button",class:"compare-row",id:"compare-"+key,"aria-pressed":String(!local&&current===key)},
@@ -46,9 +55,11 @@ export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
   const currentSpec=SCENARIOS[current];
   const body=h("section",{class:"review-body"},
     h("div",{class:"eyebrow"},t("PRÉCALCULÉ · BUJA FLOOD TWIN · SFINCS","PRECOMPUTED · BUJA FLOOD TWIN · SFINCS")),
-    group,
-    local?note(t("Références au dernier pas de 30 min. Choisir une ligne quitte le calcul local.",
-      "References at the last 30-minute sample. Select a row to leave the local run.")):null,
+    tabs,group,
+    note(t("À une heure donnée, S3 peut paraître plus petit que S2, car sa pluie est répartie également sur 8 h alors que celle de S2 se concentre vers les 2e et 3e heures ; les pics sont donc comparés par défaut.",
+      "At one fixed hour S3 can look smaller than S2, because its rain is spread evenly over 8 hours while S2’s is concentrated around hours 2 and 3, so peaks are compared by default.")),
+    local?note(t((atTime?"Références au dernier pas de 30 min. ":"")+"Choisir une ligne quitte le calcul local.",
+      (atTime?"References at the last 30-minute sample. ":"")+"Select a row to leave the local run.")):null,
     note(t("S1 et S2 utilisent les pluies ERA5 de période de retour 10 et 100 ans. Leur probabilité annuelle de dépassement est d’environ 10 % et 1 % pour la pluie seule.",
       "S1 and S2 use 10- and 100-year rainfall estimates from ERA5. The annual chances of exceeding those rainfall amounts are about 10% and 1%. These percentages apply to rain alone.")),
     note(t("S3 reprend la pluie uniforme et le niveau du lac de Copernicus EMSN191, scénario 4. Les débits sont ceux du projet. S3 s’arrête à 16 h, S1 et S2 à 36 h.",
@@ -77,14 +88,12 @@ export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
         " · ",source("SFINCS","https://github.com/Deltares/SFINCS/blob/main/docs/input.rst")," · ",
         source(t("Périodes de retour","Return periods"),"https://www.usgs.gov/water-science-school/science/water-qa-floods")),
       h("small",{},meta.version+" · "+meta.runId+" · "+meta.credit+" Google Open Buildings · ESA WorldCover · Meta/WRI canopy.")),
-    disclosure(t("Simulation personnalisée · ordinateur","Custom simulation · desktop"),
-      note(desktop?t("Ouvrez Avancé pour tester pluie, lac, débit, saturation du sol ou obstruction des drains.",
-        "Use Advanced to test rain, lake level, discharge, soil saturation or drainage blockage."):
-        t("Les essais personnalisés se font sur ordinateur. Sur mobile, consultez les trois scénarios précalculés.",
-          "Use a desktop for custom runs. Mobile supports all three precomputed scenarios.")),
+    simulator?disclosure(t("Simulation personnalisée · ordinateur","Custom simulation · desktop"),
+      note(t("Ouvrez Avancé pour tester pluie, lac, débit, saturation du sol ou obstruction des drains.",
+        "Use Advanced to test rain, lake level, discharge, soil saturation or drainage blockage.")),
       note(t("Le navigateur utilise un modèle inertiel local simplifié sur des mailles de 20, 40 et 80 m. L’écart est la profondeur modifiée moins la référence au même instant. Un écart avec SFINCS inclut aussi les différences entre modèles.",
         "The browser uses a simplified local-inertial model with 20, 40 and 80 m cells. Difference is modified depth minus reference depth at a shared time. Against SFINCS, it includes differences between the models.")),
       meta.version==="v20261217"?note(t("À 6 h, le recouvrement du test S2 à 10 cm est de 55,7 % entre le navigateur et SFINCS. Usage exploratoire uniquement.",
-        "At 6 h, the S2 browser test and SFINCS shared 55.7% of their combined wet area at 10 cm. Use for exploration only.")):note(t("Modèle exploratoire.","Exploratory model."))));
+        "At 6 h, the S2 browser test and SFINCS shared 55.7% of their combined wet area at 10 cm. Use for exploration only.")):note(t("Modèle exploratoire.","Exploratory model."))):null);
   dialog(t("Comparer les scénarios","Compare scenarios"),body);
 }

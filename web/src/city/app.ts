@@ -1,8 +1,9 @@
 import { $, h } from "../dom";
-import { normalizeQuery, asksAboutCurrentConditions } from "../place-model";
-import { shell, lang, button, icon, desktop, t, num, dialog, notify } from "./interface";
+import { normalizeQuery } from "../place-model";
+import { SUPPORT_EMAIL } from "../contact";
+import { shell, lang, button, icon, desktop, simulator, t, num, dialog, notify } from "./interface";
 import { band, catalog, checkCompatibility, scenarioId, SCENARIOS, SCENARIO_IDS, type ScenarioId, type Catalog, Published, time, delta, site, publishedValue, reading, flowAt, type Probe, type Place } from "./records";
-import { overview, details, placeValue, depthText, locationRow, searchMatches, validProbe, type View, type HistoryPoint } from "./inspect";
+import { overview, details, placeValue, depthText, locationRow, shortName, validProbe, type View, type HistoryPoint } from "./inspect";
 import { Experiment } from "./history";
 import type { Engine, Frame, Settings } from "../simulation/engine";
 import type { Report } from "./report";
@@ -10,6 +11,9 @@ import type { CityScene } from "./scene";
 import { guidedTour, firstVisit } from "./tour";
 import { reviewScenarios } from "./scenarioReview";
 import { planningPreview } from "./planning";
+import { measuresPane } from "./measures";
+import { oldMeasureLink, type OldLink } from "./measureModel";
+import { searchPlaces, type Intent } from "./search";
 import "./style.css";
 import "./scenarios.css";
 
@@ -27,10 +31,11 @@ function loadCatalog(id:ScenarioId){
   catalogs.set(id,pending);
   return pending;
 }
+declare const __SIMULATOR__:boolean;
 const play=$<HTMLButtonElement>("play"), upper=$("inspector"),live=$("live");
 const unavailable=t("Échantillon indisponible","Sample unavailable");
 const unsupported=t("Seule Bujumbura est couverte.","Only Bujumbura is covered.");
-const unsupportedEmail=h("a",{href:"mailto:support@servant.com"},"support@servant.com");
+const unsupportedEmail=h("a",{href:"mailto:"+SUPPORT_EMAIL},SUPPORT_EMAIL);
 const notice=t("Expérimental · Sans valeur d’alerte","Experimental · No official warning");
 function loading(message?:string) {
   $("loading").hidden=!message;
@@ -75,11 +80,12 @@ async function boot(){
   let records:HistoryPoint[]=[];
   const hasTime=params.has("minute");
   let initialMinute=hasTime?Number(params.get("minute")):-1;
-  const invalidLink=(hasTime&&(!/^\d{1,4}$/.test(params.get("minute")!)||initialMinute%30!==0||initialMinute>end()))
+  const oldLink=oldMeasureLink(params);
+  const invalidLink=!oldLink&&((hasTime&&(!/^\d{1,4}$/.test(params.get("minute")!)||initialMinute%30!==0||initialMinute>end()))
     || (params.has("release")&&params.get("release")!==meta.version)
-    || (params.has("scenario")&&!requested) || params.has("run");
-  if(invalidLink)initialMinute=-1;
-  const welcome=!invalidLink&&!hasTime&&!["place","scenario","release","run"].some(key=>params.has(key));
+    || (params.has("scenario")&&!requested) || params.has("run"));
+  if(invalidLink||oldLink)initialMinute=-1;
+  const welcome=!invalidLink&&!oldLink&&!hasTime&&!["place","scenario","release","run"].some(key=>params.has(key));
   if(welcome)initialMinute=180;
   const groundLoad=published.grid(id+"-ground.gz","ground");
   const sceneLoad=Promise.all([import("./scene"),groundLoad]).then(([mod,bed])=>mod.createScene(stage,base,bed,select)).catch(error=>{
@@ -126,10 +132,11 @@ async function boot(){
     stop();
     reviewScenarios(meta,view,probe,loadCatalog,choice=>{modal.close();void switchScenario(choice);});
   };
-  $("planning").onclick=()=>{
-    stop();
-    planningPreview(meta,view,probe,p=>{modal.close();focus(p);});
-  };
+  function planning(first:"sites"|"measures"="sites",link?:OldLink){
+    stop();closeSearch();
+    planningPreview(meta,view,probe,p=>{modal.close();focus(p);},()=>measuresPane(base,link),first);
+  }
+  $("planning").onclick=()=>planning();
   $("view").append(status);
   if(!created)status.textContent=t("Référence fixe · 3D indisponible","Static reference · 3D unavailable");
   function isCustom(){return view.mode!=="published";}
@@ -227,10 +234,8 @@ async function boot(){
     slider.setAttribute("aria-valuetext",view.frame.minute<0?t("Pic","Peak"):time(view.frame.minute));
     slider.style.setProperty("--progress",(Number(slider.value)*100/limit)+"%");
     $("flow").hidden=!view.frame.u||view.mode==="difference"||!texture;
-    if(desktop){
-      $<HTMLButtonElement>("configure").disabled=busy;
-      $<HTMLButtonElement>("export").disabled=busy;
-    }
+    if(simulator)$<HTMLButtonElement>("configure").disabled=busy;
+    if(desktop)$<HTMLButtonElement>("export").disabled=busy;
   }
   function stop(){
     switching=undefined;loading();tour.exit();playing=false;followLive=false;clearTimeout(timer);request++;
@@ -242,7 +247,7 @@ async function boot(){
     compare.hidden=!isCustom();
     consoleBox.hidden=live.hidden||consoleBox.hidden;
     $("share").hidden=isCustom();
-    if(!isCustom())return;
+    if(!__SIMULATOR__||!isCustom())return;
     const frame=view.frame as Frame;
     const current=active();
     const rain=current?.settings.rates?.[frame.minute/5]??0;
@@ -407,6 +412,7 @@ async function boot(){
     }catch(e){issue(e);}
   }
   async function start(settings:Settings,from:number,restore:boolean){
+    if(!__SIMULATOR__)return;
     stop();pending=true;failed=false;transport();
     // Ignore the previous run's pause acknowledgement while loading the worker.
     accept=()=>{};
@@ -443,6 +449,7 @@ async function boot(){
   }
   let accept:(frame:Frame)=>void=()=>{};
   async function edit(){
+    if(!__SIMULATOR__)return;
     stop();
     const {configure}=await import("./settings");
     configure(isCustom()?active()?.settings??initial():initial(),view.frame.minute,probe?.index,(s,from,restore)=>void start(s,from,restore),id,isCustom());
@@ -480,21 +487,31 @@ async function boot(){
     pdf.onclick=()=>{try{printReport(report);}catch(err){notify(String(err));}};
     csv.onclick=()=>downloadCsv(report);
     dialog(t("Exporter les données","Export results"),h("p",{},report.selected+" · "+report.time),
-      h("p",{class:"warning"},t("Diagnostic interne uniquement. Modèle non calibré.","Internal diagnostics only. Uncalibrated model.")),
+      h("p",{class:"warning"},t("Expérimental · Non calibré","Experimental · Not calibrated")),
       h("div",{class:"row buttons"},csv,pdf));
   }
 
   function closeSearch(){menu.hidden=true;$("search").classList.remove("open");query.blur();}
+  const answers:Record<Intent,string>={
+    change:t("La recherche trouve des lieux. Elle ne teste pas de changement.","Search finds places. It cannot test a change."),
+    forecast:t("Ni prévision ni donnée en direct : seulement des scénarios modélisés.","No forecast or live data here, only modelled scenarios."),
+    safety:t("Cette carte ne peut pas dire si un lieu est sûr. Suivez l’IGEBU et la protection civile.","This map cannot tell you whether a place is safe. Follow IGEBU and civil protection."),
+    cost:t("Aucun coût n’est calculé ici.","No costs are calculated here."),
+    question:t("La recherche trouve des lieux. Elle ne répond pas aux questions.","Search finds places. It does not answer questions."),
+  };
   function search(){
     tour.exit();menu.hidden=false;$("search").classList.add("open");
-    const items=searchMatches(meta,query.value,view);
-    const liveQuery=asksAboutCurrentConditions(query.value);
-    const q=normalizeQuery(query.value);
-    const noCity=/\b(kigali|gitega|kinshasa|nairobi|dar es salaam|kampala|london|paris)\b/.test(q);
+    const {intent,places:items}=searchPlaces(meta.places,query.value,p=>placeValue(p,view),shortName);
+    const noCity=/\b(kigali|gitega|kinshasa|nairobi|dar es salaam|kampala|london|paris)\b/.test(normalizeQuery(query.value));
     const close=button("stop-search",t("Fermer","Close"),"close");close.onclick=closeSearch;
     menu.replaceChildren(h("div",{class:"row"},h("b",{},t("Sites de Bujumbura","Bujumbura sites")),close));
-    if(liveQuery)menu.append(h("p",{},t("Seuls les scénarios simulés sont disponibles.","Only modeled scenarios are available.")));
-    if(!items.length||noCity)menu.append(h("p",{},t("Aucun résultat. ","No match. ")+unsupported+" ",unsupportedEmail));
+    if(intent){
+      menu.append(h("p",{role:"status"},answers[intent]));
+      if(intent==="change"){
+        const go=button("search-measures",t("Voir les mesures déjà simulées","See the measures already simulated"));
+        go.className="search-link";go.onclick=()=>planning("measures");menu.append(go);
+      }
+    }else if(!items.length||noCity)menu.append(h("p",{role:"status"},t("Aucun lieu trouvé. ","No place found. ")+(noCity?unsupported+" ":""),unsupportedEmail));
     else menu.append(...items.map(p=>{
       const row=locationRow(p,view,focus);
       row.dataset.place=p.id;
@@ -502,7 +519,14 @@ async function boot(){
     }));
   }
   query.onfocus=search;query.oninput=search;
-  query.onkeydown=e=>{if(e.key==="Enter")menu.querySelector<HTMLButtonElement>(".site")?.click();};
+  // Enter opens a place only when it is the single match; otherwise the visitor chooses from the list.
+  query.onkeydown=e=>{
+    if(e.key!=="Enter"&&e.key!=="ArrowDown")return;
+    const rows=menu.querySelectorAll<HTMLButtonElement>(".site");
+    if(!rows.length)return;
+    e.preventDefault();
+    if(e.key==="Enter"&&rows.length===1)rows[0].click();else rows[0].focus();
+  };
   $("find").onclick=()=>{search();query.focus();};
   $("places").onclick=()=>{query.value="";search();query.focus();};
   $("tour").onclick=()=>{
@@ -548,10 +572,8 @@ async function boot(){
     try{await navigator.clipboard.writeText(target.href);notify(t("Lien copié","Link copied"));}
     catch{dialog(t("Lien du scénario","Scenario link"),h("input",{readonly:true,value:target.href}));}
   };
-  if(desktop){
-    $("configure").onclick=()=>void edit();
-    $("export").onclick=()=>void exportResults().catch(issue);
-  }
+  if(simulator)$("configure").onclick=()=>void edit();
+  if(desktop)$("export").onclick=()=>void exportResults().catch(issue);
   consoleButton.onclick=()=>{consoleBox.hidden=!consoleBox.hidden;};
   $("home").onclick=()=>{scene?.home();resetProbe();inspect();};
   $("plus").onclick=()=>scene?.zoom(1.5);$("minus").onclick=()=>scene?.zoom(1/1.5);
@@ -561,7 +583,8 @@ async function boot(){
   bars(meta.rainMmh);
   loading();commit(view);
   const place=meta.places.find(p=>p.id===params.get("place"));
-  if(invalidLink||(!place&&params.has("place")))dialog(t("Lien indisponible","Unavailable link"),
+  if(oldLink)planning("measures",oldLink);
+  else if(invalidLink||(!place&&params.has("place")))dialog(t("Lien indisponible","Unavailable link"),
     h("p",{},t("Scénario affiché · ","Showing scenario · ")+label()+". "+unsupported),unsupportedEmail.cloneNode(true));
   else if(place)focus(place);
   else if(welcome&&scene){
