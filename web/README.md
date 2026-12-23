@@ -101,7 +101,7 @@ release. The key is only ever read on the server.
 The existing `buja-flood-twin` project uses `web` as its root directory. For the
 city viewer deployment, set `BUJA_VIEW=city` and pass a versioned `VITE_CITY_URL`
 as build environment values. The reviewed demo package is at
-`https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev/v20261217/city-20261222`.
+`https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev/v20261217/city-20261223`.
 Its city assets are independent of the map pilot's `current.json` pointer.
 
 Stage future packages under a fresh prefix. Verify scenario, terrain and solver
