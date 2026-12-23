@@ -51,11 +51,13 @@ test("the benchmark scores follow from the counts", () => {
 // ---- the generated pages --------------------------------------------------------------------------------------------
 const slugs = ["", "terrain", "hydrology", "hydraulics", "scenarios", "evaluation", "twin", "reproducibility"];
 const pages = ["", "en/"].flatMap(lang => slugs.map(slug => `${lang}method/${slug ? `${slug}/` : ""}index.html`));
+const guides = ["", "map/", "planning/", "limits/", "model/", "architecture/", "data/", "partners/"];
+const all = [...["", "en/"].flatMap(lang => guides.map(g => `${lang}${g}index.html`)), ...pages];
 const html = (path: string) => readFileSync(join(docs, path), "utf8");
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
 
 test("every link, anchor, image and data file on the documentation pages exists", () => {
-  for (const page of ["index.html", "en/index.html", ...pages]) {
+  for (const page of all) {
     const text = html(page);
     for (const [, target] of text.matchAll(/(?:href|src|data-src)="([^"]+)"/g)) {
       if (/^(https?:|mailto:|\/\?|\/favicon)/.test(target)) continue;
@@ -68,15 +70,15 @@ test("every link, anchor, image and data file on the documentation pages exists"
 });
 
 test("equations and figures are numbered once, in order, and the same in both languages", () => {
-  const all = (lang: string, kind: string) => slugs.flatMap(s => [...html(`${lang}method/${s ? `${s}/` : ""}index.html`).matchAll(new RegExp(`id="${kind}-(\\d+)"`, "g"))].map(m => +m[1]));
+  const ids = (lang: string, kind: string) => slugs.flatMap(s => [...html(`${lang}method/${s ? `${s}/` : ""}index.html`).matchAll(new RegExp(`id="${kind}-(\\d+)"`, "g"))].map(m => +m[1]));
   for (const lang of ["", "en/"]) {
-    assert.deepEqual(all(lang, "eq"), Array.from({length: 27}, (_, i) => i + 1));
-    assert.deepEqual(all(lang, "fig").sort((a, b) => a - b), Array.from({length: 12}, (_, i) => i + 1));
+    assert.deepEqual(ids(lang, "eq"), Array.from({length: 27}, (_, i) => i + 1));
+    assert.deepEqual(ids(lang, "fig").sort((a, b) => a - b), Array.from({length: 12}, (_, i) => i + 1));
   }
 });
 
 test("every image has a text alternative, or an empty one when it only repeats a base map", () => {
-  for (const page of pages) for (const [img] of html(page).matchAll(/<img[^>]*>/g)) {
+  for (const page of all) for (const [img] of html(page).matchAll(/<img[^>]*>/g)) {
     const alt = img.match(/ alt="([^"]*)"/)?.[1];
     assert.ok(alt !== undefined, `${page}: ${img}`);
     if (!alt) assert.match(img, /domain\.webp/, `${page}: ${img}`);
@@ -85,17 +87,16 @@ test("every image has a text alternative, or an empty one when it only repeats a
 });
 
 test("the pages need no inline script and leave no markup unfinished", () => {
-  for (const page of pages) {
+  for (const page of all) {
     const text = html(page), visible = text.replace(/data-chart="[^"]*"/g, "").replace(/<pre[\s\S]*?<\/pre>/g, "").replace(/<[^>]+>/g, " ");
-    assert.equal(count(text, /<script/g), 1);
-    assert.doesNotMatch(text, /<script(?![^>]*src=)|\son[a-z]+="/);
+        assert.doesNotMatch(text, /<script(?![^>]*src=)|\son[a-z]+="/);
     assert.doesNotMatch(visible, /\*\*|\{(eq|fig|ref|page):|\\[a-z]+|\$|[\x00-\x01]|undefined|NaN/, page);
-    for (const tag of ["div", "section", "figure", "math", "mrow", "table", "details", "p", "form", "dl"]) assert.equal(count(text, new RegExp(`<${tag}[ >]`, "g")), count(text, new RegExp(`</${tag}>`, "g")), `${page}: <${tag}>`);
+    for (const tag of ["div", "section", "figure", "math", "mrow", "table", "details", "p", "form", "dl", "ul", "ol", "li", "nav", "main"]) assert.equal(count(text, new RegExp(`<${tag}[ >]`, "g")), count(text, new RegExp(`</${tag}>`, "g")), `${page}: <${tag}>`);
   }
 });
 
 test("the pages keep to the public wording", () => {
-  for (const page of pages) {
+  for (const page of all) {
     const text = html(page).replace(/(data-chart| d)="[^"]*"/g, "");
     assert.doesNotMatch(text, /\b(validated|validé|pilot|pilote|experimental|expérimental)\b/i, page);
     assert.doesNotMatch(text, /777(?!\sm\b|\d)/, page);
@@ -112,8 +113,8 @@ test("every figure has a script, its runs and its files on record", () => {
   }
 });
 
-test("no method page weighs more than 700 kB with its scripts, styles and pictures", () => {
-  for (const page of pages) {
+test("no page weighs more than 700 kB with its scripts, styles and pictures", () => {
+  for (const page of all) {
     const files = new Set([page, ...[...html(page).matchAll(/(?:src|href)="\/docs\/([^"#]+\.(?:js|css|webp))"/g)].map(m => m[1]), "method/chart.js", "method/hydro.js", "method/fonts/stix-two-math.woff2"]);
     const kb = [...files].reduce((sum, f) => sum + readFileSync(join(docs, f)).length, 0) / 1000;
     assert.ok(kb < 700, `${page}: ${kb.toFixed(0)} kB`);

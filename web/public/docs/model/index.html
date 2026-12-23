@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le modèle en bref · Buja Flood Twin</title>
+<meta name="description" content="Ce qui entre dans le calcul, et ce qui le rendra plus précis.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/docs/docs.css">
+<link rel="alternate" hreflang="en" href="/docs/en/model/">
+<script type="module" src="/docs/nav.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Aller au contenu</a>
+<header class="top"><div>
+<button type="button" class="menu" popovertarget="tree">Plan</button>
+<a class="brand" href="/docs/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3z M6 14q2-2 4 0t4 0t4 0 M6 10q2-2 4 0t4 0t4 0"/></svg><b>Buja Flood Twin</b><span>Documentation</span></a>
+<button type="button" class="find" aria-label="Rechercher" aria-keyshortcuts="/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><span>Rechercher</span><kbd>/</kbd></button>
+<nav aria-label="Liens du site"><a class="to-map" href="/?lang=fr">Carte 3D</a><a href="/docs/en/model/" lang="en" hreflang="en">English</a></nav>
+</div></header>
+<div class="page">
+<nav id="tree" class="tree" popover aria-label="Plan de la documentation"><ul><li><p>Utiliser la carte</p><ul><li><a href="/docs/map/">Lire la carte</a></li><li><a href="/docs/planning/">Comparer des mesures</a></li><li><a href="/docs/limits/">Vérifications et limites</a></li></ul></li><li><p>Comment Servunt a construit le jumeau</p><ul><li><a href="/docs/model/" aria-current="page">Le modèle en bref</a><ul><li><a href="#parts">Ce qui entre dans le calcul</a></li><li><a href="#limits">Limites</a></li></ul></li><li><a href="/docs/method/">Vue d’ensemble</a></li><li><a href="/docs/method/terrain/">Données et relief</a></li><li><a href="/docs/method/hydrology/">Hydrologie</a></li><li><a href="/docs/method/hydraulics/">Hydraulique</a></li><li><a href="/docs/method/scenarios/">Scénarios et exposition</a></li><li><a href="/docs/method/evaluation/">Évaluation et limites</a></li><li><a href="/docs/method/twin/">Jumeau 3D</a></li><li><a href="/docs/method/reproducibility/">Reproductibilité</a></li></ul></li><li><p>Système et projet</p><ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/data/">Données et crédits</a></li><li><a href="/docs/partners/">Travailler avec nous</a></li></ul></li></ul><a class="to-map" href="/?lang=fr">Ouvrir la carte 3D</a></nav>
+<main id="content" tabindex="-1">
+<nav class="crumb" aria-label="Fil d’Ariane"><ol><li><a href="/docs/">Documentation</a></li><li>Comment Servunt a construit le jumeau</li><li aria-current="page">Le modèle en bref</li></ol></nav>
+<h1>Le modèle en bref</h1><p class="lead">Ce qui entre dans le calcul, et ce qui le rendra plus précis.</p>
+<section id="parts"><h2>Ce qui entre dans le calcul</h2><p>Chaque résultat est calculé à l’avance avec SFINCS, un solveur libre de Deltares. Le site ne fait que l’afficher.</p><table><thead><tr><th scope="col">Élément</th><th scope="col">Ce qui est utilisé</th><th scope="col">Ce qui l’affinera</th></tr></thead><tbody><tr><td data-l="Élément">Grille</td><td data-l="Ce qui est utilisé">Cellules de 20 m sur 28 × 20 km ; une sous-grille de 5 m porte les canaux</td><td data-l="Ce qui l’affinera">Des zones à maille de 5 m pour les rues étroites</td></tr><tr><td data-l="Élément">Sol</td><td data-l="Ce qui est utilisé">Relief satellite Copernicus GLO-30, abaissé sous les bâtiments et les arbres</td><td data-l="Ce qui l’affinera">Un levé lidar ou drone, pour les détails de moins de 60 à 100 m</td></tr><tr><td data-l="Élément">Pluie</td><td data-l="Ce qui est utilisé">Pluies de projet tirées d’ERA5</td><td data-l="Ce qui l’affinera">Les relevés des pluviomètres locaux</td></tr><tr><td data-l="Élément">Rivières</td><td data-l="Ce qui est utilisé">35 apports de pluie sur environ 1 146 km² de bassins ; la Rusizi à débit constant (GloFAS)</td><td data-l="Ce qui l’affinera">Des relevés de débit : le gain le plus important</td></tr><tr><td data-l="Élément">Lac</td><td data-l="Ce qui est utilisé">Niveau du Tanganyika par altimétrie satellite</td><td data-l="Ce qui l’affinera">Le rattachement des échelles locales à la même référence</td></tr><tr><td data-l="Élément">Caniveaux</td><td data-l="Ce qui est utilisé">Canaux principaux, fossés de route et collecteurs de huit quartiers centraux</td><td data-l="Ce qui l’affinera">Des mesures de terrain, à la place des tailles types</td></tr><tr><td data-l="Élément">Bâtiments et habitants</td><td data-l="Ce qui est utilisé">Environ 211 000 emprises en données ouvertes ; WorldPop 2020</td><td data-l="Ce qui l’affinera">Une cartographie complétée dans les îlots denses</td></tr></tbody></table><p><a class="button" href="/docs/method/">Comment Servunt a construit le jumeau</a></p><p class="note">Huit pages pour les chercheurs et les curieux : données, équations, scénarios, comparaison, images et fichiers à télécharger.</p></section><section id="limits"><h2>Limites</h2><p>Ces résultats sont des scénarios modélisés, pas encore calibrés sur des crues mesurées. <a href="/docs/limits/">Ce qu’il faut savoir avant d’utiliser un chiffre</a></p></section>
+<nav class="around" aria-label="Suite de la lecture"><a rel="prev" href="/docs/limits/"><small>Page précédente</small>Vérifications et limites</a><a rel="next" href="/docs/method/"><small>Page suivante</small>Vue d’ensemble</a></nav>
+</main>
+</div>
+<footer><div><p>Réalisé par Servunt Burundi, enregistrée au Burundi. Mis à jour en décembre 2026 · données v20261217.</p><p>Résultats modélisés. Les alertes officielles viennent de l’IGEBU et de la protection civile.</p></div></footer>
+</body>
+</html>

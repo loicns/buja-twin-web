@@ -6,22 +6,16 @@ pipelines/method/figures.py from the runs; those typed here are in docs/METHODS.
 import json
 import sys
 
+from docs_shell import TITLES
 from method_kit import CODE, CSS, DATA, METHOD, WEB, Doc, T, load, glue
 from method_pages_2 import evaluation, reproducibility, scenarios, twin
 
 sys.path.insert(0, str(WEB.parent / "pipelines" / "method"))
 from worked_example import inflow  # noqa: E402
 
-PAGES = {
-    "overview": {"slug": "", "title": T("Vue d’ensemble", "Overview")},
-    "terrain": {"slug": "terrain", "title": T("Données et relief", "Data and terrain")},
-    "hydrology": {"slug": "hydrology", "title": T("Hydrologie", "Hydrology")},
-    "hydraulics": {"slug": "hydraulics", "title": T("Hydraulique", "Hydraulics")},
-    "scenarios": {"slug": "scenarios", "title": T("Scénarios et exposition", "Scenarios and exposure")},
-    "evaluation": {"slug": "evaluation", "title": T("Évaluation et limites", "Evaluation and limits")},
-    "twin": {"slug": "twin", "title": T("Jumeau 3D", "3D twin")},
-    "reproducibility": {"slug": "reproducibility", "title": T("Reproductibilité", "Reproducibility")},
-}
+PAGES = {key: {"slug": slug, "title": TITLES[f"method/{slug}".rstrip("/")]} for key, slug in (
+    ("overview", ""), ("terrain", "terrain"), ("hydrology", "hydrology"), ("hydraulics", "hydraulics"),
+    ("scenarios", "scenarios"), ("evaluation", "evaluation"), ("twin", "twin"), ("reproducibility", "reproducibility"))}
 EQS = {k: (i + 1, page) for i, (k, page) in enumerate(
     [(k, "terrain") for k in ("ground", "rough")]
     + [(k, "hydrology") for k in ("gumbel", "hyet", "retention", "runoff", "kirpich", "nrcs", "tc", "delay", "uhpeak", "uh", "conv")]
@@ -475,14 +469,14 @@ LEAD = {
 }
 
 
-def write(maps):
+def write():
+    """Write the style sheet and the figure record, and return {(lang, path): (title, html)}."""
     from method_pages_2 import PROVENANCE
     (METHOD / "method.css").write_text(CSS, encoding="utf-8")
     (DATA / "figures.json").write_text(json.dumps([{"figure": FIGS[k][0], "page": FIGS[k][1], **v} for k, v in PROVENANCE.items()], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    out = {}
     for lang in ("fr", "en"):
         for key, build in BUILD.items():
             d = Doc(lang, EQS, FIGS, REFS, PAGES)
-            html = d.frame(key, LEAD[key], build(d), maps[lang])
-            out = WEB / "public" / d.href(key).strip("/") / "index.html"
-            out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(glue(html, lang), encoding="utf-8")
+            out[lang, f"method/{PAGES[key]['slug']}".rstrip("/")] = (PAGES[key]["title"][lang], glue(d.frame(key, LEAD[key], build(d)), lang))
+    return out

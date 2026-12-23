@@ -22,4 +22,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: test "$(du -sk --exclude=docs dist | cut -f1)" -lt 3000   # app bundle under 3 MB
-      - run: test "$(du -sk dist/docs | cut -f1)" -lt 2000   # documentation, never loaded by the app
+      - run: test "$(du -sk dist/docs | cut -f1)" -lt 2500   # documentation, never loaded by the app

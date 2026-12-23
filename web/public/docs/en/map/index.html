@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading the map · Buja Flood Twin</title>
+<meta name="description" content="What the colours, the three scenarios and the buttons show.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/docs/docs.css">
+<link rel="alternate" hreflang="fr" href="/docs/map/">
+<script type="module" src="/docs/nav.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div>
+<button type="button" class="menu" popovertarget="tree">Contents</button>
+<a class="brand" href="/docs/en/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3z M6 14q2-2 4 0t4 0t4 0 M6 10q2-2 4 0t4 0t4 0"/></svg><b>Buja Flood Twin</b><span>Documentation</span></a>
+<button type="button" class="find" aria-label="Search" aria-keyshortcuts="/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><span>Search</span><kbd>/</kbd></button>
+<nav aria-label="Site links"><a class="to-map" href="/?lang=en">3D map</a><a href="/docs/map/" lang="fr" hreflang="fr">Français</a></nav>
+</div></header>
+<div class="page">
+<nav id="tree" class="tree" popover aria-label="Documentation contents"><ul><li><p>Using the map</p><ul><li><a href="/docs/en/map/" aria-current="page">Reading the map</a><ul><li><a href="#storms">The three scenarios</a></li><li><a href="#use">Using the 3D view</a></li><li><a href="#limits">Limits</a></li></ul></li><li><a href="/docs/en/planning/">Comparing measures</a></li><li><a href="/docs/en/limits/">Checks and limits</a></li></ul></li><li><p>How Servunt built the flood twin</p><ul><li><a href="/docs/en/model/">The model in brief</a></li><li><a href="/docs/en/method/">Overview</a></li><li><a href="/docs/en/method/terrain/">Data and terrain</a></li><li><a href="/docs/en/method/hydrology/">Hydrology</a></li><li><a href="/docs/en/method/hydraulics/">Hydraulics</a></li><li><a href="/docs/en/method/scenarios/">Scenarios and exposure</a></li><li><a href="/docs/en/method/evaluation/">Evaluation and limits</a></li><li><a href="/docs/en/method/twin/">3D twin</a></li><li><a href="/docs/en/method/reproducibility/">Reproducibility</a></li></ul></li><li><p>System and project</p><ul><li><a href="/docs/en/architecture/">Architecture</a></li><li><a href="/docs/en/data/">Data and credits</a></li><li><a href="/docs/en/partners/">Work with us</a></li></ul></li></ul><a class="to-map" href="/?lang=en">Open the 3D map</a></nav>
+<main id="content" tabindex="-1">
+<nav class="crumb" aria-label="Breadcrumb"><ol><li><a href="/docs/en/">Documentation</a></li><li>Using the map</li><li aria-current="page">Reading the map</li></ol></nav>
+<h1>Reading the map</h1><p class="lead">What the colours, the three scenarios and the buttons show.</p>
+<p>Buja Flood Twin shows, in 3D and in a web browser, how rain, the rivers and Lake Tanganyika could flood Bujumbura. Three modelled storms play in half-hour steps.</p><figure><img src="/docs/img/city.webp" width="1280" height="724" loading="lazy" alt="3D view of Bujumbura with modelled water depths"><figcaption>Highest modelled water depth during storm S2, seen from the lake. Yellow: 0.1 m or more; orange: 0.5 m; red: 1.5 m.</figcaption></figure><section id="storms"><h2>The three scenarios</h2><table><thead><tr><th scope="col">Scenario</th><th scope="col">Rain</th><th scope="col">Lake (EGM2008)</th><th scope="col">Rusizi</th></tr></thead><tbody><tr><td data-l="Scenario">S1 · frequent storm, 1-in-10 chance a year</td><td data-l="Rain">64.6 mm in 6 h</td><td data-l="Lake (EGM2008)">772.50 m</td><td data-l="Rusizi">294 m³/s</td></tr><tr><td data-l="Scenario">S2 · severe storm, 1-in-100 chance a year</td><td data-l="Rain">100.4 mm in 6 h</td><td data-l="Lake (EGM2008)">772.50 m</td><td data-l="Rusizi">294 m³/s</td></tr><tr><td data-l="Scenario">S3 · high lake, long rain</td><td data-l="Rain">162.5 mm in 8 h</td><td data-l="Lake (EGM2008)">772.95 m</td><td data-l="Rusizi">294 m³/s</td></tr></tbody></table><p>S3 floods the largest area but is not the worst case everywhere: its rain is spread out, and some places are deeper in S2.</p></section><section id="use"><h2>Using the 3D view</h2><ol><li>Choose S1, S2 or S3 at the bottom of the screen, then press play. “Peak” shows the highest value at each point.</li><li>Open “Places” and look for a bridge, a school or a health centre to see the water depth hour by hour.</li><li>“Compare” puts the three scenarios side by side.</li><li>“Planning” shows the buildings reached and the modelled effect of changes to drains.</li><li>The download button exports the figures (CSV) and a report (PDF).</li></ol><p><a class="button" href="/?lang=en">Open the 3D map</a> <a href="/?lang=en&amp;scenario=s2&amp;minute=240&amp;place=bridge-ntahangwa-rn5">Example: the Ntahangwa bridge on the RN5</a></p><p class="note">The 3D view needs a recent browser. It works better on a computer than on a phone.</p></section><section id="limits"><h2>Limits</h2><p>These results are modelled scenarios, not yet calibrated against measured floods. <a href="/docs/en/limits/">What to know before you use a number</a></p></section>
+<nav class="around" aria-label="Continue reading"><a rel="next" href="/docs/en/planning/"><small>Next page</small>Comparing measures</a></nav>
+</main>
+</div>
+<footer><div><p>Built by Servunt Burundi, registered in Burundi. Updated December 2026 · data v20261217.</p><p>Modelled results. Official warnings come from IGEBU and civil protection.</p></div></footer>
+</body>
+</html>
