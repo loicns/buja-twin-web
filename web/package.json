@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && BUJA_VIEW=city VITE_STUDIO=1 vite build --outDir ../dist/demo-app --emptyOutDir",
     "preview": "vite preview --port 5173 --strictPort",
     "test": "node --test tests/*.test.ts"
   },

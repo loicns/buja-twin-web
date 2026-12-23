@@ -159,6 +159,29 @@ not enter the scenario list, the priority rank or the headline numbers (`pipelin
 - **Metre probe:** value-encoded depth tiles (cm = R x 256 + G) for the lab runs and S1–S3, so the app can read a depth
   in metres anywhere, not only a class.
 
+## Design studio: drafts for one zone (local demonstration)
+
+The studio (`web/studio.html`) computes a drawn wall, road, drain, pond, building or culvert in a **2 km zone at 5 m**. The
+whole city is not run again: the zone's edge takes its water levels, upstream runoff and storm-drain flows from the finished
+S1, S2 or S3 city run (`pipelines/zones.py`).
+
+- **Draft:** `web/src/zone/engine.ts` runs on the user's graphics card (WebGPU). It uses the published equations of SFINCS 2.5
+  on a regular grid: local inertia with first-order upwind advection, viscosity, Manning friction, curve-number losses,
+  one-way pipes and the weakly reflective edge.
+- **Full model:** `tools/zone_runner.py` runs SFINCS 2.5 in Docker on the same grid, forcing and drawing. It listens on this
+  computer only. One job folder is one run, so a cloud worker could take the same folder later.
+- **Drawings:** `web/src/zone/design.ts` changes the ground, roughness and pipes once, and both models read the result. A drain
+  narrower than a cell keeps its real section and full flow. A culvert is computed full, so its flow is a maximum.
+- **Checks:** `web/zone-check.html` (development only) tests still water, rain volume, losses, uniform flow, edges with a pipe
+  and a slanted wall, then compares a zone with a finished SFINCS job.
+- **Agreement, draft against full model** (S2, 6 h, no drawing, area at 0.10 m or more, compared at several times between 90 and
+  360 minutes): the two share at least 96 % of the wet area in Buyenzi and Buterere and 98 % in Kinama. With a 1.4 km wall in
+  Buyenzi, rises and falls of 5 cm or more have the same sign on 154 ha and opposite signs on 0.4 ha.
+- **Agreement, 5 m zone against the 20 m city run** (both SFINCS, S2, 360 minutes): 84 % in Buyenzi, 91 % in Buterere and 60 %
+  in Kinama, where the zone holds 59 % more water. Use the Kinama zone to compare drawings, not to read a depth.
+- **Limits:** 5 m cells do not add survey detail, because the terrain comes from a 30 m satellite product. The edge does not
+  react to a design, so results near it are less reliable. Agreement between the two models says nothing about a real flood.
+
 ## Vegetation per neighbourhood (descriptive)
 
 `canopy_pct`: share of the cell's ground under canopy 2 m or taller, from the 1 m Meta and WRI canopy height map,

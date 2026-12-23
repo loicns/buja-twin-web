@@ -38,6 +38,8 @@ export const desktop=!(navigator.maxTouchPoints>0 && (/iPhone|Android|iPad|Mobil
 /** Local builds only (VITE_SIMULATOR=1). The public build leaves the solver out. */
 declare const __SIMULATOR__:boolean;
 export const simulator=__SIMULATOR__&&desktop;
+/** The design studio is a separate local page (VITE_STUDIO=1). */
+declare const __STUDIO__:boolean;
 
 export function scenarioName(id:ScenarioId){
   return id==="s1"?t("Pluie décennale","10-year rain"):
@@ -57,6 +59,7 @@ export function shell(base:string){
   const nav=h("header",{},title,search,h("div",{id:"actions"},
     button("tour",t("Guide","Guide"),"tour",true),
     button("planning",t("Planification","Planning"),"plan",true),
+    __STUDIO__&&desktop?button("studio",t("Atelier","Studio"),"settings",true):null,
     button("photo",t("Vue Blender","Blender view"),"photo"),
     button("share",t("Copier le lien","Copy link"),"share"),
     button("language",en?"FR":"EN")));
@@ -101,6 +104,7 @@ export function shell(base:string){
     try{localStorage.setItem("lang",en?"fr":"en");}catch{/* URL carries the preference. */}
     const url=new URL(location.href);url.searchParams.set("lang",en?"fr":"en"); location.assign(url);
   };
+  if(__STUDIO__&&desktop)$("studio").onclick=()=>location.assign("/studio.html?lang="+lang);
   $("photo").onclick=()=>dialog(t("Référence Blender","Blender reference"),
     h("img",{src:base+"/orbit-reference.jpg",alt:"Bujumbura · Blender",class:"photo"}),
     h("p",{},t("Première image du survol Blender historique. Les hauteurs d’eau se lisent dans la maquette interactive.","First frame of the historical Blender orbit. Read scenario depths in the interactive model.")));

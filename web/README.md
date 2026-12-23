@@ -50,6 +50,18 @@ Links from the former map (`lab`, `xp`, `rs`, `cmp`) open this tab.
 Run it with `VITE_SIMULATOR=1 BUJA_VIEW=city npm run dev`. Never set that variable on a public build. Comparisons with
 an archive include differences between the two solvers.
 
+## Design studio (local)
+
+```bash
+.venv/bin/python pipelines/zones.py --out dist/zones   # once: cut the zones from the finished city runs
+npm --prefix web run build:demo                        # city view and studio, into dist/demo-app
+open tools/bujumbura-demo.command                      # viewer on 5174, and the SFINCS runner on 5190 if Docker is on
+```
+
+For development: `VITE_STUDIO=1 BUJA_VIEW=city npm run dev`, then `/studio.html`. `/zone-check.html` checks the engine against
+known answers. `VITE_STUDIO` adds the studio to a build: leave it unset for the public site. The runner accepts requests from this
+computer only, one job at a time, and reuses finished jobs. See "Design studio" in [METHODS.md](../docs/METHODS.md).
+
 ## Map pilot
 
 Vite + TypeScript + MapLibre GL 5 + PMTiles. No framework and no backend: the app reads the data release
