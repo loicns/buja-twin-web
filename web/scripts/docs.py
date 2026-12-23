@@ -2,10 +2,13 @@
 """Write the public documentation, public/docs/ (French) and public/docs/en/ (English), from one table.
 
 Run from web/: python3 scripts/docs.py. Edit this script, not the HTML. Figures come from docs/METHODS.md,
-docs/LIMITATIONS.md, docs/DATA_LICENSES.md and the published lab.json of release v20261217.
+docs/LIMITATIONS.md, docs/DATA_LICENSES.md and the published lab.json of release v20261217. The section "How Servunt
+built the flood twin" (public/docs/method/ and en/method/) is written by method_pages.py; its charts need node.
 """
 from html import escape
 from pathlib import Path
+
+from method_pages import write as write_method
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "docs"
 CONTACT = "support@servunt.com"
@@ -49,7 +52,7 @@ def page(lang):
            "pourraient inonder Bujumbura. Trois pluies modélisées se jouent par pas de 30 minutes.",
            "Buja Flood Twin shows, in 3D and in a web browser, how rain, the rivers and Lake Tanganyika could flood "
            "Bujumbura. Three modelled storms play in half-hour steps.")
-         + figure("city.jpg", 1535, 868, T("Vue 3D de Bujumbura avec les hauteurs d’eau modélisées", "3D view of Bujumbura with modelled water depths"),
+         + figure("city.webp", 1280, 724, T("Vue 3D de Bujumbura avec les hauteurs d’eau modélisées", "3D view of Bujumbura with modelled water depths"),
                   T("Hauteur d’eau maximale modélisée pendant la pluie S2, vue depuis le lac. Jaune : 0,1 m ou plus ; orange : 0,5 m ; rouge : 1,5 m.",
                     "Highest modelled water depth during storm S2, seen from the lake. Yellow: 0.1 m or more; orange: 0.5 m; red: 1.5 m."))
          + table([T("Scénario", "Scenario"), T("Pluie", "Rain"), T("Lac (EGM2008)", "Lake (EGM2008)"), T("Rusizi", "Rusizi")], [
@@ -92,7 +95,10 @@ def page(lang):
               T("Des mesures de terrain, à la place des tailles types", "Field measurements, in place of typical sizes")],
              [T("Bâtiments et habitants", "Buildings and people"), T("Environ 211 000 emprises en données ouvertes ; WorldPop 2020", "About 211,000 open-data footprints; WorldPop 2020"),
               T("Une cartographie complétée dans les îlots denses", "Fuller mapping in dense blocks")],
-         ])),
+         ])
+         + f'<p><a class="button" href="/docs/{"en/" if lang == "en" else ""}method/">{e(T("Comment Servunt a construit le jumeau", "How Servunt built the flood twin"))}</a></p>'
+         + p("Huit pages pour les chercheurs et les curieux : données, équations, scénarios, comparaison, images et fichiers à télécharger.",
+             "Eight pages for researchers and the curious: data, equations, scenarios, comparison, pictures and files to download.", "note")),
         ("measures", T("Comparer des mesures : qui gagne, qui reçoit plus d’eau ?", "Comparing measures: who gains, and who gets more water?"),
          p(f"Dans une expérience, des caniveaux ont été ajoutés le long des rues résidentielles de la plaine nord, pour la pluie "
            f"à 1 chance sur 100. Les bâtiments avec au moins 0,5 m d’eau passent de {number(3268)} à {number(3121)}. "
@@ -108,8 +114,8 @@ def page(lang):
          "<h3>" + e(T("Ce qui est vérifié", "What has been checked")) + "</h3>" + ul(
              T("La même pluie peut être rejouée en changeant une seule chose à la fois.", "The same storm can be repeated with one change at a time."),
              T("Les données et les hypothèses de chaque calcul sont notées.", "Inputs and assumptions are written down for every run."),
-             T("Pour le lac haut et la pluie longue, comparé à la carte modélisée de Copernicus (EMSN191), le recouvrement des terres inondées (CSI) est de 0,57, le taux de détection de 0,77 et la proportion de fausses alarmes de 0,32. C’est une comparaison entre deux modèles indépendants.",
-               "For the high lake and long rain, compared with the modelled Copernicus map (EMSN191), the overlap of flooded land (CSI) is 0.57, the hit rate 0.77 and the false-alarm ratio 0.32. This compares two independent models."))
+             T("Pour le lac haut et la pluie longue, comparé à la carte modélisée de Copernicus (EMSN191), le recouvrement des terres inondées (CSI) est de 0,57, le taux de détection de 0,77 et la proportion de fausses alarmes de 0,32. C’est une comparaison entre deux modèles séparés, qui partagent une partie de leurs données d’entrée.",
+               "For the high lake and long rain, compared with the modelled Copernicus map (EMSN191), the overlap of flooded land (CSI) is 0.57, the hit rate 0.77 and the false-alarm ratio 0.32. This compares two separate models that share some inputs."))
          + "<h3>" + e(T("À savoir avant d’utiliser un chiffre", "Before you use a number")) + "</h3>" + ul(
              T("Les résultats sont des scénarios modélisés, pas encore calibrés sur des crues mesurées.",
                "Results are modelled scenarios, not yet calibrated against measured floods."),
@@ -123,7 +129,7 @@ def page(lang):
            "Sa carte graphique calcule une esquisse, puis SFINCS vérifie le même dessin.",
            "An engineer draws a wall, raised road, drain, pond, building or culvert in a 2 km zone with 5 m cells. "
            "Their graphics card computes a draft, then SFINCS checks the same drawing.")
-         + figure("studio.jpg", 1280, 726, T("Écran de l’atelier sur la zone de Buterere", "The studio screen on the Buterere zone"),
+         + figure("studio.webp", 1120, 635, T("Écran de l’atelier sur la zone de Buterere", "The studio screen on the Buterere zone"),
                   T("L’atelier sur Buterere, situation présente. Il n’est pas encore en ligne : il sert en séances accompagnées.",
                     "The studio on Buterere, present situation. It is not online yet: it is used in guided sessions."))
          + p("Les cellules de 5 m n’ajoutent aucun détail de levé : le relief reste celui d’un produit satellite à 30 m.",
@@ -237,4 +243,5 @@ if __name__ == "__main__":
     (OUT / "index.html").write_text(page("fr"), encoding="utf-8")
     (OUT / "en" / "index.html").write_text(page("en"), encoding="utf-8")
     (OUT / "docs.css").write_text(CSS, encoding="utf-8")
+    write_method(MAP)
     print(f"wrote {OUT}")

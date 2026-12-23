@@ -1,7 +1,8 @@
 # Methods
 
 A screening-level flood exposure analysis for Bujumbura. Everything is **modelled** (pilot version); see
-[LIMITATIONS.md](LIMITATIONS.md).
+[LIMITATIONS.md](LIMITATIONS.md). The equations, figures and a worked example are on the public pages at
+`/docs/method/` (French) and `/docs/en/method/` (English).
 
 ## Area
 
@@ -37,7 +38,7 @@ Outlook drivers (`o_<lake>_<rusizi>_<rain>` in `catalog.json`):
 | Rusizi | `normal` 294 m³/s (median daily flow), `annual_max` 551 m³/s (median annual maximum), `record` 1,025 m³/s (2016, the largest); GloFAS v4 reanalysis 1997–2022 |
 | Rain | `r0` none, `r10` 64.6 mm in 6 h, `r100` 100.4 mm in 6 h (ERA5 design storms, as S1 / S2) |
 
-SFINCS 2.0 (hydromt-sfincs 2.0.0) at 20 m, rivers included, every run with the same set-up (lab
+SFINCS 2.5.0 (built with hydromt-sfincs 2.0.0) at 20 m, rivers included, every run with the same set-up (lab
 `scripts/flood/run_sfincs_scenario.py --domain w744 --dem glo30_morph_nosat --manning-file
 mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows central --channels rivers_roads
 --collectors assumed`):
@@ -47,7 +48,8 @@ mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows 
   The lake is flat at 770.0 m; the solver puts a synthetic 768 m bed under open water.
 - **Rivers:** 35 rain-fed inflows (the 28 of earlier releases, unchanged, plus 7 small basins on the plain and the DR
   Congo hills west of the Rusizi), basins drawn by D8 routing on Copernicus GLO-90. SCS runoff; time of concentration
-  the mean of Kirpich and the NRCS lag equation; the storm moves across the basins at 20 km/h, so peaks arrive in turn.
+  the geometric mean of Kirpich and the NRCS lag equation; the storm moves across the basins at 20 km/h, so peaks
+  arrive in turn.
 - **Rusizi:** a boundary river, not an SCS basin (its catchment reaches Lake Kivu, outside the terrain data). It enters
   at the north edge on the OpenStreetMap main channel (D8 on the flat delta put it 1.7 km west, on the small border
   branch) at a **constant** discharge for the whole run. After 12 h of initialization with the Rusizi and lake alone,
@@ -60,7 +62,8 @@ mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows 
   channel traced downhill. The main Rusizi is 70 m wide (open water measured along it in ESA WorldCover 2021: 71–81 m)
   and 3 m deep (assumed); the Petite Rusizi, the border branch past Gatumba, 10 m by 1.5 m (assumed; WorldCover sees
   almost no open water there). Assumed underground collectors in eight central quarters (four documented, four assumed)
-  are one-way SFINCS drainage links to the nearest river, sized for 30 mm/h. Sources and assumptions:
+  are 320 one-way SFINCS drainage links, 253 to a river and 67 to the lake. Their coefficient comes from 30 mm/h of
+  rain on a 200 m square, but the flow is Q = 0.333·√Δh, so that rate holds only at 1 m of head. Sources and assumptions:
   `buja_flood_forecast/06_validation_and_reports/drainage_rebuild/drainage_and_inflow_rebuild.md`.
 - **Roughness:** measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18;
   roads 0.020; elsewhere 0.035. The new strip uses the same rules on the same sources (lab

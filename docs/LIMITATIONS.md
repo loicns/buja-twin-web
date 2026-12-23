@@ -67,8 +67,9 @@ Read this before quoting any number from the map.
   OpenStreetMap maps 3 buildings west of 748.3 km, so counts on the border strip are a lower bound.
 - **Drainage is approximate.** Rivers, canals and OpenStreetMap drains are cut into the ground with assumed widths and
   depths; main roads get assumed side drains (caniveaux); eight central quarters get assumed underground collectors
-  (30 mm/h design rate) that empty into the nearest river. None of it is surveyed, and no culvert is modelled. The
-  terrain cannot hold anything narrower than about 60 to 100 m, so small drains only exist through these assumptions.
+  (coefficient from a 30 mm/h rain, a rate reached only at 1 m of head) that empty into a river or the lake. None of
+  it is surveyed, and no culvert is modelled. The terrain cannot hold anything narrower than about 60 to 100 m, so
+  small drains only exist through these assumptions.
 - **People are approximate.** WorldPop 2020 shared by floor area; it can misplace people in informal areas. Round
   published counts to hundreds. Building heights are missing for some buildings and capped at 10 storeys.
 - **Neighbourhoods are approximate** Voronoi cells, not administrative boundaries. The two cells named Mutimbuzi (a town
