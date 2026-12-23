@@ -1,0 +1,3 @@
+stix-two-math.woff2 is a subset (Latin, Greek and the operators used on these pages) of STIX Two Math 2.13.
+Copyright 2001-2021 The STIX Fonts Project Authors (https://github.com/stipub/stixfonts)
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

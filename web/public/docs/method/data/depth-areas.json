@@ -1,0 +1,32 @@
+{
+ "area": "Burundi land, open lake excluded, 10 m cells",
+ "scenarios": {
+  "s1": {
+   "run_id": "ow_2024_normal_r10",
+   "km2_at_or_above_m": {
+    "0.1": 58.09,
+    "0.15": 48.59,
+    "0.5": 19.5,
+    "1.5": 2.7
+   }
+  },
+  "s2": {
+   "run_id": "ow_2024_normal_r100",
+   "km2_at_or_above_m": {
+    "0.1": 88.32,
+    "0.15": 75.98,
+    "0.5": 35.72,
+    "1.5": 6.43
+   }
+  },
+  "s3": {
+   "run_id": "ow_s3_benchmark",
+   "km2_at_or_above_m": {
+    "0.1": 111.25,
+    "0.15": 99.97,
+    "0.5": 55.62,
+    "1.5": 10.52
+   }
+  }
+ }
+}

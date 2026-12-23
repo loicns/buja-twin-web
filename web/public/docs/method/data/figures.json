@@ -1,0 +1,195 @@
+[
+ {
+  "figure": 1,
+  "page": "overview",
+  "script": "pipelines/method/figures.py",
+  "function": "domain_base, study",
+  "runs": [],
+  "sources": [
+   "buja_flood_forecast/02_processed/terrain/dem_glo30_morph_10m_nosat_w744.tif",
+   "buja_flood_forecast/02_processed/hydrology/inflow_points_glo30_w744.geojson"
+  ],
+  "files": [
+   "img/domain.webp",
+   "data/map-domain.json"
+  ]
+ },
+ {
+  "figure": 2,
+  "page": "overview",
+  "script": "web/scripts/method_pages.py",
+  "function": "overview",
+  "runs": [
+   "ow_2024_normal_r100"
+  ],
+  "sources": [
+   "buja_flood_forecast/04_models/sfincs/runs/ow_2024_normal_r100/run.json"
+  ],
+  "files": [
+   "data/runs.json"
+  ],
+  "note": "diagram"
+ },
+ {
+  "figure": 3,
+  "page": "terrain",
+  "script": "pipelines/method/figures.py",
+  "function": "terrain",
+  "runs": [],
+  "sources": [
+   "buja_flood_forecast/02_processed/terrain/glo30_dsm_10m_nosat_w744.tif",
+   "buja_flood_forecast/02_processed/terrain/dem_glo30_morph_10m_nosat_w744.tif"
+  ],
+  "files": [
+   "img/terrain-before.webp",
+   "img/terrain-after.webp",
+   "data/terrain-cuts.json"
+  ]
+ },
+ {
+  "figure": 4,
+  "page": "hydraulics",
+  "script": "pipelines/method/figures.py",
+  "function": "subgrid",
+  "runs": [
+   "ow_2024_normal_r100"
+  ],
+  "sources": [
+   "buja_flood_forecast/04_models/sfincs/runs/ow_2024_normal_r100/sfincs_subgrid.nc"
+  ],
+  "files": [
+   "data/subgrid-cell.json"
+  ],
+  "note": "diagram with real values"
+ },
+ {
+  "figure": 5,
+  "page": "hydrology",
+  "script": "pipelines/method/figures.py",
+  "function": "study, hydrology",
+  "runs": [
+   "ow_2024_normal_r10",
+   "ow_2024_normal_r100"
+  ],
+  "sources": [
+   "buja_flood_forecast/02_processed/hydrology/inflow_basins_glo30_w744.tif",
+   "buja_flood_forecast/04_models/sfincs/runs/<run>/inputs/inflows_m3s.csv"
+  ],
+  "files": [
+   "img/region.webp",
+   "data/map-region.json",
+   "data/hydrology.json"
+  ]
+ },
+ {
+  "figure": 6,
+  "page": "scenarios",
+  "script": "pipelines/method/figures.py",
+  "function": "depths",
+  "runs": [
+   "ow_2024_normal_r10",
+   "ow_2024_normal_r100",
+   "ow_s3_benchmark"
+  ],
+  "sources": [
+   "buja_flood_forecast/04_models/sfincs/runs/<run>/max_water_depth_10m.tif"
+  ],
+  "files": [
+   "img/depth-s1.webp",
+   "img/depth-s2.webp",
+   "img/depth-s3.webp",
+   "data/depth-areas.json"
+  ]
+ },
+ {
+  "figure": 7,
+  "page": "scenarios",
+  "script": "pipelines/method/figures.py",
+  "function": "places",
+  "runs": [
+   "ow_2024_normal_r100"
+  ],
+  "sources": [
+   "buja-twin-web release v20261217, city/s2.json"
+  ],
+  "files": [
+   "data/places-s2.json"
+  ]
+ },
+ {
+  "figure": 8,
+  "page": "evaluation",
+  "script": "pipelines/method/figures.py",
+  "function": "agreement",
+  "runs": [
+   "ow_s3_benchmark"
+  ],
+  "sources": [
+   "buja_flood_forecast/06_validation_and_reports/cop_s4_reference",
+   "buja_flood_forecast/04_models/sfincs/runs/ow_s3_benchmark/max_water_depth_10m.tif"
+  ],
+  "files": [
+   "img/agreement.webp",
+   "data/evaluation.json"
+  ]
+ },
+ {
+  "figure": 9,
+  "page": "twin",
+  "script": "pipelines/method/renders.py",
+  "function": "block",
+  "runs": [
+   "ow_2024_normal_r100"
+  ],
+  "sources": [
+   "buja_flood_forecast/04_models/sfincs/runs/ow_2024_normal_r100/inputs/elevation_5m_drainage.tif",
+   "buja_flood_forecast/04_models/sfincs/runs/ow_2024_normal_r100/max_water_depth_10m.tif"
+  ],
+  "files": [
+   "img/block-1-ground.webp",
+   "img/block-2-buildings.webp",
+   "img/block-3-flood.webp"
+  ]
+ },
+ {
+  "figure": 10,
+  "page": "twin",
+  "script": "pipelines/method/renders.py",
+  "function": "dry",
+  "runs": [],
+  "sources": [
+   "3D twin, still of 2026-11-30"
+  ],
+  "files": [
+   "img/blender-overview.webp"
+  ]
+ },
+ {
+  "figure": 11,
+  "page": "twin",
+  "script": "pipelines/method/renders.py",
+  "function": "dry",
+  "runs": [],
+  "sources": [
+   "3D twin, still of 2026-11-30"
+  ],
+  "files": [
+   "img/blender-lower-city.webp"
+  ]
+ },
+ {
+  "figure": 12,
+  "page": "twin",
+  "script": "pipelines/method/renders.py",
+  "function": "city",
+  "runs": [
+   "ow_2024_normal_r100"
+  ],
+  "sources": [
+   "buja_flood_forecast/04_models/sfincs/runs/ow_2024_normal_r100/max_water_depth_10m.tif"
+  ],
+  "files": [
+   "img/blender-lower-city-s2.webp"
+  ]
+ }
+]

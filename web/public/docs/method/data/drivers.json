@@ -1,0 +1,129 @@
+{
+ "era5_6h": {
+  "years": 44,
+  "period": "1981-2024",
+  "mean_annual_max_mm": 40.5,
+  "largest_annual_max_mm": 165.4,
+  "gumbel_mm": {
+   "2": {
+    "best": 36.0,
+    "p05": 31.5,
+    "p95": 41.8,
+    "extrapolation": false
+   },
+   "10": {
+    "best": 64.6,
+    "p05": 53.1,
+    "p95": 78.6,
+    "extrapolation": false
+   },
+   "50": {
+    "best": 89.8,
+    "p05": 71.6,
+    "p95": 111.1,
+    "extrapolation": false
+   },
+   "100": {
+    "best": 100.4,
+    "p05": 79.5,
+    "p95": 124.8,
+    "extrapolation": true
+   },
+   "500": {
+    "best": 124.9,
+    "p05": 97.8,
+    "p95": 156.8,
+    "extrapolation": true
+   }
+  },
+  "gev_mm": {
+   "2": {
+    "best": 32.6,
+    "p05": 28.3,
+    "p95": 37.5,
+    "extrapolation": false
+   },
+   "10": {
+    "best": 69.7,
+    "p05": 54.9,
+    "p95": 88.3,
+    "extrapolation": false
+   },
+   "50": {
+    "best": 129.9,
+    "p05": 81.7,
+    "p95": 217.5,
+    "extrapolation": false
+   },
+   "100": {
+    "best": 167.9,
+    "p05": 92.4,
+    "p95": 324.7,
+    "extrapolation": true
+   },
+   "500": {
+    "best": 300.7,
+    "p05": 121.2,
+    "p95": 857.7,
+    "extrapolation": true
+   }
+  },
+  "gev_shape": 0.35,
+  "source": "buja_flood_forecast/02_processed/hydrology/rainfall_frequency_v2.json"
+ },
+ "rusizi_glofas_v4": {
+  "flows_m3s": {
+   "normal": 294.1,
+   "annual_max": 551.1,
+   "record": 1024.7
+  },
+  "annual_maxima_m3s": {
+   "1997": 624.2,
+   "1998": 787.9,
+   "1999": 451.9,
+   "2000": 360.4,
+   "2001": 619.9,
+   "2002": 731.8,
+   "2003": 449.8,
+   "2004": 406.4,
+   "2005": 345.7,
+   "2006": 517.8,
+   "2007": 531.1,
+   "2008": 463.5,
+   "2009": 411.1,
+   "2010": 556.2,
+   "2011": 539.8,
+   "2012": 546.0,
+   "2013": 711.9,
+   "2014": 458.2,
+   "2015": 582.5,
+   "2016": 1024.7,
+   "2017": 271.9,
+   "2018": 687.6,
+   "2019": 789.7,
+   "2020": 838.5,
+   "2021": 780.6,
+   "2022": 586.5
+  },
+  "notice": "Contains modified Copernicus Emergency Management Service information 2026",
+  "use": "upper values: GloFAS is uncalibrated here and probably 1.5-3 times too high; held constant over a run",
+  "source": "buja_flood_forecast/02_processed/hydrology/rusizi_flows.json"
+ },
+ "lake_grealm_315": {
+  "stats_m_egm2008": {
+   "min": 768.19,
+   "max": 772.5,
+   "mean": 769.89
+  },
+  "peak_2024": {
+   "date": "2024-05-18",
+   "level_m": 772.5,
+   "mission": "SEN6A"
+  },
+  "latest": {
+   "date": "2026-11-06",
+   "level_m": 771.28
+  },
+  "source": "buja_flood_forecast/02_processed/hydrology/lake_levels.json"
+ }
+}
