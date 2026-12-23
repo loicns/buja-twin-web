@@ -98,7 +98,10 @@ The older 2D/3D map (`web/src/`, MapLibre) is still built when `BUJA_VIEW` is no
 
 ## Rules and decisions that must not be undone
 
-- Everything is modelled (pilot version); say so next to numbers. Not a forecast, not an official warning (IGEBU, civil protection).
+- Everything is modelled: say "modelled" next to numbers. Not a forecast, not an official warning (IGEBU, civil protection).
+- Public wording (decided 23 December 2026): no "pilot", "experimental" or "not calibrated" labels in headers, badges or exports. The
+  calibration status is stated once, in the limits section of each page, until a dated flood has been used. Never write "calibrated" or
+  "validated" before that. Servunt Burundi is registered in Burundi.
 - Open Lake Tanganyika is masked out of areas and tiles (DEM at 770.0 m shows about 2.5 m of fake "depth" there).
 - From v20261202 every scenario is an `ow_*` run of the wider domain (`common.py` `SCENARIOS`); earlier, S1–S3 used `glo30morph_*_clean` / `r20_s*_central_full`. Never publish a glo30 run that is not `*_clean`, `r20_*` or `ow_*` (the others hold the synthetic roughness block).
 - Lake stage is 772.50 m EGM2008 in S1 and S2, not the press gauge figure near 777 m (the outlook also has 769.89 and 772.95 m).

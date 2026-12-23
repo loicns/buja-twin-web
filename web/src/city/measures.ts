@@ -50,8 +50,8 @@ export function measuresPane(base:string,link?:OldLink){
             cell(row.before,row.peopleBefore),cell(row.after,row.peopleAfter),cell(row.leaving),cell(row.entering))))),
         h("p",{},t("« Sortent » : bâtiments qui passent sous 50 cm. « Entrent » : bâtiments qui atteignent 50 cm à cause du changement. Personnes : estimations arrondies.",
           "“Leave” counts buildings that drop below 50 cm. “Enter” counts buildings the change pushes to 50 cm or more. People are rounded estimates.")),
-        h("p",{class:"warning"},t("Drains supposés, non relevés. ","Drains are assumed, not surveyed. ")+
-          t("Modèle non calibré : comparer les changements, pas les hauteurs exactes.","Uncalibrated model: compare the changes, not exact depths.")),
+        h("p",{class:"warning"},t("À lire comme une comparaison avant / après, avec des dimensions de drains types. Un relevé de terrain précise le résultat avant tout chantier.",
+          "Read as a before-and-after comparison, using typical drain sizes. A field survey sharpens the result before any works.")),
         r.rusizi===null?h("p",{},t("Débit de la Rusizi non précisé.","Rusizi flow not stated.")):
           h("p",{},t(`La situation « avant » suppose ${whole(r.rusizi)} m³/s dans la Rusizi, contre ${whole(r.scenarioRusizi)} m³/s dans ${S}. Ses chiffres ne se comparent donc pas à ceux de ${S}.`,
             `The “before” case uses ${whole(r.rusizi)} m³/s in the Rusizi, against ${whole(r.scenarioRusizi)} m³/s in ${S}, so its figures cannot be compared with ${S}.`)));

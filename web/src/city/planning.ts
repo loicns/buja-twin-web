@@ -67,7 +67,7 @@ function sitesPane(meta:Catalog,view:View,probe:Probe|undefined,focus:(place:Pla
     show.onclick=()=>focus(row.place);
     const body=["Buja Flood Twin · "+meta.version+" · "+label,place,
       firstLabel+" ≥ "+num(cutoff)+" m · "+crossing,peakLabel+" · "+peakText,
-      t("Simulation expérimentale · vérifier sur le terrain.","Experimental simulation · field checks required."),"",question.value].join("\n");
+      t("Scénario modélisé · à compléter par une visite de terrain.","Modelled scenario · to be completed with a site visit."),"",question.value].join("\n");
     draft.href="mailto:"+SUPPORT_EMAIL+"?subject="+encodeURIComponent(t("Étude de résilience","Resilience study")+" · "+place)+"&body="+encodeURIComponent(body);
   }
   select.onchange=()=>update(true);

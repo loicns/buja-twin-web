@@ -68,8 +68,8 @@ def page(lang):
              T("« Comparer » met les trois scénarios côte à côte.", "“Compare” puts the three scenarios side by side."),
              T("« Planification » présente les bâtiments touchés et les effets modélisés de changements de caniveaux.",
                "“Planning” shows the buildings reached and the modelled effect of changes to drains."),
-             T("Le bouton de téléchargement exporte des chiffres et un rapport, marqués « non calibré ».",
-               "The download button exports figures and a report, marked “not calibrated”."),
+             T("Le bouton de téléchargement exporte les chiffres (CSV) et un rapport (PDF).",
+               "The download button exports the figures (CSV) and a report (PDF)."),
          ]) + "</ol>"
          + f'<p><a class="button" href="{MAP[lang]}">{e(T("Ouvrir la carte 3D", "Open the 3D map"))}</a> '
            f'<a href="{MAP[lang]}{BRIDGE.replace("&", "&amp;")}">{e(T("Exemple : le pont de la Ntahangwa sur la RN5", "Example: the Ntahangwa bridge on the RN5"))}</a></p>'
@@ -78,20 +78,20 @@ def page(lang):
         ("model", T("Comment le modèle fonctionne", "How the model works"),
          p("Chaque résultat est calculé à l’avance avec SFINCS, un solveur libre de Deltares. Le site ne fait que l’afficher.",
            "Every result is computed in advance with SFINCS, an open solver from Deltares. The site only displays it.")
-         + table([T("Élément", "Part"), T("Ce qui est utilisé", "What is used"), T("Ce qui est faible", "What is weak")], [
+         + table([T("Élément", "Part"), T("Ce qui est utilisé", "What is used"), T("Ce qui l’affinera", "What will sharpen it")], [
              [T("Grille", "Grid"), T("Cellules de 20 m sur 28 × 20 km ; une sous-grille de 5 m porte les canaux", "20 m cells over 28 × 20 km; a 5 m sub-grid holds channels"),
-              T("Une cellule est plus large que la plupart des rues d’un quartier dense", "A cell is wider than most streets in a dense quarter")],
+              T("Des zones à maille de 5 m pour les rues étroites", "5 m zones for narrow streets")],
              [T("Sol", "Ground"), T("Relief satellite Copernicus GLO-30, abaissé sous les bâtiments et les arbres", "Copernicus GLO-30 satellite terrain, lowered under buildings and trees"),
-              T("Rien de plus étroit que 60 à 100 m n’est vraiment résolu", "Nothing narrower than about 60 to 100 m is truly resolved")],
-             [T("Pluie", "Rain"), T("Pluies de projet tirées d’ERA5", "Design storms from ERA5"), T("Aucun pluviomètre local utilisé", "No local rain gauge used")],
+              T("Un levé lidar ou drone, pour les détails de moins de 60 à 100 m", "A lidar or drone survey, for detail under about 60 to 100 m")],
+             [T("Pluie", "Rain"), T("Pluies de projet tirées d’ERA5", "Design storms from ERA5"), T("Les relevés des pluviomètres locaux", "Local rain gauge records")],
              [T("Rivières", "Rivers"), T("35 apports de pluie sur environ 1 146 km² de bassins ; la Rusizi à débit constant (GloFAS)", "35 rain-fed inflows from about 1,146 km² of catchment; the Rusizi as a constant flow (GloFAS)"),
-              T("Aucun relevé de débit : c’est la plus grande incertitude", "No river flow record: this is the largest uncertainty")],
+              T("Des relevés de débit : le gain le plus important", "River flow records: the largest gain")],
              [T("Lac", "Lake"), T("Niveau du Tanganyika par altimétrie satellite", "Lake Tanganyika level from satellite altimetry"),
-              T("Les échelles locales utilisent une autre référence", "Local gauges use another datum")],
+              T("Le rattachement des échelles locales à la même référence", "Tying local gauges to the same datum")],
              [T("Caniveaux", "Drains"), T("Canaux principaux, fossés de route et collecteurs de huit quartiers centraux", "Main channels, roadside drains and collectors in eight central quarters"),
-              T("Tailles supposées, non relevées", "Sizes are assumed, not surveyed")],
+              T("Des mesures de terrain, à la place des tailles types", "Field measurements, in place of typical sizes")],
              [T("Bâtiments et habitants", "Buildings and people"), T("Environ 211 000 emprises en données ouvertes ; WorldPop 2020", "About 211,000 open-data footprints; WorldPop 2020"),
-              T("Beaucoup de bâtiments manquent dans les îlots denses", "Many buildings are missing in dense blocks")],
+              T("Une cartographie complétée dans les îlots denses", "Fuller mapping in dense blocks")],
          ])),
         ("measures", T("Comparer des mesures : qui gagne, qui reçoit plus d’eau ?", "Comparing measures: who gains, and who gets more water?"),
          p(f"Dans une expérience, des caniveaux ont été ajoutés le long des rues résidentielles de la plaine nord, pour la pluie "
@@ -102,21 +102,20 @@ def page(lang):
            "But 174 buildings left that zone and 27 entered it: not everyone gained.")
          + p("Quand les caniveaux existants sont à moitié bouchés, 45 bâtiments entrent dans la zone et 6 en sortent.",
              "When the existing drains are half blocked, 45 buildings enter the zone and 6 leave it.")
-         + p("Les caniveaux sont supposés, et ces calculs utilisent la Rusizi à son pic annuel habituel (551 m³/s) : ne comparez pas ces nombres avec S1 à S3.",
-             "The drains are assumed, and these runs use the Rusizi at its usual yearly peak (551 m³/s): do not compare these counts with S1 to S3.", "note")),
-        ("limits", T("Ce que l’on sait, et ce que l’on ne sait pas", "What is known, and what is not"),
-         "<h3>" + e(T("On sait", "Known")) + "</h3>" + ul(
+         + p("Les caniveaux ont des tailles types, et ces calculs utilisent la Rusizi à son pic annuel habituel (551 m³/s) : ne comparez pas ces nombres avec S1 à S3.",
+             "The drains have typical sizes, and these runs use the Rusizi at its usual yearly peak (551 m³/s): do not compare these counts with S1 to S3.", "note")),
+        ("limits", T("Vérifications et limites", "Checks and limits"),
+         "<h3>" + e(T("Ce qui est vérifié", "What has been checked")) + "</h3>" + ul(
              T("La même pluie peut être rejouée en changeant une seule chose à la fois.", "The same storm can be repeated with one change at a time."),
              T("Les données et les hypothèses de chaque calcul sont notées.", "Inputs and assumptions are written down for every run."),
-             T("Pour le lac haut et la pluie longue, comparé à la carte modélisée de Copernicus (EMSN191), le recouvrement des terres inondées (CSI) est de 0,57, le taux de détection de 0,77 et la proportion de fausses alarmes de 0,32. C’est une comparaison entre deux modèles.",
-               "For the high lake and long rain, compared with the modelled Copernicus map (EMSN191), the overlap of flooded land (CSI) is 0.57, the hit rate 0.77 and the false-alarm ratio 0.32. This compares two models."))
-         + "<h3>" + e(T("On ne sait pas", "Not known")) + "</h3>" + ul(
-             T("L’écart avec une inondation réelle : aucune crue mesurée n’a été utilisée. Le modèle n’est pas calibré.",
-               "The error against a real flood: no measured flood has been used. The model is not calibrated."),
-             T("L’effet du moment d’arrivée des rivières. Pour S2, dans la zone centrale, la surface inondée plausible va de 50,8 à 83,4 km² ; la carte montre la valeur médiane, 61,5 km².",
-               "The effect of river timing. For S2 in the central area, the plausible flooded area runs from 50.8 to 83.4 km²; the map shows the middle value, 61.5 km²."),
-             T("Les vrais caniveaux : largeur, pente, exutoires et bouchons.", "The real drains: width, slope, outlets and blockages."),
-             T("La hauteur d’eau dans une rue précise : ce n’est pas une mesure.", "The depth in one particular street: it is not a measurement."))
+             T("Pour le lac haut et la pluie longue, comparé à la carte modélisée de Copernicus (EMSN191), le recouvrement des terres inondées (CSI) est de 0,57, le taux de détection de 0,77 et la proportion de fausses alarmes de 0,32. C’est une comparaison entre deux modèles indépendants.",
+               "For the high lake and long rain, compared with the modelled Copernicus map (EMSN191), the overlap of flooded land (CSI) is 0.57, the hit rate 0.77 and the false-alarm ratio 0.32. This compares two independent models."))
+         + "<h3>" + e(T("À savoir avant d’utiliser un chiffre", "Before you use a number")) + "</h3>" + ul(
+             T("Les résultats sont des scénarios modélisés, pas encore calibrés sur des crues mesurées.",
+               "Results are modelled scenarios, not yet calibrated against measured floods."),
+             T("Le moment d’arrivée des rivières compte. Pour S2, dans la zone centrale, la surface inondée plausible va de 50,8 à 83,4 km² ; la carte montre la valeur médiane, 61,5 km².",
+               "River timing matters. For S2 in the central area, the plausible flooded area runs from 50.8 to 83.4 km²; the map shows the middle value, 61.5 km²."),
+             T("La carte sert à comparer des quartiers et des mesures. Pour une rue précise ou un chantier, complétez par un relevé de terrain.", "The map is for comparing neighbourhoods and measures. For one street or for works, add a field survey."))
          + p("Seuls l’IGEBU et la protection civile donnent des alertes officielles au Burundi. Ce site n’en donne aucune et ne doit pas servir à décider d’une évacuation.",
              "Only IGEBU and civil protection issue official warnings in Burundi. This site issues none and must not be used to decide on an evacuation.", "warning")),
         ("studio", T("En préparation : l’atelier d’aménagement", "In development: the design studio"),
@@ -124,15 +123,15 @@ def page(lang):
            "Sa carte graphique calcule une esquisse, puis SFINCS vérifie le même dessin.",
            "An engineer draws a wall, raised road, drain, pond, building or culvert in a 2 km zone with 5 m cells. "
            "Their graphics card computes a draft, then SFINCS checks the same drawing.")
-         + figure("studio.jpg", 1280, 764, T("Écran de l’atelier sur la zone de Buterere", "The studio screen on the Buterere zone"),
+         + figure("studio.jpg", 1280, 726, T("Écran de l’atelier sur la zone de Buterere", "The studio screen on the Buterere zone"),
                   T("L’atelier sur Buterere, situation présente. Il n’est pas encore en ligne : il sert en séances accompagnées.",
                     "The studio on Buterere, present situation. It is not online yet: it is used in guided sessions."))
          + p("Les cellules de 5 m n’ajoutent aucun détail de levé : le relief reste celui d’un produit satellite à 30 m.",
              "5 m cells add no survey detail: the terrain is still a 30 m satellite product.", "note")),
-        ("pilot", T("Participer au pilote", "Take part in the pilot"),
-         p("Nous cherchons un quartier, un ingénieur ou une équipe communale, et deux séances de travail. Le but : trouver une mesure qui mérite une étude, ou montrer où la carte se trompe.",
-           "We are looking for one neighbourhood, one engineer or municipal team, and two working sessions. The aim: find a measure worth studying, or show where the map is wrong.")
-         + p("Ce qui aide le plus :", "What helps most:")
+        ("partners", T("Travailler avec nous", "Work with us"),
+         p("Servunt Burundi, enregistrée au Burundi, crée des systèmes d’alerte, des tableaux de bord 3D et des outils de suivi des risques. Nous cherchons des partenaires parmi les institutions, les organisations humanitaires, les universités et les bailleurs. Pour commencer : un quartier, votre équipe et deux séances de travail, sans frais.",
+           "Servunt Burundi, registered in Burundi, builds alerting systems, 3D dashboards and risk-monitoring tools. We are looking for partners among institutions, humanitarian organisations, universities and funders. To start: one neighbourhood, your team and two working sessions, at no cost.")
+         + p("Ce qui rend la carte encore plus précise :", "What makes the map even more precise:")
          + ul(T("des photos de traces de crue, avec la date et le lieu ;", "photos of flood marks, with date and place;"),
               T("la largeur et la profondeur mesurées de caniveaux ;", "measured widths and depths of drains;"),
               T("les endroits où l’eau reste, et les caniveaux souvent bouchés ;", "places where water stays, and drains that are often blocked;"),
@@ -153,12 +152,13 @@ def page(lang):
     ]
 
     title = t(T("Documentation · Buja Flood Twin", "Documentation · Buja Flood Twin"))
-    lead = e(T("Des inondations modélisées à Bujumbura : ce que montre la carte, comment elle est faite et ce qu’elle ne dit pas.",
-               "Modelled flooding in Bujumbura: what the map shows, how it is made and what it does not tell you."))
-    badge = e(T("Modélisé · non calibré · aucune valeur d’alerte", "Modelled · not calibrated · no official warning"))
+    lead = e(T("Des inondations modélisées à Bujumbura : ce que montre la carte, comment elle est faite et comment l’utiliser.",
+               "Modelled flooding in Bujumbura: what the map shows, how it is made and how to use it."))
+    badge = e(T("Calculé avec SFINCS · données ouvertes · alertes officielles : IGEBU", "Computed with SFINCS · open data · official warnings: IGEBU"))
     other, other_path = ("English", "/docs/en/") if lang == "fr" else ("Français", "/docs/")
     nav = "".join(f'<a href="#{i}">{e(h)}</a>' for i, h, _ in sections)
     body = "".join(f'<section id="{i}"><h2>{e(h)}</h2>{html}</section>' for i, h, html in sections)
+    owner = e(T("Réalisé par Servunt Burundi, enregistrée au Burundi.", "Built by Servunt Burundi, registered in Burundi."))
     updated = e(T("Mis à jour en décembre 2026 · données v20261217", "Updated December 2026 · data v20261217"))
     return f"""<!doctype html>
 <html lang="{lang}">
@@ -179,7 +179,7 @@ def page(lang):
 <p class="badge">{badge}</p>
 <nav aria-label="{escape(t(T("Sommaire", "Contents")))}">{nav}</nav>
 {body}
-<footer><p>{updated}</p></footer>
+<footer><p>{owner}</p><p>{updated}</p></footer>
 </main>
 </body>
 </html>

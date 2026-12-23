@@ -18,7 +18,7 @@ k("close", "Fermer", "Close")
 k("lang_label", "Langue : passer en anglais", "Language: switch to French")
 k("status_chip", "Simulation · Aucune alerte officielle", "Simulation · No official warning")
 k("status_chip_short", "Aucune alerte officielle", "No official warning")
-k("status_aria", "Version pilote : lire les limites et les sources", "Pilot version: read the limits and sources")
+k("status_aria", "Lire la méthode, les limites et les sources", "Read the method, limits and sources")
 k("limits", "Limites", "Limits")
 k("limits_title", "Limites et sources", "Limits and sources")
 k("share", "Partager", "Share")
@@ -42,7 +42,7 @@ k("zoom_out", "Zoom arrière", "Zoom out")
 k("reset_north", "Orienter le nord vers le haut", "Reset bearing to north")
 
 # --- intro cover
-k("intro_eyebrow", "Démonstration de recherche · Bujumbura", "Research demo · Bujumbura")
+k("intro_eyebrow", "Jumeau numérique des inondations · Bujumbura", "Flood digital twin · Bujumbura")
 k("intro_title", "Où l'eau pourrait monter lors d'un orage à Bujumbura", "Where water could rise in a Bujumbura storm")
 k("intro_lede", "Trois scénarios de pluie simulés : hauteur d'eau, bâtiments et personnes concernés, quartier par quartier.",
   "Three simulated rain scenarios: water depth, and the buildings and people affected, neighbourhood by neighbourhood.")
@@ -50,8 +50,8 @@ k("intro_numbers", "Orage sévère · 1 chance sur 100 par an", "Severe storm ·
 k("intro_people", "personnes dans des bâtiments à plus de 0,5 m d'eau", "people in buildings with over 0.5 m of water")
 k("intro_buildings", "bâtiments à plus de 0,5 m d'eau", "buildings with over 0.5 m of water")
 k("intro_land", "de terres sous plus de 0,5 m d'eau", "of land under more than 0.5 m of water")
-k("intro_honest", "Ce sont des résultats de modèle, pas des observations. Version pilote.",
-  "These are model results, not observations. Pilot version.")
+k("intro_honest", "Scénarios calculés avec le modèle hydrodynamique SFINCS.",
+  "Scenarios computed with the SFINCS hydrodynamic model.")
 k("intro_warn", "Ceci n'est pas une alerte. Pour les alertes officielles : IGEBU et Protection civile du Burundi.",
   "This is not a warning. For official alerts: IGEBU and Burundi's civil protection.")
 k("intro_go", "Explorer la carte", "Explore the map")
@@ -158,7 +158,7 @@ k("canopy_over", "plus de {a} m", "over {a} m")
 k("veg_why_title", "Pourquoi la végétation ?", "Why vegetation?")
 k("veg_why", "Sur les collines au-dessus de la ville, les pentes nues ou bâties font ruisseler la pluie et creusent des ravines. Cette carte montre la canopée actuelle, à titre descriptif : elle ne montre pas que planter des arbres réduirait ces hauteurs d'eau.",
   "On the hills above the city, bare or built-up slopes speed up runoff and open gullies. This map shows today's canopy, for description only: it does not show that planting trees would lower these water depths.")
-k("about_feedback_hint", "Vous testez cette carte : dites-nous ce qui manque ou ce qui est faux.", "You are testing this map: tell us what is missing or wrong.")
+k("about_feedback_hint", "Votre avis améliore cette carte : dites-nous ce que vous aimeriez y voir.", "Your feedback improves this map: tell us what you would like to see.")
 k("d_code", "Code source", "Source code")
 k("feedback", "Donner un avis", "Give feedback")
 k("version_label", "Données {v}", "Data {v}")
@@ -204,7 +204,7 @@ k("bridge_road", "Route", "Road")
 k("bridge_note", "Position OpenStreetMap.", "OpenStreetMap position.")
 
 # --- live preview
-k("live_intro", "Un modèle d'apprentissage automatique reproduit SFINCS en une seconde. C'est un outil de recherche, pas une prévision, et il est moins fiable hors de sa plage d'entraînement.", "A machine-learning model reproduces SFINCS in about a second. It is a research tool, not a forecast, and it is less reliable outside its training range.")
+k("live_intro", "Un modèle d'apprentissage automatique reproduit SFINCS en une seconde. Il sert à explorer des scénarios dans sa plage d'entraînement.", "A machine-learning model reproduces SFINCS in about a second. Use it to explore scenarios within its training range.")
 k("live_rain", "Pluie : {v} mm", "Rain: {v} mm")
 k("live_lake", "Lac : {v} m", "Lake: {v} m")
 k("live_show", "Afficher l'aperçu", "Show the preview")
@@ -241,7 +241,7 @@ k("o_rain_r100_long", "orage 1 chance sur 100 par an", "storm 1 in 100 chance ea
 k("o_name", "Lac {lake} · Rusizi {rus} · orage {rain}", "Lake {lake} · Rusizi {rus} · storm {rain}")
 k("o_code", "COMB", "MIX")
 k("o_note", "lac à {lake} m · Rusizi à {q} m³/s · {rain}", "lake at {lake} m · Rusizi at {q} m³/s · {rain}")
-k("o_bias", "Les débits de la Rusizi viennent de GloFAS, qui n'est pas calibré ici et donne sans doute 1,5 à 3 fois trop d'eau : lisez-les comme des valeurs hautes.", "Rusizi flows come from GloFAS, which is not calibrated here and probably gives 1.5 to 3 times too much water: read them as high values.")
+k("o_bias", "Les débits de la Rusizi viennent de GloFAS, sans doute 1,5 à 3 fois au-dessus du débit réel : lisez-les comme des valeurs hautes, prudentes.", "Rusizi flows come from GloFAS, probably 1.5 to 3 times above the real flow: read them as high, cautious values.")
 k("o_now", "Où en est-on ?", "Where are we now?")
 k("o_now_lake", "Lac : {m} m le {date} (satellite). Ligne la plus proche sans être en dessous : {row}.", "Lake: {m} m on {date} (satellite). Nearest row not below it: {row}.")
 k("o_now_rus", "Rusizi : jusqu'à {q} m³/s d'ici le {until} (GloFAS, émis le {issued}), plus que {pct} % des crues annuelles 1997-2022. Ligne : {row}.", "Rusizi: up to {q} m³/s by {until} (GloFAS, issued {issued}), more than {pct}% of the 1997–2022 yearly floods. Row: {row}.")
@@ -252,14 +252,14 @@ k("o_now_go", "Voir lac et Rusizi d'aujourd'hui", "Show today's lake and Rusizi"
 k("o_now_old", "Ces valeurs datent de plus de 30 jours.", "These values are over 30 days old.")
 k("o_aria", "Choisir {what}", "Pick {what}")
 k("d_outlook_title", "Perspective lac, Rusizi et pluie", "Lake, Rusizi and rain outlook")
-k("d_outlook", "27 calculs croisent trois niveaux du lac, trois débits de la Rusizi et trois pluies (aucune, orage de 1 chance sur 10 et sur 100 par an). La Rusizi coule à débit constant 12 h avant l'orage puis pendant tout le calcul ; ses débits viennent de la réanalyse GloFAS v4 1997-2022, non calibrée sur la Rusizi : le 13 novembre 2020, GloFAS donnait environ 256 m³/s près de Gatumba, alors que le service de l'eau du Rwanda mesurait 156 m³/s à Kamanyola, plus en amont (quelques affluents burundais s'ajoutent entre les deux). Lisez donc la Rusizi comme une borne haute. Sans orage, la crue annuelle de la Rusizi s'étend encore à la fin du calcul : la carte montre l'eau après 36 h de ce débit, et une crue plus longue irait plus loin. « Où en est-on ? » montre le dernier niveau du lac mesuré par satellite et la crue maximale de la prochaine prévision GloFAS, jamais une prévision de pluie.", "27 runs cross three lake levels, three Rusizi flows and three rains (none, and storms with a 1 in 10 and 1 in 100 chance each year). The Rusizi flows at a constant rate for 12 h before the storm and for the whole run; its flows come from the GloFAS v4 reanalysis 1997–2022, which is not calibrated on the Rusizi: on 13 November 2020 GloFAS gave about 256 m³/s near Gatumba, while Rwanda's water board measured 156 m³/s at Kamanyola, further upstream (a few Burundian tributaries join in between). Read the Rusizi as an upper bound. Without a storm, the yearly Rusizi flood is still spreading when the run ends: the map shows the water after 36 h of that flow, and a longer flood would reach further. “Where are we now?” shows the latest satellite lake level and the highest flow of the latest GloFAS forecast, never a rain forecast.")
+k("d_outlook", "27 calculs croisent trois niveaux du lac, trois débits de la Rusizi et trois pluies (aucune, orage de 1 chance sur 10 et sur 100 par an). La Rusizi coule à débit constant 12 h avant l'orage puis pendant tout le calcul ; ses débits viennent de la réanalyse GloFAS v4 1997-2022. Le 13 novembre 2020, GloFAS donnait environ 256 m³/s près de Gatumba, alors que le service de l'eau du Rwanda mesurait 156 m³/s à Kamanyola, plus en amont (quelques affluents burundais s'ajoutent entre les deux). Lisez donc la Rusizi comme une borne haute. Sans orage, la crue annuelle de la Rusizi s'étend encore à la fin du calcul : la carte montre l'eau après 36 h de ce débit, et une crue plus longue irait plus loin. « Où en est-on ? » montre le dernier niveau du lac mesuré par satellite et la crue maximale de la prochaine prévision GloFAS, jamais une prévision de pluie.", "27 runs cross three lake levels, three Rusizi flows and three rains (none, and storms with a 1 in 10 and 1 in 100 chance each year). The Rusizi flows at a constant rate for 12 h before the storm and for the whole run; its flows come from the GloFAS v4 reanalysis 1997–2022. On 13 November 2020 GloFAS gave about 256 m³/s near Gatumba, while Rwanda's water board measured 156 m³/s at Kamanyola, further upstream (a few Burundian tributaries join in between). Read the Rusizi as an upper bound. Without a storm, the yearly Rusizi flood is still spreading when the run ends: the map shows the water after 36 h of that flow, and a longer flood would reach further. “Where are we now?” shows the latest satellite lake level and the highest flow of the latest GloFAS forecast, never a rain forecast.")
 k("d_area_title", "Zone couverte", "Area covered")
 k("d_area", "De Kanyosha à Gatumba et jusqu'à la frontière de la RD Congo. Le modèle couvre aussi la rive congolaise de la Rusizi, car l'eau déborde des deux côtés, mais seule la partie burundaise est publiée. Dans la plaine de Gatumba, la canopée et les arbres détectés ne sont pas disponibles.", "From Kanyosha to Gatumba and the DR Congo border. The model also covers the Congolese bank of the Rusizi, because the water spills to both sides, but only the Burundi side is published. On the Gatumba plain, canopy and detected trees are not available.")
 
 # --- limits dialog
 k("d_caveat_title", "Avant d'utiliser un chiffre", "Before you use a number")
-k("d_caveat", "Cette carte montre des scénarios, pas une alerte officielle. Les profondeurs sont modélisées, pas observées. Le modèle inonde trop. Pour les alertes officielles, voir l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.",
-  "This map shows scenarios, not an official warning. Depths are modelled, not observed. The model floods too much. For official alerts, see IGEBU and Burundi's civil protection. Do not use these numbers to decide on an evacuation.")
+k("d_caveat", "Cette carte montre des scénarios, pas une alerte officielle. Les profondeurs sont modélisées, pas encore calibrées sur des crues mesurées, et les surfaces inondées sont des valeurs hautes. Pour les alertes officielles, voir l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.",
+  "This map shows scenarios, not an official warning. Depths are modelled, not yet calibrated against measured floods, and flooded areas are upper values. For official alerts, see IGEBU and Burundi's civil protection. Do not use these numbers to decide on an evacuation.")
 k("caveat_short", "Scénarios modélisés, pas une alerte officielle : ne les utilisez pas pour décider d'une évacuation.",
   "Modelled scenarios, not an official warning: do not use them to decide on an evacuation.")
 k("d_states_title", "Observé, modélisé, supposé", "Observed, modelled, assumed")
@@ -308,10 +308,10 @@ k("chat_placeholder", "Posez une question sur cette carte…", "Ask a question a
 k("chat_send", "Envoyer", "Send")
 k("chat_clear", "Effacer", "Clear")
 k("chat_thinking", "Réflexion…", "Thinking…")
-k("chat_note", "Un assistant IA répond à partir des données de cette carte. Il peut se tromper. Ce n'est ni une prévision ni un avertissement officiel.", "An AI assistant answers from this map's data. It can be wrong. It is not a forecast or an official warning.")
+k("chat_note", "Un assistant IA répond à partir des données de cette carte. Vérifiez les points importants. Alertes officielles : IGEBU et protection civile.", "An AI assistant answers from this map's data. Check important points. Official warnings: IGEBU and civil protection.")
 k("chat_hello", "Je peux expliquer les scénarios, les quartiers les plus touchés, les couches et leurs limites. Je ne fais pas de prévision.", "I can explain the scenarios, the most affected neighbourhoods, the layers and their limits. I do not make forecasts.")
 k("chat_s1", "Quels quartiers sont les plus touchés dans l'orage sévère ?", "Which neighbourhoods are most affected in the severe storm?")
-k("chat_s2", "Que veut dire « pilote » ?", "What does “pilot” mean?")
+k("chat_s2", "Comment le modèle a-t-il été vérifié ?", "How was the model checked?")
 k("chat_s3", "Va-t-il inonder demain ?", "Will it flood tomorrow?")
 k("chat_s4", "Comment sont comptées les personnes ?", "How are people counted?")
 k("chat_error", "L'assistant est indisponible pour le moment.", "The assistant is unavailable right now.")
@@ -327,7 +327,7 @@ k("chat_fb_head", "Chiffres modélisés (version {release}), à plus de 0,5 m d'
 k("chat_fb_row", "**{name}** ({note}) : environ {p} personnes et {b} bâtiments ; {km} km² de terres", "**{name}** ({note}): about {p} people and {b} buildings; {km} km² of land")
 k("chat_fb_top", "Quartiers les plus touchés, {name} (cellules approximatives) :", "Most affected neighbourhoods, {name} (approximate cells):")
 k("chat_fb_zone", "{name} : environ {p} personnes", "{name}: about {p} people")
-k("chat_fb_foot", "Modélisé et non calibré : ce n'est ni une prévision ni un avertissement. Pour les alertes officielles, suivez l'IGEBU et la protection civile.", "Modelled and uncalibrated: this is not a forecast or a warning. For official warnings, follow IGEBU and civil protection.")
+k("chat_fb_foot", "Scénarios modélisés, pas des prévisions. Pour les alertes officielles, suivez l'IGEBU et la protection civile.", "Modelled scenarios, not forecasts. For official warnings, follow IGEBU and civil protection.")
 
 # --- area insight (click or tap anywhere)
 k("ins_back", "Vue d'ensemble", "Overview")
@@ -428,7 +428,7 @@ k("lab_btn_title", "Expériences : d'où vient l'eau, et ce que des mesures chan
 k("lab_kicker", "Labo crues · plaine nord", "Flood lab · northern plain")
 k("lab_back", "Carte", "Map")
 k("lab_exit", "Quitter le labo", "Leave the lab")
-k("lab_badge", "Modélisé · non calibré · « et si ? »", "Modelled · uncalibrated · what-if")
+k("lab_badge", "Modélisé avec SFINCS · « et si ? »", "Modelled with SFINCS · what-if")
 k("lab_area", "Zone", "Area")
 k("lab_box", "Tout le nord", "Whole north")
 k("lab_storm", "Orage", "Storm")

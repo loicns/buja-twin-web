@@ -47,8 +47,8 @@ const main = h("div", {id: "body"}), foot = h("div", {id: "status"});
 $("city").replaceChildren(header, main, foot, h("dialog", {id: "dialog", "aria-labelledby": "dialog-title"}));
 const method = button("method", t("Méthode et limites", "Method and limits"), "info", true);
 method.onclick = methods;
-foot.append(h("span", {}, t("Modélisé, non calibré, sans valeur d’alerte. Le calcul rapide est une esquisse : les cellules de 5 m n’ajoutent aucun détail de levé, le relief vient d’un produit satellite à 30 m.",
-  "Modelled, not calibrated, no official warning. Draft results are a sketch: 5 m cells do not add survey detail, the terrain comes from a 30 m satellite product.")), method);
+foot.append(h("span", {}, t("Scénario modélisé, sans valeur d’alerte officielle. Le calcul rapide est une esquisse : les cellules de 5 m n’ajoutent aucun détail de levé, le relief vient d’un produit satellite à 30 m.",
+  "Modelled scenario, not an official warning. Draft results are a sketch: 5 m cells do not add survey detail, the terrain comes from a 30 m satellite product.")), method);
 $("language").onclick = () => {
   try { localStorage.setItem("lang", lang === "en" ? "fr" : "en"); } catch { /* the address carries it */ }
   const url = new URL(location.href); url.searchParams.set("lang", lang === "en" ? "fr" : "en"); location.assign(url);

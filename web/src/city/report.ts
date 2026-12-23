@@ -13,8 +13,8 @@ export interface Report {
 
 const copy = {
   en: {
-    title: "Bujumbura · Flood simulation", warn: "Experimental · Not calibrated",
-    limit: "Uncalibrated simulation. No forecast or official warning. Exposure refers to modeled water on land. At bridges it refers to approach roads.",
+    title: "Bujumbura · Flood simulation", warn: "Modelled scenario · Not an official warning",
+    limit: "Modelled scenario, computed with SFINCS. Official warnings come from IGEBU and civil protection. Exposure refers to modelled water on land. At bridges it refers to approach roads. Method and limits: buja.servunt.com/docs/en",
     print: "Print / Save as PDF", blocked: "Allow a pop-up to print this report.",
     single: "Modelled depth", sample: "One precomputed scenario. Blank values indicate missing data.",
     section: "Water depth by site", history: "Selected depth over time",
@@ -24,8 +24,8 @@ const copy = {
     empty: "No site readings available.", comparison: "Sites crossing 0.50 m", entered: "up", left: "down",
   },
   fr: {
-    title: "Bujumbura · Simulation d’inondation", warn: "Expérimental · Non calibré",
-    limit: "Simulation non calibrée, sans valeur de prévision ni d’alerte officielle. L’exposition concerne l’eau modélisée sur le sol et, pour les ponts, sur leurs voies d’accès.",
+    title: "Bujumbura · Simulation d’inondation", warn: "Scénario modélisé · Sans valeur d’alerte officielle",
+    limit: "Scénario modélisé, calculé avec SFINCS. Les alertes officielles viennent de l’IGEBU et de la protection civile. L’exposition concerne l’eau modélisée sur le sol et, pour les ponts, sur leurs voies d’accès. Méthode et limites : buja.servunt.com/docs",
     print: "Imprimer / Enregistrer en PDF", blocked: "Autorisez une fenêtre pour imprimer ce rapport.",
     single: "Hauteur modélisée", sample: "Scénario précalculé. Les cases vides signalent des données manquantes.",
     section: "Hauteur d’eau par site", history: "Évolution de la hauteur d’eau au point choisi",

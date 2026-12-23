@@ -3,8 +3,8 @@ import type { Edit, StormId, Zone } from "./contract";
 import { cellCentre, signedArea, toLonLat, type Frame, type Point } from "./ui-geo.ts";
 import { blocking, faults, isRing, KIND_IDS, KINDS, MAX_EDITS, MAX_POINTS, quantities } from "./ui-model.ts";
 
-export const LABEL_FR = "Modélisé, non calibré, sans valeur d’alerte officielle";
-export const LABEL_EN = "Modelled, not calibrated, not an official warning";
+export const LABEL_FR = "Scénario modélisé, sans valeur d’alerte officielle";
+export const LABEL_EN = "Modelled scenario, not an official warning";
 export const LABEL = LABEL_FR + " / " + LABEL_EN;
 export const FORMAT = "buja-design-studio";
 

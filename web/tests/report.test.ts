@@ -20,7 +20,7 @@ test("CSV preserves the snapshot, selection and signed numeric fields in one rec
   assert.equal(rows[0].record, "snapshot");
   assert.equal(rows[0].time, "'+02:00");
   assert.ok(rows.every(row => row.run === fixture.run && row.selected === fixture.selected));
-  assert.ok(rows.every(row => row.status.includes("Non calibré")));
+  assert.ok(rows.every(row => row.status.includes("Scénario modélisé")));
   assert.ok(rows.some(row => row.note === "'" + fixture.notes[0]));
   const sites = rows.filter(row => row.record === "site");
   assert.deepEqual(sites.map(row => row.crossing_0_50m), ["up", "down", "", "same"]);
@@ -37,7 +37,7 @@ test("CSV escapes formula-like text, quotes and delimiters without confusing abs
   const rows = parseCsv(reportCsv({...fixture, lang: "en", notes, places: [], history: [
     {minute: 10, depth: NaN, u: Infinity, v: -Infinity},
   ]}));
-  assert.equal(rows[0].status, "Experimental · Not calibrated");
+  assert.equal(rows[0].status, "Modelled scenario · Not an official warning");
   for (const value of notes.slice(0, -1)) assert.ok(rows.some(row => row.note === "'" + value));
   assert.equal(rows.at(-2)?.note, notes.at(-1));
   assert.equal(rows.at(-1)?.depth_m, "");
@@ -45,8 +45,8 @@ test("CSV escapes formula-like text, quotes and delimiters without confusing abs
   assert.equal(rows.at(-1)?.v_north_m_s, "");
 });
 
-test("the CSV carries the public experimental label in both languages", () => {
-  for (const [lang, label] of [["en", "Experimental · Not calibrated"], ["fr", "Expérimental · Non calibré"]] as const) {
+test("the CSV carries the public scenario label in both languages", () => {
+  for (const [lang, label] of [["en", "Modelled scenario · Not an official warning"], ["fr", "Scénario modélisé · Sans valeur d’alerte officielle"]] as const) {
     const csv = reportCsv({...fixture, lang});
     assert.ok(csv.includes(label));
     assert.doesNotMatch(csv, /internal/i);

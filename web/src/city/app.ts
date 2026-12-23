@@ -42,7 +42,7 @@ const play=$<HTMLButtonElement>("play"), upper=$("inspector"),live=$("live");
 const unavailable=t("Échantillon indisponible","Sample unavailable");
 const unsupported=t("Seule Bujumbura est couverte.","Only Bujumbura is covered.");
 const unsupportedEmail=h("a",{href:"mailto:"+SUPPORT_EMAIL},SUPPORT_EMAIL);
-const notice=t("Expérimental · Sans valeur d’alerte","Experimental · No official warning");
+const notice=t("Scénarios modélisés · Alertes officielles : IGEBU","Modelled scenarios · Official warnings: IGEBU");
 function loading(message?:string) {
   $("loading").hidden=!message;
   if(message)$("loading").firstElementChild!.textContent=message;
@@ -487,7 +487,7 @@ async function boot(){
     const report:Report={lang,precomputed:!custom,run:changedRun?.id??meta.runId,time:now<0?t("Pic","Peak"):time(now),
       notes:[meta.version+" · "+method+" · "+note,
         num(cfg.rain,1)+" mm / "+cfg.duration+" min · +"+cfg.start+" min · "+num(cfg.lake)+" m EGM2008 · "+num(cfg.river,1)+" m³/s",
-        source+" · "+t("Validation incomplète","Validation incomplete"),
+        source+" · "+t("Méthode et limites : buja.servunt.com/docs","Method and limits: buja.servunt.com/docs/en"),
         ...(meta.places.some(p=>p.broad)?[siteNote()]:[])],
       places:meta.places.map(p=>({id:p.id,name:p.name,category:p.category,
         original:ref?(baseline?siteReading(ref.depth,p):publishedValue(p,now)):null,
@@ -498,7 +498,7 @@ async function boot(){
     pdf.onclick=()=>{try{printReport(report);}catch(err){notify(String(err));}};
     csv.onclick=()=>downloadCsv(report);
     dialog(t("Exporter les données","Export results"),h("p",{},report.selected+" · "+report.time),
-      h("p",{class:"warning"},t("Expérimental · Non calibré","Experimental · Not calibrated")),
+      h("p",{class:"warning"},t("Scénario modélisé · Alertes officielles : IGEBU et protection civile","Modelled scenario · Official warnings: IGEBU and civil protection")),
       h("div",{class:"row buttons"},csv,pdf));
   }
 

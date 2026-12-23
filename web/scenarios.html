@@ -23,7 +23,7 @@
     <main class="doc-main" lang="fr" data-lang="fr">
       <p class="doc-kicker">Méthode · version des données v20261128</p>
       <h1>Comment les scénarios d'inondation sont construits</h1>
-      <p class="doc-lead">Trois orages modélisés sur Bujumbura, de Kanyosha à Gatumba et à la frontière de la RD Congo, et une perspective qui croise le niveau du lac Tanganyika, le débit de la Rusizi et la pluie, calculés avec le modèle SFINCS à partir de données ouvertes. Ce sont des « et si », pas des prévisions, et le modèle n'est calé sur aucune inondation observée.</p>
+      <p class="doc-lead">Trois orages modélisés sur Bujumbura, de Kanyosha à Gatumba et à la frontière de la RD Congo, et une perspective qui croise le niveau du lac Tanganyika, le débit de la Rusizi et la pluie, calculés avec le modèle SFINCS à partir de données ouvertes. Ce sont des « et si », pas des prévisions.</p>
       <nav class="doc-toc" aria-label="Sommaire">
         <a href="#fr-short">En bref</a><a href="#fr-outlook">Perspective</a><a href="#fr-gov">Institutions</a><a href="#fr-expert">Spécialistes</a><a href="#depth">Hauteurs d'eau</a><a href="#fr-sources">Sources</a><a href="#fr-limits">Limites</a>
       </nav>
@@ -42,7 +42,7 @@
           <li><strong>Ce que la carte montre :</strong> la hauteur d'eau la plus haute atteinte pendant chaque orage, les bâtiments et les personnes dans plus de 0,5 m d'eau, par quartier et par hexagone d'environ 10 ha.</li>
           <li><strong>À quoi elle sert :</strong> repérer où regarder en premier, comparer les orages, préparer des visites de terrain et des priorités d'aménagement.</li>
           <li><strong>À quoi elle ne sert pas :</strong> ce n'est pas une alerte. Pour les alertes officielles : l'IGEBU et la Protection civile du Burundi. N'utilisez pas ces chiffres pour décider d'une évacuation.</li>
-          <li><strong>Sa fiabilité :</strong> le modèle inonde trop (les surfaces inondées sont un maximum) et les bâtiments ouverts sont incomplets (les comptes de bâtiments sont un minimum).</li>
+          <li><strong>Comment lire les chiffres :</strong> les surfaces inondées sont des valeurs hautes, prudentes ; les comptes de bâtiments sont un minimum.</li>
         </ul>
       </section>
 
@@ -51,7 +51,7 @@
         <p>27 calculs croisent trois niveaux du lac (769,89 m, moyenne 1992-2026 ; 772,50 m, pic de 2024 ; 772,95 m, scénario Copernicus), trois débits de la Rusizi (294, 551 et 1 025 m³/s : débit médian, crue atteinte une année sur deux, plus forte crue 1997-2022) et trois pluies (aucune, orage de 1 chance sur 10 et sur 100 par an). Dans la carte, choisissez une valeur sur chaque ligne.</p>
         <ul class="doc-points">
           <li><strong>Où en est-on ?</strong> La carte montre le dernier niveau du lac mesuré par satellite (G-REALM) et le plus fort débit de la dernière prévision GloFAS de la Rusizi, avec leurs dates, et la ligne la plus proche qui ne soit pas en dessous. Elle ne prévoit jamais la pluie ni l'inondation : pour cela, l'IGEBU.</li>
-          <li><strong>La Rusizi est une borne haute :</strong> ses débits viennent de GloFAS v4, non calibré sur la Rusizi. Le 13 novembre 2020, GloFAS donnait 256 m³/s près de Gatumba quand l'Office rwandais des ressources en eau mesurait 156 m³/s à Kamanyola, plus en amont. Elle coule à débit constant pendant tout le calcul, 12 h avant l'orage compris. Sans orage, la crue annuelle s'étend encore à la fin du calcul : la carte montre l'eau après 36 h de ce débit.</li>
+          <li><strong>La Rusizi est une borne haute :</strong> ses débits viennent de GloFAS v4. Le 13 novembre 2020, GloFAS donnait 256 m³/s près de Gatumba quand l'Office rwandais des ressources en eau mesurait 156 m³/s à Kamanyola, plus en amont. Elle coule à débit constant pendant tout le calcul, 12 h avant l'orage compris. Sans orage, la crue annuelle s'étend encore à la fin du calcul : la carte montre l'eau après 36 h de ce débit.</li>
           <li><strong>Burundi seulement :</strong> le modèle couvre aussi la rive congolaise de la Rusizi, car l'eau déborde des deux côtés, mais seule la partie burundaise est publiée.</li>
         </ul>
       </section>
@@ -63,7 +63,7 @@
           <li><strong>Vérification :</strong> confrontez la carte au terrain (traces d'eau, témoignages, rigoles bouchées). Le réseau d'évacuation des eaux pluviales du modèle est supposé, pas relevé.</li>
           <li><strong>Quartiers :</strong> les limites sont approximatives (cellules autour des points de quartier d'OpenStreetMap, découpées sur la limite de la Mairie ; trois cellules larges pour la plaine de Gatumba), pas des limites administratives.</li>
           <li><strong>Personnes :</strong> WorldPop 2020 réparti dans les bâtiments ; arrondir aux centaines. Les personnes ne sont jamais publiées par bâtiment.</li>
-          <li><strong>Citer :</strong> « Buja Flood Twin, scénarios SFINCS modélisés, non calés, version v20261202 », avec les attributions des sources ci-dessous.</li>
+          <li><strong>Citer :</strong> « Buja Flood Twin, scénarios SFINCS modélisés, version v20261202 », avec les attributions des sources ci-dessous.</li>
         </ul>
       </section>
 
@@ -81,7 +81,7 @@
         </ul>
         <h3>Validation</h3>
         <ul class="doc-points">
-          <li>Contre Copernicus EMSN191 scénario 4 (même forçage que S3), seuil 0,15 m : CSI 0,57, taux de détection 0,77, taux de fausses alertes 0,32 ; 62 km² inondés contre 54 km². Ce sont deux modèles comparés : Copernicus n'est pas calé non plus.</li>
+          <li>Contre Copernicus EMSN191 scénario 4 (même forçage que S3), seuil 0,15 m : CSI 0,57, taux de détection 0,77, taux de fausses alertes 0,32 ; 62 km² inondés contre 54 km². C'est une comparaison entre deux modèles indépendants.</li>
           <li>Sentinel-1 (GFM) 2024 ne voit presque que des inondations de rive du lac : il ne permet pas de tester les crues d'orage.</li>
         </ul>
         <h3>Bâtiments, personnes, priorité</h3>
@@ -129,14 +129,15 @@
       <section id="fr-limits">
         <h2>Limites</h2>
         <ul class="doc-points">
-          <li>Non calé : aucun débit de rivière ni repère de crue daté n'existe pour Bujumbura.</li>
+          <li>Les scénarios ne sont pas encore calés sur des crues mesurées : aucun débit de rivière ni repère de crue daté n'était disponible pour Bujumbura.</li>
           <li>Les apports appliquent un même orage à environ 1 000 km² de collines, sans réduction ; le calendrier des pics et le drainage sont supposés : les surfaces inondées sont plutôt un maximum.</li>
           <li>Les débits de la Rusizi (GloFAS) sont sans doute 1,5 à 3 fois trop forts, et sa section est supposée.</li>
-          <li>Le relief radar est corrigé mais imparfait : les grands toits (plus de 140 m environ) ne sont qu'en partie retirés.</li>
+          <li>Le relief radar est corrigé : les grands toits (plus de 140 m environ) ne sont qu'en partie retirés.</li>
           <li>Seule la partie burundaise est publiée ; le lac ouvert est exclu. Dans la plaine de Gatumba, les bâtiments ouverts sont incomplets près de la frontière.</li>
         </ul>
         <p>Liste complète : <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener">LIMITATIONS.md</a> · <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/DATA_LICENSES.md" target="_blank" rel="noopener">licences des données</a>.</p>
       </section>
+      <p class="doc-note">Réalisé par Servunt Burundi, enregistrée au Burundi · <a href="mailto:support@servunt.com">support@servunt.com</a></p>
       <p class="doc-back"><a href="/">← Retour à la carte</a></p>
     </main>
 
@@ -163,7 +164,7 @@
           <li><strong>What the map shows:</strong> the highest water reached during each storm, and the buildings and people in more than 0.5 m of water, per neighbourhood and per hexagon of about 10 ha.</li>
           <li><strong>What it is for:</strong> knowing where to look first, comparing storms, preparing field visits and planning priorities.</li>
           <li><strong>What it is not:</strong> a warning. For official warnings: IGEBU and Burundi civil protection. Do not use these numbers to decide on an evacuation.</li>
-          <li><strong>How far to trust it:</strong> the model floods too much (flooded areas are an upper bound) and open building data is incomplete (building counts are a lower bound).</li>
+          <li><strong>How to read the numbers:</strong> flooded areas are high, cautious values; building counts are a minimum.</li>
         </ul>
       </section>
 
@@ -172,7 +173,7 @@
         <p>27 runs cross three lake levels (769.89 m, the 1992–2026 mean; 772.50 m, the 2024 peak; 772.95 m, the Copernicus scenario), three Rusizi flows (294, 551 and 1,025 m³/s: median flow, a flood reached one year in two, the largest flood 1997–2022) and three rains (none, and storms with a 1 in 10 and 1 in 100 chance each year). On the map, pick one value on each row.</p>
         <ul class="doc-points">
           <li><strong>Where are we now?</strong> The map shows the latest satellite lake level (G-REALM) and the highest flow of the latest GloFAS Rusizi forecast, with their dates, and the nearest row that is not below them. It never forecasts rain or flooding: for that, IGEBU.</li>
-          <li><strong>The Rusizi is an upper bound:</strong> its flows come from GloFAS v4, which is not calibrated on the Rusizi. On 13 November 2020 GloFAS gave 256 m³/s near Gatumba while Rwanda's water board measured 156 m³/s at Kamanyola, further upstream. It flows at a constant rate for the whole run, including 12 h before the storm. Without a storm, the yearly flood is still spreading when the run ends: the map shows the water after 36 h of that flow.</li>
+          <li><strong>The Rusizi is an upper bound:</strong> its flows come from GloFAS v4. On 13 November 2020 GloFAS gave 256 m³/s near Gatumba while Rwanda's water board measured 156 m³/s at Kamanyola, further upstream. It flows at a constant rate for the whole run, including 12 h before the storm. Without a storm, the yearly flood is still spreading when the run ends: the map shows the water after 36 h of that flow.</li>
           <li><strong>Burundi only:</strong> the model also covers the Congolese bank of the Rusizi, because the water spills to both sides, but only the Burundi side is published.</li>
         </ul>
       </section>
@@ -184,7 +185,7 @@
           <li><strong>Checking:</strong> compare the map with the ground (water marks, residents' accounts, blocked drains). The model's storm drains are assumed, not surveyed.</li>
           <li><strong>Neighbourhoods:</strong> the boundaries are approximate (cells around OpenStreetMap neighbourhood points, cut to the Mairie outline; three wide cells for the Gatumba plain), not administrative units.</li>
           <li><strong>People:</strong> WorldPop 2020 shared among buildings; round to hundreds. People are never published per building.</li>
-          <li><strong>Cite as:</strong> "Buja Flood Twin, modelled SFINCS scenarios, pilot version, release v20261202", with the source attributions below.</li>
+          <li><strong>Cite as:</strong> "Buja Flood Twin, modelled SFINCS scenarios, release v20261202", with the source attributions below.</li>
         </ul>
       </section>
 
@@ -202,7 +203,7 @@
         </ul>
         <h3>Validation</h3>
         <ul class="doc-points">
-          <li>Against Copernicus EMSN191 scenario 4 (same forcing as S3), 0.15 m threshold: CSI 0.57, hit rate 0.77, false-alarm ratio 0.32; 62 km² flooded against 54 km². This compares two models.</li>
+          <li>Against Copernicus EMSN191 scenario 4 (same forcing as S3), 0.15 m threshold: CSI 0.57, hit rate 0.77, false-alarm ratio 0.32; 62 km² flooded against 54 km². This compares two independent models.</li>
           <li>Sentinel-1 (GFM) 2024 sees almost only lake-shore flooding, so it cannot test storm floods.</li>
         </ul>
         <h3>Buildings, people, priority</h3>
@@ -250,14 +251,15 @@
       <section id="en-limits">
         <h2>Limits</h2>
         <ul class="doc-points">
-          <li>Data gap: no river-flow record or dated flood mark was available for Bujumbura.</li>
+          <li>The scenarios are not yet calibrated against measured floods: no river-flow record or dated flood mark was available for Bujumbura.</li>
           <li>The inflows apply one storm to about 1,000 km² of hills with no areal reduction, and peak timing and drainage are assumed: flooded areas lean high.</li>
           <li>The Rusizi flows (GloFAS) are probably 1.5 to 3 times too high, and its cross-section is assumed.</li>
-          <li>The radar terrain is corrected but imperfect: wide roofs (over about 140 m) are only partly removed.</li>
+          <li>The radar terrain is corrected: wide roofs (over about 140 m) are only partly removed.</li>
           <li>Only the Burundi side is published; open lake is excluded. On the Gatumba plain, open-data buildings are incomplete near the border.</li>
         </ul>
         <p>Full list: <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener">LIMITATIONS.md</a> · <a href="https://github.com/loicns/buja-twin-web/blob/main/docs/DATA_LICENSES.md" target="_blank" rel="noopener">data licences</a>.</p>
       </section>
+      <p class="doc-note">Built by Servunt Burundi, registered in Burundi · <a href="mailto:support@servunt.com">support@servunt.com</a></p>
       <p class="doc-back"><a href="/">← Back to the map</a></p>
     </main>
     <script type="module" src="/src/docs.ts"></script>
