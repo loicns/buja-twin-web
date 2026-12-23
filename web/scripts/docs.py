@@ -18,8 +18,11 @@ def T(fr, en):
 
 
 def page(lang):
-    t = lambda pair: pair[lang]
-    e = lambda pair: escape(pair[lang], quote=False)
+    def t(pair):
+        return pair[lang]
+
+    def e(pair):
+        return escape(pair[lang], quote=False)
 
     def p(fr, en, cls=""):
         attr = f' class="{cls}"' if cls else ""
@@ -37,7 +40,8 @@ def page(lang):
         return (f'<figure><img src="/docs/img/{name}" width="{width}" height="{height}" loading="lazy" alt="{escape(t(alt))}">'
                 f"<figcaption>{e(caption)}</figcaption></figure>")
 
-    number = lambda n: f"{n:,}".replace(",", " " if lang == "fr" else ",")
+    def number(n):
+        return f"{n:,}".replace(",", " " if lang == "fr" else ",")
 
     sections = [
         ("see", T("Ce que l’on voit", "What you can see"),

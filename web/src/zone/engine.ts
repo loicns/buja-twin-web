@@ -195,6 +195,12 @@ export async function createEngine(): Promise<ZoneEngine> {
   const device = await adapter.requestDevice().catch((e: unknown) => { throw new NoWebGpu(String(e)); });
   let lost = "", disposed = false;
   void device.lost.then(info => { if (!disposed) lost = info.message || "Graphics card lost"; });
+  // Too little memory or an invalid call leaves the buffers empty: without this the draft would show a dry zone
+  device.onuncapturederror = e => {
+    if (disposed) return;
+    console.error("WebGPU", e.error.message);
+    lost = "The graphics card could not run this zone. / La carte graphique n’a pas pu calculer cette zone.";
+  };
   const pipeline = (code: string) => device.createComputePipelineAsync({layout: "auto", compute: {module: device.createShaderModule({code}), entryPoint: "main"}});
   const [clock, momentum, continuity, points] = await Promise.all([CLOCK, MOMENTUM, CONTINUITY, POINTS].map(pipeline));
   const info = adapter.info;
@@ -274,7 +280,6 @@ export async function createEngine(): Promise<ZoneEngine> {
       if (lost || disposed) throw new Error(lost || "Engine closed");
     };
 
-    device.pushErrorScope("validation"); device.pushErrorScope("out-of-memory");
     try {
       addFrame(0, water);
       options.onFrame?.(result);
@@ -354,6 +359,7 @@ export async function createEngine(): Promise<ZoneEngine> {
         device.queue.submit([encoder.finish()]);
         for (let i = 0; i < count; i++) device.queue.writeBuffer(bLinks, 4 * (i * POINT + 8), new Float32Array(1));
         await Promise.all([readFrame.mapAsync(GPUMapMode.READ), readPeak.mapAsync(GPUMapMode.READ)]);
+        stop(); // a card error reported by now stops the run before the frame is shown
         const bytes = readFrame.getMappedRange().slice(0); readFrame.unmap();
         const crest = new Float32Array(readPeak.getMappedRange().slice(0)); readPeak.unmap();
         const h = new Float32Array(bytes, 0, n), q = new Float32Array(bytes, 4 * n, 4 * n);
@@ -373,10 +379,7 @@ export async function createEngine(): Promise<ZoneEngine> {
       }
       return result;
     } finally {
-      const errors = await Promise.all([device.popErrorScope(), device.popErrorScope()]).catch(() => []);
       for (const b of made) b.destroy();
-      const first = errors.find(Boolean);
-      if (first) console.error("WebGPU", first.message);
     }
   }
   let queue: Promise<unknown> = Promise.resolve();

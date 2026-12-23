@@ -371,8 +371,12 @@ def run_job(folder: Path, on_progress=lambda value: None, cancelled=lambda: Fals
     """Compute a prepared job folder: the one entry point a worker needs."""
     folder = Path(folder)
     job = json.loads((folder / "job.json").read_text())
-    seconds = solve(folder, on_progress, cancelled)
-    level = read_levels(folder / "sfincs/sfincs_map.nc", job)
+    try:
+        seconds = solve(folder, on_progress, cancelled)
+        level = read_levels(folder / "sfincs/sfincs_map.nc", job)
+    except BaseException:
+        (folder / "sfincs/sfincs_map.nc").unlink(missing_ok=True)          # a stopped run must not fill the disk
+        raise
     zonelib.atomic(folder / "level.gz", gzip.compress(level.tobytes(), compresslevel=5, mtime=0))
     result = {"storm": job["storm"], "minutes": list(range(0, job["untilMinute"] + 1, STEP_MIN)), "seconds": round(seconds, 1)}
     zonelib.atomic(folder / "result.json", json.dumps(result).encode())

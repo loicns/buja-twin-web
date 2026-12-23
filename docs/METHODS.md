@@ -174,6 +174,8 @@ S1, S2 or S3 city run (`pipelines/zones.py`).
   narrower than a cell keeps its real section and full flow. A culvert is computed full, so its flow is a maximum.
 - **Checks:** `web/zone-check.html` (development only) tests still water, rain volume, losses, uniform flow, edges with a pipe
   and a slanted wall, then compares a zone with a finished SFINCS job.
+- **Peak values:** the draft takes the highest water of every time step; the full model's peak is the highest of its
+  10-minute outputs, so a very short peak can be missed there.
 - **Agreement, draft against full model** (S2, 6 h, no drawing, area at 0.10 m or more, compared at several times between 90 and
   360 minutes): the two share at least 96 % of the wet area in Buyenzi and Buterere and 98 % in Kinama. With a 1.4 km wall in
   Buyenzi, rises and falls of 5 cm or more have the same sign on 154 ha and opposite signs on 0.4 ha.

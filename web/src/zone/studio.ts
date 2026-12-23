@@ -32,7 +32,7 @@ interface Job {kind: "draft" | "full"; text: string; share: number | null; stop:
 const message = (e: unknown) => e instanceof Error ? e.message : String(e);
 const aborted = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 
-let zones: ZoneEntry[] = [], engine: ZoneEngine | null = null, noGpu = "", runner: {solver: string; cores: number} | null = null;
+let zones: ZoneEntry[] = [], engine: ZoneEngine | null = null, noGpu = "", runner: {solver: string; cores: number; message?: string} | null = null;
 let leave: (() => void) | undefined;
 
 // ---- Page ------------------------------------------------------------------------------------------------------
@@ -308,7 +308,7 @@ function studio(view: HTMLElement, data: ZoneData, scene: ZoneScene, project: Pr
       draft ? progress(draft) : null as unknown as Node, check, full ? progress(full) : null as unknown as Node,
       failed ? h("div", {class: "note warn"}, h("p", {}, failed.text), again) : null as unknown as Node);
     machine.replaceChildren(noGpu ? noGpu : engine ? t("Esquisse sur cette carte graphique : ", "Draft on this graphics card: ") + engine.adapter : t("Recherche de la carte graphique…", "Looking for the graphics card…"), h("br"),
-        runner ? t(`Modèle complet : ${runner.solver}, ${runner.cores} cœurs`, `Full model: ${runner.solver}, ${runner.cores} cores`) : t("Modèle complet non lancé sur ce Mac. " + (noGpu ? "" : "L’esquisse fonctionne sans lui."), "Full model not running on this Mac. " + (noGpu ? "" : "The draft works without it.")));
+        runner ? runner.message ?? t(`Modèle complet : ${runner.solver}, ${runner.cores} cœurs`, `Full model: ${runner.solver}, ${runner.cores} cores`) : t("Modèle complet non lancé sur ce Mac. " + (noGpu ? "" : "L’esquisse fonctionne sans lui."), "Full model not running on this Mac. " + (noGpu ? "" : "The draft works without it.")));
 
     for (const n of [...runBox.childNodes]) if (n.nodeType === 3 && n.textContent === "null") n.remove();
     if (focus && runBox.querySelector("#" + CSS.escape(focus))) $(focus).focus({preventScroll: true});
@@ -688,7 +688,7 @@ function studio(view: HTMLElement, data: ZoneData, scene: ZoneScene, project: Pr
   const credit = (from: ZoneRun["source"]) => from === "sfincs" ? zone.credit : zone.credit.replace("Modelled with SFINCS, not calibrated.", "Draft computed in the browser, edge levels from a SFINCS city run, not calibrated.");
   function gridFile() {
     const {from, before, after} = now_(), what = shownView(), run = what === "after" ? after : before;
-    if (!run?.done) return;
+    if (!run?.done || (what === "change" && !after?.done)) { notify(t("Attendez la fin du calcul pour exporter.", "Wait for the calculation to finish before exporting.")); return; }
     let values = depthGrid(run, minute < 0 ? -1 : Math.round(minute / STEP_MIN) * STEP_MIN);
     if (what === "change" && before?.done && after?.done) { const m = minute < 0 ? -1 : Math.round(minute / STEP_MIN) * STEP_MIN, a = depthGrid(before, m), b = depthGrid(after, m); values = b.map((x, i) => (x || 0) - (a[i] || 0)); }
     const name = stem([what, minute < 0 ? "peak" : Math.round(minute / STEP_MIN) * STEP_MIN + "min"].join("-"));
@@ -698,7 +698,7 @@ function studio(view: HTMLElement, data: ZoneData, scene: ZoneScene, project: Pr
   }
   async function modelFile() {
     const {GLTFExporter} = await import("three/addons/exporters/GLTFExporter.js"), root = scene.model();
-    root.userData = {note: LABEL, crs: "EPSG:32735", centre: [zone.west + zone.sizeM / 2, zone.north - zone.sizeM / 2], heightAbove: "770 m EGM2008", credit: zone.credit};
+    root.userData = {note: LABEL, crs: "EPSG:32735", centre: [zone.west + zone.sizeM / 2, zone.north - zone.sizeM / 2], heightAbove: "770 m EGM2008", credit: credit(now_().from)};
     root.name = LABEL_EN;
     const out = await new GLTFExporter().parseAsync(root, {binary: true}) as ArrayBuffer;
     give(stem("3d") + ".glb", out, "model/gltf-binary");
@@ -802,7 +802,8 @@ function studio(view: HTMLElement, data: ZoneData, scene: ZoneScene, project: Pr
   renderTime(); renderDesign(); draw3d(); save(); refresh();
   if (guided) { guideOn = true; wantDesign = true; goto(0); }
   void computeDraft();
-  const health = async () => { const was = !!runner; runner = await runnerHealth(); if (!stop.signal.aborted && was !== !!runner && !full) renderRuns(); };
+  const runnerState = () => runner ? runner.message ?? "ready" : "";
+  const health = async () => { const was = runnerState(); runner = await runnerHealth(); if (!stop.signal.aborted && was !== runnerState() && !full) renderRuns(); };
   void health();
   const healthTimer = window.setInterval(() => { if (!document.hidden && !full) void health(); }, 8000);
   Object.assign(window, {studio: {scene, data, runs, get design() { return design; }, get minute() { return minute; }}});
