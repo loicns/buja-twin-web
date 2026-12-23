@@ -144,7 +144,7 @@ export function resultsPanel(v: ResultView, a: {rise(): void; difference(): void
   if (v.agreement) out.push(h("section", {class: "agree"}, h("h3", {}, t("Esquisse et modèle complet", "Draft and full model")), h("p", {},
     t(`${num(v.agreement.value.shared * 100, 0)} % de surface mouillée en commun à 0,10 m, écart médian ${num(v.agreement.value.median)} m (${v.agreement.of === "design" ? "projet" : "situation présente"}).`,
       `${num(v.agreement.value.shared * 100, 0)}% of the wet area in common at 0.10 m, median difference ${num(v.agreement.value.median)} m (${v.agreement.of === "design" ? "design" : "present situation"}).`)),
-    h("small", {}, t("Deux calculs comparés entre eux, pas à des mesures.", "Two calculations compared with each other, not with measurements."))));
+    h("small", {}, t("Deux calculs comparés entre eux, pas à des mesures. Leurs chiffres « avant » diffèrent un peu : comparez avant et après dans le même calcul.", "Two calculations compared with each other, not with measurements. Their “before” figures differ a little: compare before and after within the same calculation."))));
   if (v.balance !== null) out.push(h("p", {class: "balance"}, t("Bilan d’eau de l’esquisse : écart de ", "Water balance of the draft: residual "), h("b", {}, v.balance < .0001 ? t("moins de 0,01 %", "below 0.01%") : num(v.balance * 100) + " %")));
   return out;
 }

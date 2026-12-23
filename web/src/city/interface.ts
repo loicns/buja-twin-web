@@ -19,7 +19,8 @@ const paths={
   share:"M13 4h7v7m0-7L9 15 M10 5H4v15h15v-6",
   photo:"M3 5h18v14H3z M3 16l6-6 5 5 3-3 4 4 M16 8h1",
   plan:"M3 20h18M4 20V9l6-3v14m0-9 5-2v11m0-14 5-3v17M7 12v1m0 3v1m10-8h1m-1 4h1",
-  chart:"M3 4v16h18M7 16v-4m5 4V7m5 9v-6"
+  chart:"M3 4v16h18M7 16v-4m5 4V7m5 9v-6",
+  book:"M12 6c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zm0 0v13"
 };
 export const icon=(id:keyof typeof paths)=>svgEl(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`);
 export function button(id:string,title:string,key?:keyof typeof paths,visible=false){
@@ -62,6 +63,7 @@ export function shell(base:string){
     __STUDIO__&&desktop?button("studio",t("Atelier","Studio"),"settings",true):null,
     button("photo",t("Vue Blender","Blender view"),"photo"),
     button("share",t("Copier le lien","Copy link"),"share"),
+    button("docs",t("Documentation","Documentation"),"book"),
     button("language",en?"FR":"EN")));
   const stage=h("div",{id:"stage",tabindex:0,"aria-label":t("Maquette 3D de Bujumbura","Bujumbura 3D model")});
   const view=h("section",{id:"view"},stage,
@@ -105,6 +107,7 @@ export function shell(base:string){
     const url=new URL(location.href);url.searchParams.set("lang",en?"fr":"en"); location.assign(url);
   };
   if(__STUDIO__&&desktop)$("studio").onclick=()=>location.assign("/studio.html?lang="+lang);
+  $("docs").onclick=()=>{window.open(en?"/docs/en/":"/docs/","_blank","noopener");};
   $("photo").onclick=()=>dialog(t("Référence Blender","Blender reference"),
     h("img",{src:base+"/orbit-reference.jpg",alt:"Bujumbura · Blender",class:"photo"}),
     h("p",{},t("Première image du survol Blender historique. Les hauteurs d’eau se lisent dans la maquette interactive.","First frame of the historical Blender orbit. Read scenario depths in the interactive model.")));

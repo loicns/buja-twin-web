@@ -1,0 +1,42 @@
+/* Written by scripts/docs.py */
+:root{--navy:#0b1628;--ink:#182234;--dim:#566176;--line:#d9dfe8;--accent:#0b6a82;--paper:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff}
+header>div{max-width:880px;margin:auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}
+header span{display:flex;gap:20px;font-size:15px}
+.brand{font-weight:700}
+main{max-width:880px;margin:auto;padding:32px 20px 64px}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;line-height:1.3;margin:0 0 12px}
+h3{font-size:17px;margin:20px 0 4px}
+.lead{font-size:20px;color:var(--dim);margin:0 0 16px}
+.badge{display:inline-block;margin:0;border:1px solid #c98a2b;border-radius:4px;padding:3px 10px;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;border-block:1px solid var(--line);padding:12px 0;margin:24px 0 0;font-size:15px}
+a{color:var(--accent)}
+section{padding-top:36px}
+figure{margin:20px 0}
+img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px}
+figcaption,.note{font-size:14px;color:var(--dim)}
+figcaption{margin-top:6px}
+.warning{border-left:3px solid #c98a2b;padding:4px 0 4px 14px}
+.button{display:inline-block;background:var(--navy);color:#fff;text-decoration:none;border-radius:4px;padding:9px 16px;margin-right:16px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:16px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--dim);font-weight:600}
+footer{margin-top:48px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+@media (max-width:620px){
+body{font-size:16px}
+h1{font-size:28px}
+thead{display:none}
+table,tbody,tr,td{display:block}
+tr{border-bottom:1px solid var(--line);padding:8px 0}
+td{border:0;padding:2px 0}
+td::before{content:attr(data-l) " : ";color:var(--dim);font-size:13px}
+html[lang=en] td::before{content:attr(data-l) ": "}
+td:first-child{font-weight:600}
+html[lang] td:first-child::before{content:none}
+}
+@media print{header,nav,.button{display:none}}

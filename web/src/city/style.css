@@ -234,6 +234,7 @@ output{display:block;margin:7px 0 14px;color:var(--cyan);font:12px var(--mono)}
   #actions #share{display:none}
 }
 @media(max-width:370px){
+  #footActions{gap:2px}
 }
 @media(max-height:540px){
   .touring .evidence{right:8px;left:auto;bottom:8px}
