@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The model in brief · Buja Flood Twin</title>
+<meta name="description" content="What goes into the computation, and what will make it more precise.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/docs/docs.css">
+<link rel="alternate" hreflang="fr" href="/docs/model/">
+<script type="module" src="/docs/nav.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div>
+<button type="button" class="menu" popovertarget="tree">Contents</button>
+<a class="brand" href="/docs/en/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3z M6 14q2-2 4 0t4 0t4 0 M6 10q2-2 4 0t4 0t4 0"/></svg><b>Buja Flood Twin</b><span>Documentation</span></a>
+<button type="button" class="find" aria-label="Search" aria-keyshortcuts="/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><span>Search</span><kbd>/</kbd></button>
+<nav aria-label="Site links"><a class="to-map" href="/?lang=en">3D map</a><a href="/docs/model/" lang="fr" hreflang="fr">Français</a></nav>
+</div></header>
+<div class="page">
+<nav id="tree" class="tree" popover aria-label="Documentation contents"><ul><li><p>Using the map</p><ul><li><a href="/docs/en/map/">Reading the map</a></li><li><a href="/docs/en/planning/">Comparing measures</a></li><li><a href="/docs/en/limits/">Checks and limits</a></li></ul></li><li><p>How Servunt built the flood twin</p><ul><li><a href="/docs/en/model/" aria-current="page">The model in brief</a><ul><li><a href="#parts">What goes into the computation</a></li><li><a href="#limits">Limits</a></li></ul></li><li><a href="/docs/en/method/">Overview</a></li><li><a href="/docs/en/method/terrain/">Data and terrain</a></li><li><a href="/docs/en/method/hydrology/">Hydrology</a></li><li><a href="/docs/en/method/hydraulics/">Hydraulics</a></li><li><a href="/docs/en/method/scenarios/">Scenarios and exposure</a></li><li><a href="/docs/en/method/evaluation/">Evaluation and limits</a></li><li><a href="/docs/en/method/twin/">3D twin</a></li><li><a href="/docs/en/method/reproducibility/">Reproducibility</a></li></ul></li><li><p>System and project</p><ul><li><a href="/docs/en/architecture/">Architecture</a></li><li><a href="/docs/en/data/">Data and credits</a></li><li><a href="/docs/en/partners/">Work with us</a></li></ul></li></ul><a class="to-map" href="/?lang=en">Open the 3D map</a></nav>
+<main id="content" tabindex="-1">
+<nav class="crumb" aria-label="Breadcrumb"><ol><li><a href="/docs/en/">Documentation</a></li><li>How Servunt built the flood twin</li><li aria-current="page">The model in brief</li></ol></nav>
+<h1>The model in brief</h1><p class="lead">What goes into the computation, and what will make it more precise.</p>
+<section id="parts"><h2>What goes into the computation</h2><p>Every result is computed in advance with SFINCS, an open solver from Deltares. The site only displays it.</p><table><thead><tr><th scope="col">Part</th><th scope="col">What is used</th><th scope="col">What will sharpen it</th></tr></thead><tbody><tr><td data-l="Part">Grid</td><td data-l="What is used">20 m cells over 28 × 20 km; a 5 m sub-grid holds channels</td><td data-l="What will sharpen it">5 m zones for narrow streets</td></tr><tr><td data-l="Part">Ground</td><td data-l="What is used">Copernicus GLO-30 satellite terrain, lowered under buildings and trees</td><td data-l="What will sharpen it">A lidar or drone survey, for detail under about 60 to 100 m</td></tr><tr><td data-l="Part">Rain</td><td data-l="What is used">Design storms from ERA5</td><td data-l="What will sharpen it">Local rain gauge records</td></tr><tr><td data-l="Part">Rivers</td><td data-l="What is used">35 rain-fed inflows from about 1,146 km² of catchment; the Rusizi as a constant flow (GloFAS)</td><td data-l="What will sharpen it">River flow records: the largest gain</td></tr><tr><td data-l="Part">Lake</td><td data-l="What is used">Lake Tanganyika level from satellite altimetry</td><td data-l="What will sharpen it">Tying local gauges to the same datum</td></tr><tr><td data-l="Part">Drains</td><td data-l="What is used">Main channels, roadside drains and collectors in eight central quarters</td><td data-l="What will sharpen it">Field measurements, in place of typical sizes</td></tr><tr><td data-l="Part">Buildings and people</td><td data-l="What is used">About 211,000 open-data footprints; WorldPop 2020</td><td data-l="What will sharpen it">Fuller mapping in dense blocks</td></tr></tbody></table><p><a class="button" href="/docs/en/method/">How Servunt built the flood twin</a></p><p class="note">Eight pages for researchers and the curious: data, equations, scenarios, comparison, pictures and files to download.</p></section><section id="limits"><h2>Limits</h2><p>These results are modelled scenarios, not yet calibrated against measured floods. <a href="/docs/en/limits/">What to know before you use a number</a></p></section>
+<nav class="around" aria-label="Continue reading"><a rel="prev" href="/docs/en/limits/"><small>Previous page</small>Checks and limits</a><a rel="next" href="/docs/en/method/"><small>Next page</small>Overview</a></nav>
+</main>
+</div>
+<footer><div><p>Built by Servunt Burundi, registered in Burundi. Updated December 2026 · data v20261217.</p><p>Modelled results. Official warnings come from IGEBU and civil protection.</p></div></footer>
+</body>
+</html>

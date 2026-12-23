@@ -8,6 +8,8 @@ import subprocess
 from html import escape
 from pathlib import Path
 
+from docs_shell import shell
+
 WEB = Path(__file__).resolve().parent.parent
 METHOD = WEB / "public" / "docs" / "method"
 DATA = METHOD / "data"
@@ -287,74 +289,19 @@ class Doc:
     def more(self, fr, en, body):
         return f"<details class=\"more\"><summary>{self.m(T(fr, en))}</summary>{body}</details>"
 
-    def frame(self, key, summary, body, contact_map):
-        """The whole HTML document of one page."""
-        page, order = self.pages[key], list(self.pages)
-        i, fr = order.index(key), self.lang == "fr"
-        other = "en" if fr else "fr"
-        other_path = Doc(other, self.eqs, self.figs, self.refs, self.pages).href(key)
-        title = escape(self.t(page["title"]), quote=False)
-        nav = "".join(f'<li><a href="{self.href(k)}"{" aria-current=\"page\"" if k == key else ""}><span>{j + 1}</span>{escape(self.t(p["title"]), quote=False)}</a></li>'
-                      for j, (k, p) in enumerate(self.pages.items()))
-        around = ""
-        if i:
-            around += f'<a rel="prev" href="{self.href(order[i - 1])}"><small>{"Page précédente" if fr else "Previous page"}</small>{escape(self.t(self.pages[order[i - 1]]["title"]), quote=False)}</a>'
-        if i + 1 < len(order):
-            around += f'<a rel="next" href="{self.href(order[i + 1])}"><small>{"Page suivante" if fr else "Next page"}</small>{escape(self.t(self.pages[order[i + 1]]["title"]), quote=False)}</a>'
-        body = self.draw(body)
-        docs = "/docs/" if fr else "/docs/en/"
-        return f"""<!doctype html>
-<html lang="{self.lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · {"Comment Servunt a construit le jumeau" if fr else "How Servunt built the flood twin"}</title>
-<meta name="description" content="{self.plain(summary)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/docs/docs.css">
-<link rel="stylesheet" href="/docs/method/method.css">
-<link rel="alternate" hreflang="{other}" href="{other_path}">
-<script type="module" src="/docs/method/method.js"></script>
-</head>
-<body>
-<header><div><a class="brand" href="{contact_map}">Buja Flood Twin</a><span><a href="{docs}">Documentation</a><a href="{contact_map}">{"Carte 3D" if fr else "3D map"}</a><a href="{other_path}" lang="{other}">{"English" if fr else "Français"}</a></span></div></header>
-<main class="method">
-<nav class="pages" aria-label="{"Pages de la méthode" if fr else "Method pages"}"><p>{"Comment Servunt a construit le jumeau" if fr else "How Servunt built the flood twin"}</p><ol>{nav}</ol></nav>
-<article>
-<h1>{title}</h1>
-<p class="lead">{self.m(summary)}</p>
-{body}
-<nav class="around" aria-label="{"Suite de la lecture" if fr else "Continue reading"}">{around}</nav>
-<footer><p>{"Réalisé par Servunt Burundi, enregistrée au Burundi." if fr else "Built by Servunt Burundi, registered in Burundi."}</p><p>{"Résultats modélisés. Les alertes officielles viennent de l’IGEBU et de la protection civile." if fr else "Modelled results. Official warnings come from IGEBU and civil protection."}</p></footer>
-</article>
-</main>
-</body>
-</html>
-"""
+    def frame(self, key, summary, body):
+        """The whole HTML document of one page, in the frame every documentation page shares."""
+        slug = self.pages[key]["slug"]
+        head = '<link rel="stylesheet" href="/docs/method/method.css">\n<script type="module" src="/docs/method/method.js"></script>\n'
+        return shell(f"method/{slug}".rstrip("/"), self.lang, self.t(self.pages[key]["title"]), self.m(summary), self.draw(body), head, "method")
 
 
 CSS = """/* Written by scripts/docs.py from scripts/method_kit.py */
 @font-face{font-family:"STIX Two Math docs";src:url(fonts/stix-two-math.woff2) format("woff2");font-display:swap}
-:root{--low:#f2cf43;--mid:#f28b32;--high:#c9362c;--water:#0084b4;--rust:#c2571a;--plum:#8a3f8f;--sheet:#f4f6f9}
+:root{--low:#f2cf43;--mid:#f28b32;--high:#c9362c;--water:#0084b4;--rust:#c2571a;--plum:#8a3f8f}
 math{font-family:"STIX Two Math docs","STIX Two Math","Cambria Math",math;font-size:1.06em}
-body:has(main.method) header>div{max-width:1180px}
-main.method{max-width:1180px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;padding-top:28px}
-.method article{max-width:860px;min-width:0}
-.pages{display:block;border:0;margin:0;padding:0;font-size:14.5px;line-height:1.35;position:sticky;top:20px;align-self:start}
-.pages p{margin:0 0 10px;font-weight:600}
-.pages ol,.around{list-style:none;margin:0;padding:0}
-.pages a{display:flex;gap:10px;padding:7px 0;text-decoration:none;color:var(--dim);border-top:1px solid var(--line)}
-.pages a span{font-variant-numeric:tabular-nums;width:1em}
-.pages a:hover{color:var(--ink)}
-.pages [aria-current]{color:var(--ink);font-weight:650}
 .method section{padding-top:40px}
 .method h3{font-size:18px;margin:28px 0 6px}
-.method p,.method li{max-width:44em}
-code{font:.88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
-.around{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);border-bottom:0;margin-top:56px;padding-top:16px}
-.around a{text-decoration:none;font-weight:600}
-.around small{display:block;font-weight:400;color:var(--dim)}
-.around [rel=next]{margin-left:auto;text-align:right}
 
 .eq{display:flex;align-items:center;gap:12px;background:var(--sheet);border-radius:4px;padding:10px 14px;margin:22px 0 0}
 .eq .line{flex:1;min-width:0;overflow-x:auto;padding:6px 2px}
@@ -370,7 +317,7 @@ code{font:.88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhe
 .where dd{margin:0;color:var(--dim)}
 .source{font-size:14px;color:var(--dim);margin:4px 0 0}
 
-.sheet{border:1.5px solid var(--navy);border-radius:3px;margin:28px 0;background:#fff;scroll-margin-top:12px}
+.sheet{border:1.5px solid var(--navy);border-radius:3px;margin:28px 0;background:#fff;}
 .sheet img,.method .map img{border:0;border-radius:0}
 .sheet figcaption{font-size:15px;color:var(--ink);margin:0;padding:12px 14px;max-width:none}
 .block{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0;border-top:1.5px solid var(--navy);font-size:12.5px;line-height:1.4}
@@ -385,7 +332,6 @@ code{font:.88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhe
 .method button{font:inherit;font-size:14.5px;border:1px solid #9aa6b8;background:#fff;color:var(--ink);border-radius:4px;padding:7px 12px;cursor:pointer}
 .method button:hover{border-color:var(--navy)}
 .method button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input[type=range]{accent-color:var(--accent);width:100%;min-height:28px}
 .method select,.method input[type=number]{font:inherit;font-size:15px;border:1px solid #9aa6b8;border-radius:4px;background:#fff;color:var(--ink);padding:7px 8px;width:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
@@ -502,14 +448,7 @@ button.pin::after{content:"";position:absolute;inset:-8px}
 pre{background:var(--sheet);border-radius:4px;padding:12px 14px;overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .copy{float:right}
-@media (max-width:980px){
-main.method{display:block}
-.pages{position:static;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
-.pages ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 20px}
-}
 @media (max-width:620px){
-.pages ol{grid-template-columns:1fr 1fr;gap:0 14px}
-.pages a{padding:8px 0;gap:6px}
 .pair,.cellplan{grid-template-columns:minmax(0,1fr)}
 .pair>*+*{border-left:0;border-top:1px solid var(--line)}
 .flow{grid-template-columns:1fr}
@@ -529,6 +468,5 @@ main.method{display:block}
 .heat tbody{display:table-row-group}
 .heat{width:100%}.heat td:first-child{font-weight:400}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media print{.needs-js,.pages,.around{display:none!important}main.method{display:block}.sheet{break-inside:avoid}}
+@media print{.needs-js{display:none!important}.sheet{break-inside:avoid}}
 """
