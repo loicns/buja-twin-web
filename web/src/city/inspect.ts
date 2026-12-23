@@ -1,6 +1,6 @@
 import {h,$} from "../dom";
 import {button,num,t,scenarioName,forcing} from "./interface";
-import {archiveId, SCENARIOS, type ScenarioId, band, flowAt, gridIndex, publishedValue, reading, site, time, type Place, type Probe, type Sample, type Catalog} from "./records";
+import {archiveId, SCENARIOS, type ScenarioId, band, deepestValue, flowAt, gridIndex, publishedValue, reading, shareOver50, siteReading, time, type Place, type Probe, type Sample, type Catalog} from "./records";
 import type {Experiment} from "./history";
 import {depthScale} from "./depthScale";
 
@@ -13,12 +13,16 @@ export interface View {
   original?:Experiment;
 }
 export function placeValue(p:Place,v:View) {
-  const current=reading(v.frame.depth,site(p)).depth;
   if(v.mode==="published"||(v.mode==="original"&&!v.original))return publishedValue(p,v.frame.minute);
+  const current=siteReading(v.frame.depth,p);
   if(v.mode!=="difference")return current;
-  const old=v.other?(v.original?reading(v.other.depth,site(p)).depth:publishedValue(p,v.other.minute)):null;
+  const old=placeBefore(p,v);
   return old===null||current===null?null:current-old;
 }
+const placeBefore=(p:Place,v:View)=>!v.other?null:v.original?siteReading(v.other.depth,p):publishedValue(p,v.other.minute);
+/** One sentence on what the number means, shown wherever large sites are listed beside points. */
+export const siteNote=()=>t("Grands sites : hauteur atteinte sur au moins un dixième de la surface. Ponts et points : relevé le plus profond.",
+  "Large sites: depth reached on at least a tenth of the area. Bridges and points: deepest sample.");
 
 export const depthText=(n:number|null,diff=false)=>n===null?"—":(diff&&n>0?"+":"")+num(n)+" m";
 const metric=(label:string,value:string)=>h("div",{class:"metric"},h("span",{},label),h("strong",{},value));
@@ -48,6 +52,7 @@ export function overview(meta:Catalog,v:View,pick:(p:Place)=>void,open:()=>void,
     t("Calcul expérimental","Experimental calculation"));
   const bottom=h("div",{class:"rank"},h("div",{class:"eyebrow"},v.mode==="difference"?t("ÉCARTS LES PLUS ÉLEVÉS","LARGEST INCREASES"):
     t("SITES LES PLUS EXPOSÉS","MOST EXPOSED SITES")),...rows.slice(0,3).map(p=>locationRow(p,v,pick)));
+  if(rows.slice(0,3).some(p=>p.broad))bottom.append(h("small",{class:"site-note"},siteNote()));
   if(!rows.length)bottom.append(h("small",{},t("Aucun site mesuré à ce seuil.","No sampled site reaches this threshold.")));
   $("inspector").className="box overview"+(collapsed?" condensed":"");
   $("inspector").replaceChildren(top,title,summary,bottom);
@@ -94,8 +99,8 @@ const detailPanels = new WeakMap<HTMLElement, ReturnType<typeof detailPanel>>();
 export function details(p:Probe,v:View,id:ScenarioId,ground:Float32Array,history:HistoryPoint[],clear:()=>void,
                         seek:(at:number)=>void,loadSeries?:()=>void) {
   const {index,depth}=reading(v.frame.depth,p);
-  const value=p.place&&v.mode!=="difference"?placeValue(p.place,v):depth;
-  const other=v.other?(p.place&&!v.original?publishedValue(p.place,v.other.minute):reading(v.other.depth,p).depth):null;
+  const value=!p.place?depth:v.mode==="difference"?siteReading(v.frame.depth,p.place):placeValue(p.place,v);
+  const other=!v.other?null:p.place?placeBefore(p.place,v):reading(v.other.depth,p).depth;
   const local=v.mode==="original"?v.original:v.exp;
   const live=v.mode!=="published"&&local;
   const flow=flowAt(v.frame,index);
@@ -115,7 +120,7 @@ export function details(p:Probe,v:View,id:ScenarioId,ground:Float32Array,history
   const source=!live&&v.mode!=="difference"?id.toUpperCase():t("Local","Local");
   const end=live?2160:SCENARIOS[id].end;
   panel.sample.replaceChildren(
-    h("span",{},(peakFrame?t("Pic","Peak"):t("Eau ici","Water here"))+" · "+source),
+    h("span",{},(peakFrame?t("Pic","Peak"):t("Eau ici","Water here"))+" · "+source+(p.place?.broad?t(" · 10 % du site"," · 10% of site"):"")),
     h("strong",{},depthText(value)),
     peakFrame?"":h("small",{},time(v.frame.minute)));
   if(v.mode==="difference")panel.numbers.append(h("p",{},t("Original","Original")+" "+depthText(other)+" · Δ "+depthText(
@@ -127,8 +132,17 @@ export function details(p:Probe,v:View,id:ScenarioId,ground:Float32Array,history
     h("summary",{},t("Données et historique","Readings and history")));
   extra.open=inspector.querySelector<HTMLDetailsElement>(".probe-extra")?.open
     ?? !matchMedia("(max-width:780px)").matches;
+  if(p.place?.broad){
+    // The share and deepest sample are published values: a local run keeps only the site depth.
+    const share=live?null:shareOver50(p.place,v.frame.minute);
+    extra.append(h("p",{},t("Hauteur atteinte sur au moins un dixième du site. Le reste peut être moins inondé ou sec.",
+      "Depth reached on at least a tenth of the site. The rest may be shallower or dry.")));
+    if(share!==null)extra.append(h("div",{class:"metrics"},
+      metric(t("Part du site ≥ 50 cm","Share of site ≥ 50 cm"),num(share*100,0)+" %"),
+      metric(t("Point le plus profond","Deepest point"),depthText(deepestValue(p.place,v.frame.minute)))));
+  }
   extra.append(h("div",{class:"metrics"},
-    metric(t("Altitude du sol","Ground level"),Number.isFinite(elevation)?num(elevation)+" m":"—"),
+    metric(p.place?.broad?t("Sol au point profond","Ground at deepest point"):t("Altitude du sol","Ground level"),Number.isFinite(elevation)?num(elevation)+" m":"—"),
     metric(t("Maille","Grid cell"),cell+" m"),
     metric(t("Vitesse","Flow speed"),flow?num(flow.speed)+" m/s":"—"),
     metric(t("Direction","Bearing"),flow?.bearing!=null?flow.bearing+"°":"—")));

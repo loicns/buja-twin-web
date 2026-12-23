@@ -2,8 +2,8 @@ import { $, h } from "../dom";
 import { normalizeQuery } from "../place-model";
 import { SUPPORT_EMAIL } from "../contact";
 import { shell, lang, button, icon, desktop, simulator, t, num, dialog, notify } from "./interface";
-import { band, catalog, checkCompatibility, scenarioId, SCENARIOS, SCENARIO_IDS, type ScenarioId, type Catalog, Published, time, delta, site, publishedValue, reading, flowAt, type Probe, type Place } from "./records";
-import { overview, details, placeValue, depthText, locationRow, shortName, validProbe, type View, type HistoryPoint } from "./inspect";
+import { AHEAD, band, catalog, checkCompatibility, scenarioId, SCENARIOS, SCENARIO_IDS, type ScenarioId, type Catalog, Published, time, delta, site, publishedSeries, publishedValue, reading, siteReading, withSites, flowAt, type Probe, type Place } from "./records";
+import { overview, details, placeValue, depthText, locationRow, shortName, siteNote, validProbe, type View, type HistoryPoint } from "./inspect";
 import { Experiment } from "./history";
 import type { Engine, Frame, Settings } from "../simulation/engine";
 import type { Report } from "./report";
@@ -21,12 +21,18 @@ const base=(import.meta.env.VITE_CITY_URL || "/city-data").replace(/\/$/,"");
 const {query,menu,stage,slider,modal}=shell(base);
 const params=new URLSearchParams(location.search);
 const catalogs=new Map<ScenarioId,Promise<Catalog>>();
+let siteFile:Promise<unknown>|undefined;
+/** Older packages have no large-site summary: their places then keep the deepest sample. */
+async function addSites(meta:Catalog):Promise<Catalog>{
+  siteFile??=fetch(base+"/sites.json").then(res=>{if(!res.ok)throw Error("No site summary");return res.json();});
+  try{return withSites(meta,await siteFile);}catch(e){console.warn("Large sites show their deepest point",e);return meta;}
+}
 function loadCatalog(id:ScenarioId){
   const hit=catalogs.get(id);
   if(hit)return hit;
   const pending=fetch(base+"/"+id+".json").then(async res=>{
     if(!res.ok)throw Error("Missing "+id+" archive");
-    return catalog(await res.json(),id);
+    return addSites(catalog(await res.json(),id));
   }).catch(e=>{catalogs.delete(id);throw e;});
   catalogs.set(id,pending);
   return pending;
@@ -144,7 +150,7 @@ async function boot(){
   function currentHistory():HistoryPoint[]{
     if(!probe)return [];
     if(view.mode==="published"||(view.mode==="original"&&!original))return probe.place?
-      probe.place.depthM.map((depth,i)=>({minute:i*30,depth})):records;
+      publishedSeries(probe.place).map((depth,i)=>({minute:i*30,depth})):records;
     return active()?.at(probe)??[];
   }
   function resetProbe(p?:Probe){
@@ -323,7 +329,11 @@ async function boot(){
   }
   function schedule(){
     clearTimeout(timer);
-    if(playing)timer=window.setTimeout(()=>void goPublished(view.frame.minute+30,true),560);
+    if(!playing)return;
+    const next=view.frame.minute+30;
+    // Phones keep fewer decoded frames in memory.
+    published.preload(Array.from({length:AHEAD},(_,i)=>next+30*i),desktop?AHEAD:2);
+    timer=window.setTimeout(()=>void goPublished(next,true),560);
   }
   // Commit the catalog, frame and place together. A superseded download must
   // never put the previous storm's depths under the newly selected label.
@@ -477,10 +487,11 @@ async function boot(){
     const report:Report={lang,precomputed:!custom,run:changedRun?.id??meta.runId,time:now<0?t("Pic","Peak"):time(now),
       notes:[meta.version+" · "+method+" · "+note,
         num(cfg.rain,1)+" mm / "+cfg.duration+" min · +"+cfg.start+" min · "+num(cfg.lake)+" m EGM2008 · "+num(cfg.river,1)+" m³/s",
-        source+" · "+t("Validation incomplète","Validation incomplete")],
+        source+" · "+t("Validation incomplète","Validation incomplete"),
+        ...(meta.places.some(p=>p.broad)?[siteNote()]:[])],
       places:meta.places.map(p=>({id:p.id,name:p.name,category:p.category,
-        original:ref?(baseline?reading(ref.depth,site(p)).depth:publishedValue(p,now)):null,
-        modified:custom&&modified?reading(modified.depth,site(p)).depth:null})),
+        original:ref?(baseline?siteReading(ref.depth,p):publishedValue(p,now)):null,
+        modified:custom&&modified?siteReading(modified.depth,p):null})),
       selected:chosen?.place?.name??(chosen?Math.round(chosen.east)+" E "+Math.round(chosen.north)+" N":"Bujumbura"),
       history};
     const pdf=button("pdf","PDF","download",true), csv=button("csv","CSV","download",true);

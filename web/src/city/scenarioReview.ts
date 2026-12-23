@@ -1,6 +1,6 @@
 import { h } from "../dom";
 import { button as action, dialog, forcing, num, scenarioName, simulator, t } from "./interface";
-import { depthText, shortName, type View } from "./inspect";
+import { depthText, shortName, siteNote, type View } from "./inspect";
 import { archiveId, checkCompatibility, pairedMinute, publishedValue, SCENARIOS, SCENARIO_IDS,
   time, type Catalog, type Probe, type ScenarioId } from "./records";
 
@@ -32,6 +32,19 @@ export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
   peaks.onclick=()=>switchTo(false);moment.onclick=()=>switchTo(true);
   peaks.setAttribute("aria-pressed",String(!atTime));moment.setAttribute("aria-pressed",String(atTime));
   const tabs=shown<0?null:h("div",{class:"choice-tabs",role:"group","aria-label":t("Instant comparé","Time compared")},peaks,moment);
+  // Name the scenario that is deepest at the selected place: it is not always S3.
+  const deepest=note("");
+  deepest.hidden=true;
+  const depths=new Map<ScenarioId,number|null>();
+  const worst=()=>{
+    const known=SCENARIO_IDS.filter(key=>typeof depths.get(key)==="number");
+    if(!site||known.length<SCENARIO_IDS.length)return;
+    const cm=(key:ScenarioId)=>Math.round(depths.get(key)!*100), top=Math.max(...known.map(cm));
+    if(top<10)return;
+    deepest.textContent=t("Eau la plus haute ici : ","Deepest here: ")+
+      known.filter(key=>cm(key)===top).map(key=>key.toUpperCase()).join(" = ")+", "+depthText(top/100)+".";
+    deepest.hidden=false;
+  };
   for(const key of SCENARIO_IDS){
     const wet=h("span",{},"…"),secondary=h("span",{},"…");
     const button=h("button",{type:"button",class:"compare-row",id:"compare-"+key,"aria-pressed":String(!local&&current===key)},
@@ -46,6 +59,7 @@ export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
       wet.textContent=area?num(area.wetKm2,1)+" km²":"—";
       const location=site&&other.places.find(p=>p.id===site.id);
       secondary.textContent=area&&at!==null?(location?depthText(publishedValue(location,at)):num(area.exposedKm2,1)+" km²"):"—";
+      if(location&&at!==null){depths.set(key,publishedValue(location,at));worst();}
       button.disabled=false;
     }).catch(()=>{
       wet.textContent=secondary.textContent="—";
@@ -56,8 +70,10 @@ export function reviewScenarios(meta:Catalog,view:View,probe:Probe|undefined,
   const body=h("section",{class:"review-body"},
     h("div",{class:"eyebrow"},t("PRÉCALCULÉ · BUJA FLOOD TWIN · SFINCS","PRECOMPUTED · BUJA FLOOD TWIN · SFINCS")),
     tabs,group,
-    note(t("À une heure donnée, S3 peut paraître plus petit que S2, car sa pluie est répartie également sur 8 h alors que celle de S2 se concentre vers les 2e et 3e heures ; les pics sont donc comparés par défaut.",
-      "At one fixed hour S3 can look smaller than S2, because its rain is spread evenly over 8 hours while S2’s is concentrated around hours 2 and 3, so peaks are compared by default.")),
+    site?.broad?note(siteNote()):null,
+    deepest,
+    note(t("S3 n’est pas le pire cas partout. Il inonde la plus grande surface, avec un lac plus haut et plus de pluie, mais cette pluie est répartie également sur 8 h. Celle de S2 se concentre vers les 2e et 3e heures : certains sites y sont plus inondés, même au pic. Vérifiez les trois scénarios pour chaque lieu.",
+      "S3 is not the worst case everywhere. It floods the largest area, with a higher lake and more rain, but that rain is spread evenly over 8 hours. S2’s is concentrated around hours 2 and 3, so some sites are deeper in S2, even at peak. Check all three scenarios for each place.")),
     local?note(t((atTime?"Références au dernier pas de 30 min. ":"")+"Choisir une ligne quitte le calcul local.",
       (atTime?"References at the last 30-minute sample. ":"")+"Select a row to leave the local run.")):null,
     note(t("S1 et S2 utilisent les pluies ERA5 de période de retour 10 et 100 ans. Leur probabilité annuelle de dépassement est d’environ 10 % et 1 % pour la pluie seule.",

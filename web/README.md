@@ -22,6 +22,9 @@ root, rebuild S1 or S3 with `.venv/bin/python pipelines/city_results.py --dist d
 or the same command with `--scenario s3`. To retain S2 currents, pass `--scenario s2 --velocity-job`
 followed by the verified S2 job directory described in [local jobs](../tools/README.md).
 
+Then run `.venv/bin/python pipelines/site_depths.py --dist dist/v20261217`. It adds `sites.json`: for large sites, the depth
+reached on a tenth of the area. Without this file the viewer shows every site's deepest sample.
+
 | Reference | Rain | Lake EGM2008 | Post-warm-up frames | Direction |
 | --- | --- | --- | --- | --- |
 | S1 | 64.6 mm in 6 h | 772.50 m | 73 through 36 h | unavailable |

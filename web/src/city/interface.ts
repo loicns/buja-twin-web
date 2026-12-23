@@ -41,7 +41,7 @@ export const simulator=__SIMULATOR__&&desktop;
 
 export function scenarioName(id:ScenarioId){
   return id==="s1"?t("Pluie décennale","10-year rain"):
-    id==="s2"?t("Pluie centennale","100-year rain"):t("Lac haut et pluie","High lake and rain");
+    id==="s2"?t("Pluie centennale","100-year rain"):t("Lac haut, pluie longue","High lake, long rain");
 }
 export function forcing(id:ScenarioId){
   const spec=SCENARIOS[id];

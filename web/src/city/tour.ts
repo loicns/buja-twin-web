@@ -88,6 +88,7 @@ export function guidedTour(getPublished:()=>Published,scene:CityScene|undefined,
   function schedule(){
     if(!run||step!==1||!playing||loading||document.hidden||timer)return;
     if(sampleIndex+1>=preview.length){pause();return;}
+    run.preload(preview.slice(sampleIndex+1));
     timer=window.setTimeout(()=>{
       timer=0;
       sampleIndex++;
@@ -207,6 +208,8 @@ export function guidedTour(getPublished:()=>Published,scene:CityScene|undefined,
     panel.hidden=false;
     render();
     sync();
+    // The first steps are text: use that time to load the frames they lead to.
+    run.preload(preview);
     if(continueAfterChoice)go(1);else heading.focus({preventScroll:true});
   }
 

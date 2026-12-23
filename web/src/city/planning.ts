@@ -1,8 +1,8 @@
 import { h } from "../dom";
 import { button, dialog, num, t } from "./interface";
-import { depthText, shortName, type View } from "./inspect";
+import { depthText, shortName, siteNote, type View } from "./inspect";
 import { SUPPORT_EMAIL } from "../contact";
-import { archiveId, band, site, time, type Catalog, type Place, type Probe } from "./records";
+import { archiveId, band, publishedSeries, site, time, type Catalog, type Place, type Probe } from "./records";
 
 /** A locally assembled request using existing samples. No assessment of
  * structural capacity or mitigation effectiveness is inferred from depth. */
@@ -27,7 +27,7 @@ function sitesPane(meta:Catalog,view:View,probe:Probe|undefined,focus:(place:Pla
   const local=view.mode==="original"?view.original:view.mode==="published"?undefined:view.exp;
   const label=local?t("Essai local","Local run")+" · "+local.id:archiveId(meta).toUpperCase()+" · SFINCS";
   const rows=meta.places.map(place=>{
-    const points=local?local.at(site(place)):place.depthM.map((depth,i)=>({minute:i*30,depth}));
+    const points=local?local.at(site(place)):publishedSeries(place).map((depth,i)=>({minute:i*30,depth}));
     const samples=points.flatMap(p=>p.depth===null?[]:[{minute:p.minute,depth:p.depth}]);
     const max=samples.reduce<(typeof samples)[number]|undefined>((best,p)=>!best||p.depth>best.depth?p:best,undefined);
     return {place,samples,max};
@@ -80,6 +80,7 @@ function sitesPane(meta:Catalog,view:View,probe:Probe|undefined,focus:(place:Pla
       h("label",{},h("span",{},t("Sites par profondeur","Sites by depth")),select),
       h("label",{},h("span",{},t("Seuil d’étude","Review threshold")),threshold)),
     metrics,
+    h("small",{},siteNote()),
     h("p",{},t("Un dépassement indique un site à étudier. La résistance réelle et les dommages restent à vérifier.",
       "A crossing flags a site for review. Structural capacity and actual damage require field checks.")),
     h("div",{class:"future-label"},t("À VENIR SUR DEMANDE · PLANIFICATION PAR IA","FUTURE OPTION · AI PLANNING BY REQUEST")),

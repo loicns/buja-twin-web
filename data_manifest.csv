@@ -1,5 +1,5 @@
 layer,path,bytes,sha256,licence,publish
-dem_10m,lab:02_processed/terrain/dem_glo30_morph_10m_nosat.tif,7701190,a151993aa04ada0e6e38321a14365b6fd5996e5ea5a24cd71871f7ea59a83ac7,"Copernicus DEM GLO-30 (derived ground model), (c) DLR/Airbus, free licence",y
+dem_10m,lab:02_processed/terrain/dem_glo30_morph_10m_nosat_w744.tif,9797558,42970acc8c8e899744b07e8303e4f1ffc2fb545df3334ad81c824b9c0b97b598,"Copernicus DEM GLO-30 (derived ground model), (c) DLR/Airbus, free licence",y
 buildings,lab:02_processed/buildings/bujumbura_buildings_3d_no_satai.shp,93384156,333578e506d041f561d398ffaffd61f18bdb96795c33cfb8e586c1970b6fa401,Google Open Buildings CC BY 4.0 + OSM ODbL (no satellite-traced footprints),y
 roads,twin:exports/blender_flood_twin/roads_transportation.gpkg,2494464,a70bcb5ba260194bd138af614aaa2fd4f0d7b3cd6323aed43cac52d750bedbf5,"unverified (looks like Copernicus EMS, not OSM)",n
 rivers,twin:01_raw/hydrography/osm/gis_osm_waterways_free_1.shp,10002644,4539b59a2deb92cf27d166496e238fdcc49870d970b138730c23feba2ff9d15a,OSM ODbL (Geofabrik extract),y
@@ -8,6 +8,35 @@ admin,twin:exports/blender_flood_twin/administrative_boundaries.gpkg,176128,f79f
 chm_1m,twin:vegetation/processed/meta_chm_1m_domain.tif,28547359,3d767ede029896ed32fdca7566c657c4738ab9bfeea2d1b0388683d94f1aa6fd,Meta/WRI CC BY 4.0,derived
 trees,twin:vegetation/processed/trees_detected.csv,28215462,29fb2e25b97451e5b5a049a68216a3b122025d206fb3abe8b81d007b9b9209dc,Meta/WRI CC BY 4.0 (CHM-detected),y
 worldpop,lab:01_raw/population/bdi_ppp_2020_UNadj_constrained.tif,5861544,a5d2a346aa9aa859f8d2df8ff52251e7de5467e1536848262881701f4c6bfefa,WorldPop CC BY 4.0,n
-s1,lab:04_models/sfincs/runs/glo30morph_rain10_lake2024_clean/max_water_depth_10m.tif,3161174,24a94b839cb15a24792df5c7baf20a8f688941fee282a1be6ed6c0f0ee19c76b,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
-s2,lab:04_models/sfincs/runs/glo30morph_rain100_lake2024_clean/max_water_depth_10m.tif,3697693,819d5c0f6e39a5dfe4e3eb9ab47bc309538e2d231fe64711d888fe35c01ece0c,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
-s3,lab:04_models/sfincs/runs/glo30morph_bench_cop_s4_clean/max_water_depth_10m.tif,3739503,e0188eae11671299540db4de5814a44b3cb90ed2a20913d8be49c6027be20a91,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+national_boundary,lab:01_raw/hydrography/osm/gis_osm_adminareas_a_free_1.shp,3686500,deba6cd01101244e333cdcdcc16a7e1ab300ce584080288c35f70f16e298682e,OSM ODbL (Geofabrik extract); Burundi outline for the published-area mask,derived
+places_osm,lab:01_raw/hydrography/osm/gis_osm_places_free_1.shp,55120,7a9298b0dbe28fc2111a8fe305cdb6194afb9281cc3282b3e34bfca1d8f6910e,OSM ODbL (Geofabrik extract); the Gatumba-plain neighbourhood points,derived
+rusizi_flows,lab:02_processed/hydrology/rusizi_flows.json,1816,3554256d08d6a44ab2769007504735b1334b3dd80de380d4de61738ff044ab97,"GloFAS v4 (Copernicus EMS, CEMS-FLOODS licence) via Open-Meteo CC BY 4.0",derived
+lake_levels,lab:02_processed/hydrology/lake_levels.json,3879,f7f13245766d887552abbb4313484b23f8ab175f9369eb6c417f30a4a6df2e48,"G-REALM (USDA, NASA) altimetry",derived
+s1,lab:04_models/sfincs/runs/ow_2024_normal_r10/max_water_depth_10m.tif,3928270,8fc44aa5e2f80e0bc485d081c79a70d658202bc86ad16b9e078a884fae519893,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+s2,lab:04_models/sfincs/runs/ow_2024_normal_r100/max_water_depth_10m.tif,4689265,e97738919a5fa3bde2ab36eb352b54fdd0fc8d2423b0aeea003c624eb712a769,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+s3,lab:04_models/sfincs/runs/ow_s3_benchmark/max_water_depth_10m.tif,4988641,b5b650212237af28de33a9d360d25242bcd675e70f665545058b7837b596cf4f,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_normal_r0,lab:04_models/sfincs/runs/ow_mean_normal_r0/max_water_depth_10m.tif,130141,38e06b0cd6b748ca88d4bbf2afb4dcffdfa45542e1a03bb7a8b664ad6151896b,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_normal_r10,lab:04_models/sfincs/runs/ow_mean_normal_r10/max_water_depth_10m.tif,3777052,1b7afaf430f0bcd4a94b4f0449307e8c9556abcde6e61e98fa8f57170b971d99,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_normal_r100,lab:04_models/sfincs/runs/ow_mean_normal_r100/max_water_depth_10m.tif,4569015,e789373f429a8cfedb9c2617bd191fa2b92ec24218cde90b673d9597025b887e,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_annual_max_r0,lab:04_models/sfincs/runs/ow_mean_annual_max_r0/max_water_depth_10m.tif,821259,1699f5ce105edb804685a3bb935f412e6a91b8514ae570d3953e2320ceff0506,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_annual_max_r10,lab:04_models/sfincs/runs/ow_mean_annual_max_r10/max_water_depth_10m.tif,4095966,23651c3db924a45954b644bd81990709b11d19aaa581690654420f7e4204ed89,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_annual_max_r100,lab:04_models/sfincs/runs/ow_mean_annual_max_r100/max_water_depth_10m.tif,4802985,181ea2844c4b897db2261b6d8df4667bc3356adaf2d647288eeb889eb57962cd,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_record_r0,lab:04_models/sfincs/runs/ow_mean_record_r0/max_water_depth_10m.tif,1350267,7b1ed8e03d058699ec743ec66ee5aa8d973e54a915dc892d887ab397271183da,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_record_r10,lab:04_models/sfincs/runs/ow_mean_record_r10/max_water_depth_10m.tif,4327012,0b850d7fcae025073cf7ecc08dbc78a1fe4bf51d424d5c89da2d6a4a490c717c,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_mean_record_r100,lab:04_models/sfincs/runs/ow_mean_record_r100/max_water_depth_10m.tif,4974239,689b68c0dea8e2100781569f1fc0fba1895297dc13d39183ea12ddf3342aeff3,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_normal_r0,lab:04_models/sfincs/runs/ow_2024_normal_r0/max_water_depth_10m.tif,454225,8f54f488b26115d0e512321ac9641f307ec3f5a0ab332b92a05d029b4b742c36,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_annual_max_r0,lab:04_models/sfincs/runs/ow_2024_annual_max_r0/max_water_depth_10m.tif,1036837,cafdc0054ae1357c4b3bb0a42b14bdbaad687e5fbb9ab2c20dd99c18088400e1,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_annual_max_r10,lab:04_models/sfincs/runs/ow_2024_annual_max_r10/max_water_depth_10m.tif,4224976,094710245fb04715cdccc59e3537c3e6cc7c4653d9f2f183f47893f3056d0841,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_annual_max_r100,lab:04_models/sfincs/runs/ow_2024_annual_max_r100/max_water_depth_10m.tif,4912533,ab0e4ca17a365de080a05cc9ac4c754c2ad096e132b939a391e6be1213c41991,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_record_r0,lab:04_models/sfincs/runs/ow_2024_record_r0/max_water_depth_10m.tif,1501089,26e2741eaa3011f904e4d18e16884b4075ee21b7c492b4c326b2d37ae58929a9,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_record_r10,lab:04_models/sfincs/runs/ow_2024_record_r10/max_water_depth_10m.tif,4434390,9184ce081dda4a340ec3182c53250593f4d834b75476441bf59e72073881bfd7,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_2024_record_r100,lab:04_models/sfincs/runs/ow_2024_record_r100/max_water_depth_10m.tif,5074865,0175a32e6eac7641845f6a1e142e71c6cb65cdee3356f987a7bb8a633be92d5a,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_normal_r0,lab:04_models/sfincs/runs/ow_high_normal_r0/max_water_depth_10m.tif,611593,88d72fc63782cc55b08aa3ba0fd695ed9fc8006bc174ee2531f1fc47be677dff,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_normal_r10,lab:04_models/sfincs/runs/ow_high_normal_r10/max_water_depth_10m.tif,3988882,cf14a6ac00709100425ef68138f4d62ec309c20248fcbcb51b9af9aa20df6094,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_normal_r100,lab:04_models/sfincs/runs/ow_high_normal_r100/max_water_depth_10m.tif,4733667,2220c410161522972ec4509a274b6291d43a535e26ce0b8567ee1323b7ed3155,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_annual_max_r0,lab:04_models/sfincs/runs/ow_high_annual_max_r0/max_water_depth_10m.tif,1235623,f4d3a525e7a8b9fc8f427c954848d4cc564af067511023a42be6cc520d3d7fd7,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_annual_max_r10,lab:04_models/sfincs/runs/ow_high_annual_max_r10/max_water_depth_10m.tif,4352310,63eaec32cc215a988a4ef3b56315a16e382251847ee8da35bf762d6559565150,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_annual_max_r100,lab:04_models/sfincs/runs/ow_high_annual_max_r100/max_water_depth_10m.tif,5039619,375e9907fee911f7a64dcf20f7a1c6997b57cfa72469c5ad596e6f3ea3732bda,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_record_r0,lab:04_models/sfincs/runs/ow_high_record_r0/max_water_depth_10m.tif,1545219,8389ce311d6f0b7e0c4afb4837dec6294e2d676cd8046be1c02c417300d9959c,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_record_r10,lab:04_models/sfincs/runs/ow_high_record_r10/max_water_depth_10m.tif,4457154,538f6f7bdcbff69ab52a189cb16cb5a4ad6a476f9f735566aba46356efd649a8,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y
+o_high_record_r100,lab:04_models/sfincs/runs/ow_high_record_r100/max_water_depth_10m.tif,5088643,397357162d4e5474e9a68b9a916657a9733090a0914846db4ea4316022132acb,own CC BY 4.0 (SFINCS on Copernicus GLO-30),y

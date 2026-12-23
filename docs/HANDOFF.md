@@ -1,12 +1,20 @@
 # Handoff: Bujumbura flood twin web app
 
-State as of 2026-11-26. Public-safe: no keys, no account IDs. Secrets live in Vercel and in git-ignored local files.
+State as of 2026-12-22. Public-safe: no keys, no account IDs. Secrets live in Vercel and in git-ignored local files.
+
+> **Do not push `main` to deploy without checking first.** The repo builds two front ends. A build without
+> `BUJA_VIEW=city` and `VITE_CITY_URL` publishes the older map over the live 3D city view. Check that both variables are
+> set for the Vercel project (`vercel env ls`) before any merge or push to `main`.
 
 ## What exists
 
-A public, read-only web map of modelled flooding in Bujumbura, live at **https://buja.servunt.com**.
+A public, read-only view of modelled flooding in Bujumbura, live at **https://buja.servunt.com**. The live site is the
+3D city view (`web/src/city/`, Three.js): S1 to S3 in 30-minute steps, scenario comparison, planning and measures panels,
+place search and exports. How to build and run it is in [`web/README.md`](../web/README.md).
 
-- Three SFINCS storm scenarios (S1 frequent 1-in-10, S2 severe 1-in-100, S3 Copernicus benchmark): water depth, buildings coloured by
+The older 2D/3D map (`web/src/`, MapLibre) is still built when `BUJA_VIEW` is not set. The rest of this list describes it:
+
+- Three SFINCS storm scenarios (S1 frequent 1-in-10, S2 severe 1-in-100, S3 high lake and long rain, the Copernicus benchmark): water depth, buildings coloured by
   depth, estimated people per neighbourhood and priority hexagon, tree canopy and detected trees, rivers, bridges, terrain.
 - First-visit cover (static HTML, `public/boot.js` decides before paint; `?intro=1` / `?intro=0`), a "Modélisé · non
   calibré" chip in the header on every screen, neighbourhood search with fly-to, clickable top five, depth legend in body
@@ -26,7 +34,7 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 | Web app | `web/` (Vite, TypeScript, MapLibre GL 5, PMTiles; no framework) |
 | Assistant | `web/api/chat.ts`, a Vercel Function (Web handler, Node runtime) |
 | Hosting config | `web/vercel.json` (CSP, headers, `maxDuration`) |
-| Data pipeline | `pipelines/` and `Makefile` (`make dist V=vYYYYMMDD`, 27 pytest checks) |
+| Data pipeline | `pipelines/` and `Makefile` (`make dist V=vYYYYMMDD`, then the pytest checks) |
 | Live-preview API (not deployed) | `api/` (FastAPI + ONNX), `api/Dockerfile`, `pipelines/export_onnx.py` |
 | CI | `.github/workflows/ci.yml` (green); `deploy-api.yml` is manual-only |
 | R2 CORS policy | `infra/r2-cors.json` (pasted into the R2 dashboard by hand) |
@@ -35,14 +43,15 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 ## Hosting and data
 
 - **Vercel** project `buja-flood-twin`, Root Directory `web`, connected to the GitHub repo, production branch `main`.
-  **Deploy by pushing to `main`.** `npx vercel --prod` fails inside `web/` ("web/web does not exist") because of the root directory.
+  Pushing `main` deploys, and publishes the older map unless `BUJA_VIEW` is set (see the warning above). `npx vercel --prod` fails inside `web/` ("web/web does not exist") because of the root directory.
   Redeploy without a change: `git commit --allow-empty -m "Redeploy" && git push`.
 - **Domain:** `buja.servunt.com`, A record to `76.76.21.21` in Route 53.
 - **Env vars on Vercel:** `GEMINI_API_KEY` (sensitive). Optional `GEMINI_MODELS` (comma list, tried in order; default
   `gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.8-flash`), `VITE_DATA_URL`, `VITE_FEEDBACK_URL`, `VITE_API_URL`.
 - **Data** is not in git. Cloudflare R2 bucket `buja-twin-data`, public through the `r2.dev` address
-  `https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev`. `current.json` names the live release (now `v20261127`); the app reads it first,
-  so never hard-code a version. A link can pin one with `?release=`. Release folders are immutable: publish a new one, then switch the pointer.
+  `https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev`. `current.json` names the live release (now `v20261217`); the app reads it first,
+  so never hard-code a version. The city view is separate: it reads the package named by `VITE_CITY_URL`
+  (now `v20261217/city-20261222`). A link can pin one with `?release=`. Release folders are immutable: publish a new one, then switch the pointer.
 - **Private bucket** `buja-twin-private` holds the surrogate model files (`model/v1/`). Never put private files in the public bucket
   (public access covers a whole bucket).
 - **rclone** remote `r2` (bucket-scoped token). Upload with the `Makefile` `publish` target, which excludes per-building people.
@@ -138,11 +147,11 @@ A public, read-only web map of modelled flooding in Bujumbura, live at **https:/
 6. Phase 5 workflows: SFINCS on demand and the daily forecast (GitHub Actions); `deploy-api.yml` still needs the AWS role and secrets.
 7. Phase 6: stakeholder pilot, feedback form (`VITE_FEEDBACK_URL`), the RICH Hub inquiry email (draft in
    `~/Projects/buja_flood_forecast/05_outputs/communication/rich_hub_inquiry.md`, address unverified) and the EOI.
-8. Housekeeping: delete the Cloudflare Pages project; tag the live data release (`data-v20261127`); update the Phase 0 doc (second bucket).
+8. Housekeeping: delete the Cloudflare Pages project; tag the live data release (`data-v20261217`); update the Phase 0 doc (second bucket).
 
 ## Run it
 
 ```bash
 cd ~/Projects/buja-twin-web/web && npm install && npm run dev        # http://localhost:5173 (allowed by the R2 CORS policy)
-cd ~/Projects/buja-twin-web && make dist V=v20261128                  # rebuild a data release (needs the sibling folders, rclone)
+cd ~/Projects/buja-twin-web && make dist V=v20270101                  # rebuild a data release (needs the sibling folders, rclone)
 ```

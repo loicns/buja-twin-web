@@ -10,7 +10,7 @@ if [[ ! -x node_modules/.bin/vite || ! -s dist/index.html ]] || ! command -v nod
   print -u2 "Local demo build unavailable. See web/README.md."
   exit 1
 fi
-for file in s1.json s2.json s3.json scene-index.json live-domain.json; do
+for file in s1.json s2.json s3.json sites.json scene-index.json live-domain.json; do
   if [[ ! -s "$city/$file" ]]; then
     print -u2 "Missing local demo file: $city/$file"
     exit 1

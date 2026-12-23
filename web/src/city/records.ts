@@ -5,7 +5,10 @@ export const WIDTH = 1400, CELLS = WIDTH * 1000;
 export interface Place {
   id: string; name: string; category: string; geometryType: string; coverage: string; e: number; n: number;
   depthM: (number | null)[]; peakM: number | null; cells: number[]; offsetsM: number[];
+  broad?: Broad;
 }
+/** A large site: depth reached on at least a tenth of its cells, and the share of cells at 0.5 m or more. */
+export interface Broad {peakM:number; peakShare50:number; depthM:number[]; share50:number[]}
 interface Area {wetKm2:number; exposedKm2:number}
 export interface Catalog {
   version:string; runId:string; width:number; height:number; stepMinutes:number; velocity:boolean;
@@ -70,6 +73,21 @@ export function catalog(raw:Catalog,expected?:ScenarioId):Catalog {
   return raw;
 }
 
+/** Add the large-site summary (sites.json) to a scenario's places. A file from another release or run is refused. */
+export function withSites(meta:Catalog,raw:unknown):Catalog {
+  const file=raw as {version?:string;scenarios?:Record<string,{runId?:string;places?:Record<string,Broad>}>}|null;
+  const entry=file?.scenarios?.[archiveId(meta)];
+  if(file?.version!==meta.version||entry?.runId!==meta.runId||!entry.places)throw Error("Mismatched site summary");
+  const depth=(x:unknown)=>typeof x==="number"&&Number.isFinite(x)&&x>=0;
+  const share=(x:unknown)=>depth(x)&&(x as number)<=1;
+  const count=meta.frames.length;
+  for(const [id,b] of Object.entries(entry.places)){
+    if(!meta.places.some(p=>p.id===id)||!depth(b.peakM)||!share(b.peakShare50)||b.depthM?.length!==count||
+      b.share50?.length!==count||!b.depthM.every(depth)||!b.share50.every(share))throw Error("Invalid site summary");
+  }
+  return {...meta,places:meta.places.map(p=>entry.places![p.id]?{...p,broad:entry.places![p.id]}:p)};
+}
+
 /** Do not pair a scene with a different terrain release or compare unlike site supports. */
 export function checkCompatibility(reference:Catalog,next:Catalog){
   const ground=(c:Catalog)=>c.files[archiveId(c)+"-ground.gz"].sha256;
@@ -99,7 +117,21 @@ export function reading(a:Float32Array,p:Probe):{depth:number|null;index:number}
   return {depth:valid(depth), index};
 }
 export const site = (p:Place): Probe => ({place:p,east:p.e,north:p.n,index:gridIndex(p.e,p.n)});
-export const publishedValue = (p:Place,minute:number) => minute<0?p.peakM:p.depthM[minute/30]??null;
+/** Deepest sample of a place. Right for a bridge approach, misleading for a port or an airport. */
+export const deepestValue = (p:Place,minute:number) => minute<0?p.peakM:p.depthM[minute/30]??null;
+/** The depth shown for a place: a tenth of the area for a large site, the deepest sample otherwise. */
+export const publishedSeries = (p:Place):(number|null)[] => p.broad?.depthM??p.depthM;
+export const publishedValue = (p:Place,minute:number) => !p.broad?deepestValue(p,minute):
+  minute<0?p.broad.peakM:p.broad.depthM[minute/30]??null;
+export const shareOver50 = (p:Place,minute:number) => !p.broad?null:minute<0?p.broad.peakShare50:p.broad.share50[minute/30]??null;
+
+/** The same measure read from a grid, for local runs. Mirrors site_depth() in pipelines/site_depths.py. */
+export function siteReading(a:Float32Array,p:Place):number|null {
+  if(!p.broad)return reading(a,site(p)).depth;
+  const depths=p.cells.map((i,k)=>Math.max(0,a[i]-p.offsetsM[k]));
+  if(!depths.every(Number.isFinite))return null;
+  return depths.sort((x,y)=>y-x)[Math.ceil(+(depths.length/10).toFixed(6))-1];
+}
 
 export function delta(after:Float32Array,before:Float32Array) {
   if(after.length!==before.length) throw new Error("Grid mismatch");
@@ -120,6 +152,8 @@ export function unpack(data:Uint8Array, field:"depth"|"ground"|"flow", size=CELL
   return out;
 }
 
+/** Frames kept decoded: the one on screen, the one before it and those loading ahead. An S2 frame takes 17 MB. */
+export const AHEAD=4;
 export class Published {
   private recent=new Map<number,Promise<Sample>>();
   readonly base:string;
@@ -142,7 +176,7 @@ export class Published {
   frame(minute:number):Promise<Sample>{
     if(pairedMinute(minute,this.id)===null)throw Error("Unavailable instant");
     const hit=this.recent.get(minute);
-    if(hit)return hit;
+    if(hit){this.recent.delete(minute);this.recent.set(minute,hit);return hit;}
     const key=minute<0?"peak":String(minute/30);
     const load=async():Promise<Sample>=>{
       const depth=await this.grid(this.id+"-"+key+".gz","depth");
@@ -150,10 +184,15 @@ export class Published {
       const [u,v]=await Promise.all(["u","v"].map(c=>this.grid(this.id+"-"+c+"-"+key+".gz","flow")));
       return {minute,depth,u,v};
     };
-    const pending=load().catch(e=>{this.recent.delete(minute);throw e;});
-    if(this.recent.size>=3)this.recent.delete(this.recent.keys().next().value!);
+    const pending:Promise<Sample>=load().catch(e=>{if(this.recent.get(minute)===pending)this.recent.delete(minute);throw e;});
+    if(this.recent.size>=AHEAD+2)this.recent.delete(this.recent.keys().next().value!);
     this.recent.set(minute,pending);
     return pending;
+  }
+  /** Start loading frames that will be shown soon. A failure is silent here: showing the frame tries again. */
+  preload(minutes:number[],ahead=AHEAD){
+    for(const minute of minutes.slice(0,ahead))
+      if(pairedMinute(minute,this.id)!==null)this.frame(minute).catch(()=>{});
   }
 }
 

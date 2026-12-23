@@ -12,7 +12,7 @@ function localCity(server: ViteDevServer | PreviewServer) {
   server.middlewares.use("/city-data", (req, res, next) => {
     const name = req.url?.split("?")[0].slice(1) ?? "";
     const lab = name === "lab.json"; // the before/after figures sit beside the city package in a release
-    if ((!lab && !/^(?:(?:s[123]|live|scene)[-a-zA-Z0-9_.]*|orbit-reference)\.(?:gz|json|jpg|webp|bin|glb)$/.test(name))
+    if ((!lab && !/^(?:(?:s[123]|live|scene)[-a-zA-Z0-9_.]*|sites|orbit-reference)\.(?:gz|json|jpg|webp|bin|glb)$/.test(name))
       || (req.method !== "GET" && req.method !== "HEAD")) return next();
     const path = lab ? join(folder, "../lab/lab.json") : join(folder, name);
     const file = statSync(path, { throwIfNoEntry: false });

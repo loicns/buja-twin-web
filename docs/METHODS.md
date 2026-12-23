@@ -27,7 +27,7 @@ scenario 4 with the project's river inputs. The project computed all three SFINC
 |---|---|---|---|---|---|
 | S1 | Frequent storm | `ow_2024_normal_r10` | 64.6 mm in 6 h (10-yr) | 772.50 m | 294 m³/s (normal) |
 | S2 | Severe storm | `ow_2024_normal_r100` | 100.4 mm in 6 h (100-yr) | 772.50 m | 294 m³/s (normal) |
-| S3 | Copernicus benchmark | `ow_s3_benchmark` | 162.5 mm in 8 h | 772.95 m | 294 m³/s (normal) |
+| S3 | High lake, long rain (Copernicus benchmark) | `ow_s3_benchmark` | 162.5 mm in 8 h | 772.95 m | 294 m³/s (normal) |
 
 Outlook drivers (`o_<lake>_<rusizi>_<rain>` in `catalog.json`):
 
@@ -90,12 +90,21 @@ The maximum modelled water depth under each building footprint, computed with ex
 SFINCS reports lake stage minus 770 m (about 2.5 m) over those cells, which is open water, not flooding.
 Depth classes: dry below 0.1 m, low 0.1 to 0.5 m, moderate 0.5 to 1.5 m, high 1.5 m and above.
 
+## Depth per named site (city view)
+
+A port or an airport covers hundreds of model cells, and its deepest one can be a strip of shoreline: the port's deepest
+sample in S2 (2.56 m) is little more than the lake level minus ground at 770.05 m. For each mapped site or campus of at
+least 10 cells, `pipelines/site_depths.py` therefore reports the depth reached or exceeded on at least a tenth of its 20 m
+cells (0.83 m at the port) and the share of cells at 0.5 m or more (21 %). A cell's depth is that of its lowest covered
+10 m ground, so both are high-side values. Bridge approaches keep their deepest sample, because one deep spot closes a
+road; mapped points have one cell. Results go to `city/sites.json`, beside unchanged scenario files.
+
 ## People
 
 WorldPop 2020, UN-adjusted, constrained, 3 arc-seconds (about 93 m), CC BY 4.0. Each pixel's people are shared among
 the buildings whose representative point falls in it, in proportion to floor area, where floor area is footprint times
 storeys and storeys = height / 3 m, rounded and clamped to 1 to 10 (missing height means 1 storey). Pixels with people
-but no building lose them: 2.8 % of the people inside the buildings' bounding box (2.4 % before v20261128, which counted the satellite-traced parcels). The allocated total is 1.27 million.
+but no building lose them: 2.9 % of the people inside the buildings' bounding box (2.4 % before v20261128, which counted the satellite-traced parcels). The allocated total is 1.29 million.
 People are published per H3 hex and per neighbourhood only, never per building.
 
 ## Priority (a screening rank)

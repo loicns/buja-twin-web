@@ -1,6 +1,6 @@
 # Bujumbura Flood Twin (web)
 
-An open flood digital twin for Bujumbura, Burundi: a 10 m terrain model from the Copernicus DEM GLO-30, about 206,000 open-data buildings with heights (OpenStreetMap and Google Open Buildings), a SFINCS hydrodynamic model coupling Lake Tanganyika levels with river and rainfall flooding, and a machine-learning surrogate (U-Net) that approximates SFINCS flood maps in under a second (trained on the earlier FABDEM runs, so its live preview stays off until it is retrained on GLO-30).
+Modelled, not calibrated flood scenarios for Bujumbura, Burundi, in an interactive 3D city view and a web map: a 10 m terrain model from the Copernicus DEM GLO-30, about 211,000 open-data buildings (OpenStreetMap and Google Open Buildings, with heights where available), and a SFINCS hydrodynamic model coupling Lake Tanganyika levels with river and rainfall flooding. All results are computed in advance. A machine-learning surrogate (U-Net) exists in `api/` but is off: it was trained on earlier FABDEM runs and must be retrained first.
 
 This repository holds the public web map, the live-preview API and the data and DevOps pipelines. Large data lives in object storage, not in git.
 
@@ -10,7 +10,9 @@ Burundi is published).
 **Three headline scenarios**
 - S1: frequent event (`ow_2024_normal_r10`, 64.6 mm / 6 h, lake 772.50 m, Rusizi 294 m³/s)
 - S2: severe event (`ow_2024_normal_r100`, 100.4 mm / 6 h, lake 772.50 m, Rusizi 294 m³/s)
-- S3: Copernicus benchmark (`ow_s3_benchmark`, 162.5 mm / 8 h, lake 772.95 m, Rusizi 294 m³/s)
+- S3: high lake, long rain, the Copernicus benchmark (`ow_s3_benchmark`, 162.5 mm / 8 h, lake 772.95 m, Rusizi 294 m³/s)
+
+S3 floods the largest area but is not the worst case everywhere: its rain is spread evenly, so some places are deeper in S2.
 
 **Outlook:** 27 runs crossing Lake Tanganyika (769.89 / 772.50 / 772.95 m), the Rusizi (294 / 551 / 1,025 m³/s,
 GloFAS v4, read as upper values) and rain (none / 10-year / 100-year storm), with a "where are we now" strip of dated
@@ -31,7 +33,7 @@ See [`docs/`](docs/) for data licences, methods and limitations.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r pipelines/requirements-dev.txt
 brew install gdal tippecanoe pmtiles          # macOS; GDAL command-line tools must be on PATH
-make dist V=v20261202                          # COGs, PMTiles, catalog.json, then the checks
+make dist V=v20270101                          # COGs, PMTiles, catalog.json, then the checks
 ```
 
 The two research folders (`buja_geo_twin`, `buja_flood_forecast`) are expected next to this repo, or set

@@ -1,5 +1,5 @@
 import type {Frame,Settings} from "../simulation/engine";
-import {CELLS,reading,site,type Catalog,type Probe,flowAt} from "./records";
+import {CELLS,reading,siteReading,type Catalog,type Probe,flowAt} from "./records";
 
 interface Entry {
   values: (number|null)[];
@@ -27,7 +27,7 @@ export class Experiment {
     if(frame.settings)this.settings=frame.settings;
     if(frame.resolution)this.resolution=frame.resolution;
     const {depth,u,v,resolution,...fields}=frame;
-    const entry:Entry={fields,values:this.meta.places.map(p=>reading(depth,site(p)).depth)};
+    const entry:Entry={fields,values:this.meta.places.map(p=>siteReading(depth,p))};
     const existing=this.records.get(frame.minute);
     if(existing?.checkpoint)entry.checkpoint=existing.checkpoint;
     else if(frame.minute%30===0 && this.bytes<150_000_000 && typeof CompressionStream!=="undefined"){
