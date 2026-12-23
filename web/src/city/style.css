@@ -24,9 +24,9 @@ header{height:64px;justify-content:space-between;position:relative;border-bottom
 #brand{font-size:18px;letter-spacing:-.5px;gap:11px;white-space:nowrap}
 #brand svg{width:32px;height:32px;stroke:var(--cyan);stroke-width:1.55}
 #brand b{font-weight:750}
-#search{position:absolute;left:50%;transform:translateX(-50%);width:clamp(280px,33vw,480px);background:#ffffff0b;border:1px solid #ffffff35}
+#search{position:relative;flex:0 1 480px;min-width:0;margin:0 auto;background:#ffffff0b;border:1px solid #ffffff35}
 #find{min-height:38px}
-#query{flex:1;padding:0 6px 0 0;height:38px;font-size:14px;}
+#query{flex:1;min-width:0;padding:0 6px 0 0;height:38px;font-size:14px;}
 #query::placeholder{color:#c4d0dc}
 #query:focus{outline:none}
 #search:focus-within{border-color:var(--cyan)}
@@ -149,7 +149,7 @@ output{display:block;margin:7px 0 14px;color:var(--cyan);font:12px var(--mono)}
   #actions{gap:0}
   #actions button,#search #find{width:44px;min-height:44px}
   #language{margin:0;padding:0}
-  #search{position:static;transform:none;width:44px;margin-left:auto;border:0;background:none}
+  #search{position:static;flex:none;width:44px;margin:0 0 0 auto;border:0;background:none}
   #search:not(.open) input,kbd{display:none}
   #search.open{position:absolute;inset:4px 8px;width:auto;background:var(--navy);z-index:2;border:1px solid var(--line)}
   #query{font-size:16px}
