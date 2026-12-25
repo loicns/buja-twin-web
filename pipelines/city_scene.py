@@ -3,6 +3,8 @@
 Run with .venv/bin/python pipelines/city_scene.py --dist dist/v20261217.
 Blender's pre-rotation frame uses E-760000, N-9630000 and H-770. The
 browser uses east, up, south. Use the web footprint registry for identity.
+On the Gatumba plain, open footprints missing from that registry are added for
+display, with ids above its maximum. Exposure and the data release ignore them.
 """
 
 from __future__ import annotations
@@ -16,10 +18,12 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import rasterio
 import shapely
 from common import (
     ADMIN,
+    BUILDINGS_OPEN,
     DEM,
     HEADLINE,
     LAB,
@@ -34,6 +38,7 @@ from PIL import Image
 from rasterio.features import rasterize
 from rasterio.transform import from_bounds
 from rasterio.warp import transform_bounds
+from rollups import neighbourhood_zones
 
 WEST, SOUTH, EAST, NORTH = MODEL_BOUNDS
 HEIGHT, WIDTH = 1000, 1400
@@ -42,6 +47,10 @@ STRIDE = 20
 ORIGIN = 770
 TILE = 2000
 COVER_SIZE = (4096, 2926)
+# Gap fill, in order of priority. The layer's OpenStreetMap and Google 2.5D raster
+# footprints are left out: the registry already holds them.
+GAP_SOURCES = ("google_v3", "microsoft")
+MAX_OVERLAP = 0.30  # same rule as the twin's build_open_buildings.py
 ASPHALT_RGB = (26, 36, 51)
 MAIN_ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 ROAD_WIDTHS = {
@@ -193,9 +202,72 @@ def support(polys: np.ndarray, eligible: np.ndarray) -> tuple[np.ndarray, np.nda
     return np.bincount(building[accepted], minlength=len(polys)), cells[accepted]
 
 
+def gap_fill(
+    registry: gpd.GeoDataFrame,
+    candidates: gpd.GeoDataFrame,
+    region: shapely.Geometry,
+) -> gpd.GeoDataFrame:
+    """Open footprints the registry misses inside `region`, with ids after its maximum.
+
+    Candidates are taken by source priority, then in the order given. One is kept
+    when registry and already accepted footprints cover less than MAX_OVERLAP of it.
+    """
+    c = candidates[candidates.source.isin(GAP_SOURCES)]
+    c = c.explode(index_parts=False).reset_index(drop=True)
+    c = c[c.geometry.representative_point().within(region)]
+    c = c.iloc[np.argsort(c.source.map(GAP_SOURCES.index).to_numpy(), kind="stable")]
+    geom = c.geometry.to_numpy()
+    held = registry.geometry.to_numpy()
+
+    def overlaps(others: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        i, j = shapely.STRtree(others).query(geom, predicate="intersects")
+        return i, j, shapely.area(shapely.intersection(geom[i], others[j]))
+
+    i, _, area = overlaps(held)
+    covered = np.bincount(i, area, minlength=len(geom))
+    limit = MAX_OVERLAP * shapely.area(geom)
+    i, j, area = overlaps(geom)
+    later = (j > i) & (area > 0)
+    clashes: dict[int, list[tuple[int, float]]] = {}
+    for first, second, shared in zip(i[later], j[later], area[later], strict=True):
+        clashes.setdefault(first, []).append((second, shared))
+    keep = np.zeros(len(geom), dtype=bool)
+    for k in range(len(geom)):
+        keep[k] = covered[k] < limit[k]
+        if keep[k]:
+            for other, shared in clashes.get(k, ()):
+                covered[other] += shared
+    added = c[keep][["source", "height_m", "geometry"]].reset_index(drop=True)
+    added.insert(0, "bid", registry.bid.max() + 1 + np.arange(len(added)))
+    return added
+
+
+def gatumba_plain() -> shapely.Geometry:
+    """The cells of Gatumba, Vugizo and Gasho: Burundi land west of the Mairie."""
+    zones = neighbourhood_zones()
+    return zones[zones.group == "gatumba_plain"].to_crs(32735).geometry.union_all()
+
+
+def scene_buildings() -> gpd.GeoDataFrame:
+    """The public registry, then the footprints added on the Gatumba plain."""
+    registry = load_buildings()
+    plain = gatumba_plain()
+    # File order fixes the new ids, whatever order the spatial index returns.
+    candidates = gpd.read_file(
+        BUILDINGS_OPEN,
+        bbox=plain.bounds,
+        columns=["source", "height_m"],
+        fid_as_index=True,
+    ).sort_index()
+    if candidates.crs != registry.crs:
+        raise ValueError("Unexpected projection of the open footprints")
+    added = gap_fill(registry, candidates, plain)
+    return pd.concat([registry.assign(added=False), added.assign(added=True)])
+
+
 def polygons(out: Path, eligible: np.ndarray) -> gpd.GeoDataFrame:
     """One columnar binary stream, grouped spatially for per-tile frustum culling."""
-    table = load_buildings()
+    table = scene_buildings()
     b = table.cx[WEST:EAST, SOUTH:NORTH].copy()
     b = b[
         b.geometry.is_valid
@@ -351,6 +423,7 @@ def build(dest: Path) -> None:
         canopy = trees(stage, country)
         print(f"{len(canopy)} canopy instances", flush=True)
         b = polygons(stage, valid)
+        added = b[b.added].source.value_counts()
         cover(stage, ground, country, b, canopy)
         index = {
             "schema": 1,
@@ -361,6 +434,7 @@ def build(dest: Path) -> None:
             "height": HEIGHT,
             "cellMetres": STRIDE,
             "buildings": len(b),
+            "buildingsAdded": {k: int(added.get(k, 0)) for k in GAP_SOURCES},
             "trees": len(canopy),
             "sources": [
                 "Blender Public Twin",
@@ -368,6 +442,7 @@ def build(dest: Path) -> None:
                 "ESA WorldCover 2021",
                 "© OpenStreetMap contributors",
                 "Google Open Buildings",
+                "Microsoft Global ML Building Footprints (CDLA-Permissive-2.0)",
                 "Meta/WRI canopy",
             ],
             "files": {

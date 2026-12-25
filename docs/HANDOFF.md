@@ -52,7 +52,7 @@ The older 2D/3D map (`web/src/`, MapLibre) is still built when `BUJA_VIEW` is no
 - **Data** is not in git. Cloudflare R2 bucket `buja-twin-data`, public through the `r2.dev` address
   `https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev`. `current.json` names the live release (now `v20261217`); the app reads it first,
   so never hard-code a version. The city view is separate: it reads the package named by `VITE_CITY_URL`
-  (now `v20261217/city-20261223`). A link can pin one with `?release=`. Release folders are immutable: publish a new one, then switch the pointer.
+  (now `v20261217/city-20261225`). A link can pin one with `?release=`. Release folders are immutable: publish a new one, then switch the pointer.
 - **Private bucket** `buja-twin-private` holds the surrogate model files (`model/v1/`). Never put private files in the public bucket
   (public access covers a whole bucket).
 - **rclone** remote `r2` (bucket-scoped token). Upload with the `Makefile` `publish` target, which excludes per-building people.

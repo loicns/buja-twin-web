@@ -225,6 +225,6 @@ export function printReport(data: Report): void {
   }
   put("aside", data.precomputed?words.sample:words.source);
   for (const note of data.notes) put("p", note);
-  put("footer", "© OpenStreetMap contributors · Google Open Buildings · Modified Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. All rights reserved.");
+  put("footer", "© OpenStreetMap contributors · Google Open Buildings · Microsoft Building Footprints · Modified Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. All rights reserved.");
   void loaded.then(() => { if (!popup.closed) { popup.focus(); popup.print(); } });
 }

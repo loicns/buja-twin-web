@@ -1,6 +1,7 @@
 import {h,$} from "../dom";
 import {button,num,t,scenarioName,forcing} from "./interface";
 import {archiveId, SCENARIOS, type ScenarioId, band, deepestValue, flowAt, gridIndex, publishedValue, reading, shareOver50, siteReading, time, type Place, type Probe, type Sample, type Catalog} from "./records";
+import type {Area} from "./areas";
 import type {Experiment} from "./history";
 import {depthScale} from "./depthScale";
 
@@ -33,6 +34,14 @@ export function locationRow(p:Place,v:View,choose:(p:Place)=>void) {
   const row=h("button",{class:"site",title:p.name,type:"button"},h("i",{class:diff?"change":band(value)}),
     h("span",{},shortName(p)),h("b",{},depthText(value,diff)));
   row.onclick=()=>choose(p);
+  return row;
+}
+/** An area is a destination, not a sampled site: the row says so where a site shows its depth. */
+export function areaRow(a:Area,choose:(a:Area)=>void) {
+  const name=t(a.fr,a.en);
+  const row=h("button",{class:"site",title:name+t(" · secteur, sans relevé de profondeur"," · area, no depth reading"),type:"button"},
+    h("i",{class:"area"}),h("span",{},name),h("b",{},t("Secteur","Area")));
+  row.onclick=()=>choose(a);
   return row;
 }
 export function overview(meta:Catalog,v:View,pick:(p:Place)=>void,open:()=>void,collapsed:boolean){

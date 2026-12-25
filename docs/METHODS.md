@@ -68,7 +68,8 @@ mannings_n_10m_canopy_measured_nosat_w744.tif --res 20 --subgrid-px 4 --inflows 
 - **Roughness:** measured canopy (Meta / WRI 1 m canopy height, tree-cover fraction per 10 m cell); buildings n = 0.18;
   roads 0.020; elsewhere 0.035. The new strip uses the same rules on the same sources (lab
   `scripts/terrain/build_domain_roughness.py`, which first reproduces the published raster exactly).
-- **Buildings in the model and in the app:** OpenStreetMap and Google Open Buildings 2.5D only.
+- **Buildings in the model and in the app:** OpenStreetMap and Google Open Buildings 2.5D only. The 3D city view adds footprints on
+  the Gatumba plain for display (see below).
 - **Curve numbers:** ISRIC SoilGrids and land cover; built-up cells without soil data use group D, CN 92.
 - Depth is the maximum over the run. Each run reports whether it was still filling at its end (`settling` in
   `run.json`). One of the 28 was: lake at its mean, yearly Rusizi flood, no storm (`ow_mean_annual_max_r0`), where wet
@@ -101,6 +102,26 @@ least 10 cells, `pipelines/site_depths.py` therefore reports the depth reached o
 cells (0.83 m at the port) and the share of cells at 0.5 m or more (21 %). A cell's depth is that of its lowest covered
 10 m ground, so both are high-side values. Bridge approaches keep their deepest sample, because one deep spot closes a
 road; mapped points have one cell. Results go to `city/sites.json`, beside unchanged scenario files.
+
+## Buildings added on the Gatumba plain (city view)
+
+The release's building layer misses much of Gatumba. `pipelines/city_scene.py` therefore adds footprints from a later open
+layer (`bujumbura_buildings_open_v1.gpkg`, built by the twin's `scripts/build_open_buildings.py`), only inside the three
+Gatumba-plain cells (Gatumba, Vugizo, Gasho; Burundi land):
+
+- Google Open Buildings v3 first (confidence 0.738 or more), then Microsoft Global ML Building Footprints. A footprint is
+  added when less than 30 % of its area overlaps footprints already drawn or added, the rule that built the layer.
+- The layer's OpenStreetMap and Google 2.5D raster footprints are not used: every one on the plain is already in the release.
+- Release footprints keep their ids and shapes. Added ones are numbered after the last release id (210,956).
+- Heights are Open Buildings 2.5D estimates, or 3.5 m where there is none.
+
+| Buildings drawn | Before | After |
+|---|---|---|
+| Whole scene | 168,708 | 174,795 |
+| Gatumba plain | 9,832 | 15,919 |
+| of which Gatumba / Vugizo / Gasho | 9,331 / 501 / 0 | 15,258 / 661 / 0 |
+
+`common.load_buildings()`, the exposure and the data release are unchanged, and the flood was not run again.
 
 ## People
 

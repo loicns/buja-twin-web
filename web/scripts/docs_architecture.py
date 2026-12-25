@@ -1,5 +1,5 @@
 """The architecture page of the documentation. Facts: docs/HANDOFF.md, web/README.md, web/src/city/ and the headers of the
-published package v20261217/city-20261223. tests/docs.test.ts checks that every path of the repository tree exists."""
+published package v20261217/city-20261225. tests/docs.test.ts checks that every path of the repository tree exists."""
 from html import escape
 
 from docs_shell import T, href
@@ -60,8 +60,8 @@ def architecture(lang, k):
     steps = [
         T("Le navigateur reçoit le programme : environ 0,25 Mo, polices comprises.", "The browser receives the program: about 0.25 MB, fonts included."),
         T("Il lit la fiche du scénario S2 : pluie, liste des fichiers et leurs empreintes.", "It reads the record of scenario S2: rain, list of files and their fingerprints."),
-        T("Il télécharge la ville (sol, 5,7 Mo de bâtiments, arbres, texture) et l’eau de l’heure affichée. Avec la fiche, cela fait environ 16,5 Mo sur un ordinateur.",
-          "It downloads the city (ground, 5.7 MB of buildings, trees, texture) and the water of the hour shown. With the record, that is about 16.5 MB on a computer."),
+        T("Il télécharge la ville (sol, 5,9 Mo de bâtiments, arbres, texture) et l’eau de l’heure affichée. Avec la fiche, cela fait environ 16,5 Mo sur un ordinateur.",
+          "It downloads the city (ground, 5.9 MB of buildings, trees, texture) and the water of the hour shown. With the record, that is about 16.5 MB on a computer."),
         T("Il charge les demi-heures voisines à l’avance, pour que la lecture ne s’arrête pas.", "It loads the neighbouring half-hours ahead, so that playback does not stop."),
         T("Ces fichiers restent en mémoire du navigateur jusqu’à un an : la visite suivante est plus rapide.", "The browser may keep these files for up to a year: the next visit is faster."),
     ]
@@ -75,7 +75,7 @@ def architecture(lang, k):
                         "This split has two effects. The site stays fast and cheap, because it only sends files. And every visitor sees exactly the same numbers."))
         + k.section("opening", T("Ce qui se passe à l’ouverture de la carte", "What happens when the map opens"),
                     '<ol class="steps">' + "".join(f"<li>{k.e(s)}</li>" for s in steps) + "</ol>"
-                    + k.p("Tailles mesurées en décembre 2026 sur le paquet v20261217/city-20261223.", "Sizes measured in December 2026 on package v20261217/city-20261223.", "note"))
+                    + k.p("Tailles mesurées en décembre 2026 sur le paquet v20261217/city-20261225.", "Sizes measured in December 2026 on package v20261217/city-20261225.", "note"))
         + k.section("repository", T("L’arbre du dépôt de code", "The tree of the code repository"),
                     k.p("Le code est public. Chaque nom mène au dossier ou au fichier.", "The code is public. Each name leads to the folder or file.")
                     + f'<div class="repo"><ul>{branch(REPO, lang, True)}</ul></div>'

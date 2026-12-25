@@ -1,6 +1,7 @@
 layer,path,bytes,sha256,licence,publish
 dem_10m,lab:02_processed/terrain/dem_glo30_morph_10m_nosat_w744.tif,9797558,42970acc8c8e899744b07e8303e4f1ffc2fb545df3334ad81c824b9c0b97b598,"Copernicus DEM GLO-30 (derived ground model), (c) DLR/Airbus, free licence",y
 buildings,lab:02_processed/buildings/bujumbura_buildings_3d_no_satai.shp,93384156,333578e506d041f561d398ffaffd61f18bdb96795c33cfb8e586c1970b6fa401,Google Open Buildings CC BY 4.0 + OSM ODbL (no satellite-traced footprints),y
+buildings_open_v1,twin:02_processed/buildings/bujumbura_buildings_open_v1.gpkg,182669312,1e0fa3ce4010c4cfd1d3bd2e1d3db33c0d1861f9ee189288a5a2cd05c0282129,OSM ODbL + Google Open Buildings CC BY 4.0 + Microsoft CDLA-Permissive 2.0; Gatumba-plain gap fill of the 3D city view,derived
 roads,twin:exports/blender_flood_twin/roads_transportation.gpkg,2494464,a70bcb5ba260194bd138af614aaa2fd4f0d7b3cd6323aed43cac52d750bedbf5,"unverified (looks like Copernicus EMS, not OSM)",n
 rivers,twin:01_raw/hydrography/osm/gis_osm_waterways_free_1.shp,10002644,4539b59a2deb92cf27d166496e238fdcc49870d970b138730c23feba2ff9d15a,OSM ODbL (Geofabrik extract),y
 bridges,twin:exports/blender_flood_twin/critical_bridges.gpkg,98304,31f5cf28db8a7a6c0f4569b631158823998f769278c67e982563976358de1f9e,OSM ODbL,y
