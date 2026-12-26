@@ -1,5 +1,6 @@
 /** Place search. It matches words; it does not answer questions. A question it
  * cannot answer is named as such and never opens a loosely matching place. */
+import type {Area} from "./areas";
 import type {Place} from "./records";
 
 export type Intent="change"|"forecast"|"safety"|"cost"|"question";
@@ -31,6 +32,16 @@ const EXPOSED=/^(exposed|exposee?s?|risk|risque|flooded|inondee?s?)$/;
 const FILLER=new Set(("a an and are at above centre centres center d dans de des du en est et find in is l la le les list liste "+
   "lieu lieux me moi montre near of on ou over place places plus pres quel quelle quelles quels show site sites sont sur "+
   "than that the to trouver un une what where which with affiche au aux").split(" "));
+
+const SETTLEMENT=/^(area|zone|town|ville|village|hameau|hamlet|quartier|secteur|burundi)$/;
+/** Areas by name. They have no sampled depth, so a query about depth, flooding or a kind of site finds none. */
+export function searchAreas(all:Area[],query:string):Area[]{
+  const words=clean(query).split(" ").filter(Boolean);
+  if(!words.length)return all;
+  if(intentOf(query)||/\d/.test(query))return [];
+  const wanted=words.filter(w=>!FILLER.has(w)&&!SETTLEMENT.test(w));
+  return wanted.length?all.filter(a=>wanted.every(w=>clean(a.name).startsWith(w))):[];
+}
 
 /** Every meaningful word must match. `value` gives the depth shown for a place now. */
 export function searchPlaces(all:Place[],query:string,value:(p:Place)=>number|null,label:(p:Place)=>string=p=>p.name):Result{

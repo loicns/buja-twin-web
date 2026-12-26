@@ -10,7 +10,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-from common import (ADMIN, BUILDINGS, DEM, EXPORTS as EXP, LAB, LAKE_LEVELS, PLACES_OSM, RUNS, RUSIZI_FLOWS, SCENARIOS,
+from common import (ADMIN, BUILDINGS, BUILDINGS_OPEN, DEM, EXPORTS as EXP, LAB, LAKE_LEVELS, PLACES_OSM, RUNS, RUSIZI_FLOWS, SCENARIOS,
                     TWIN, WATERWAYS)
 
 
@@ -18,6 +18,7 @@ from common import (ADMIN, BUILDINGS, DEM, EXPORTS as EXP, LAB, LAKE_LEVELS, PLA
 SOURCES = [
     ("dem_10m",   DEM, "Copernicus DEM GLO-30 (derived ground model), (c) DLR/Airbus, free licence", "y"),
     ("buildings", BUILDINGS, "Google Open Buildings CC BY 4.0 + OSM ODbL (no satellite-traced footprints)", "y"),
+    ("buildings_open_v1", BUILDINGS_OPEN, "OSM ODbL + Google Open Buildings CC BY 4.0 + Microsoft CDLA-Permissive 2.0; Gatumba-plain gap fill of the 3D city view", "derived"),
     ("roads",     EXP / "roads_transportation.gpkg", "unverified (looks like Copernicus EMS, not OSM)", "n"),
     ("rivers",    WATERWAYS, "OSM ODbL (Geofabrik extract)", "y"),
     ("bridges",   EXP / "critical_bridges.gpkg", "OSM ODbL", "y"),

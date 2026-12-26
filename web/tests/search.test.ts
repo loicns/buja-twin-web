@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {intentOf, searchPlaces} from "../src/city/search.ts";
+import {AREAS, areaDistance} from "../src/city/areas.ts";
+import {intentOf, searchAreas, searchPlaces} from "../src/city/search.ts";
 import type {Place} from "../src/city/records.ts";
 
 const place=(id:string,name:string,category:string,depth:number|null=0)=>({id,name,category,peakM:depth}) as unknown as Place;
@@ -40,4 +41,28 @@ test("names, partial names and categories still find places in both languages",(
   assert.deepEqual(ids("airport"),["airport-bujumbura"]);
   assert.equal(ids("").length,all.length);
   assert.equal(intentOf("pont sur la Muha"),undefined);
+});
+
+const areas=(q:string)=>searchAreas(AREAS,q).map(a=>a.id);
+test("the areas of the Gatumba plain are destinations in both languages",()=>{
+  for(const q of ["Gatumba","gatumba","Gatu","la ville de Gatumba","Gatumba town","  GATUMBA "])assert.deepEqual(areas(q),["area-gatumba"],q);
+  assert.deepEqual(areas("Vugizo"),["area-vugizo"]);
+  assert.deepEqual(areas("village de Gasho"),["area-gasho"]);
+  assert.equal(areas("").length,3);
+  for(const a of AREAS){
+    assert.ok(a.fr.startsWith(a.name)&&a.en.startsWith(a.name),a.id);
+    assert.ok(a.e-a.widthM/2>=744000&&a.e+a.widthM/2<=772000&&a.n-a.heightM/2>=9620000&&a.n+a.heightM/2<=9640000,a.id);
+  }
+});
+test("an area never answers a question, a depth, a kind of site or another name",()=>{
+  for(const q of ["market Gatumba","marché de Gatumba","school Gatumba","Gatumba inondée","flooded Gatumba","Gatumba 50 cm","Gatumba demain",
+    "Is Gatumba safe?","build a wall at Gatumba","Buterere","ville","xyz","Gatumba stadium"])assert.deepEqual(areas(q),[],q);
+  assert.deepEqual(ids("market Gatumba"),[]);
+  assert.deepEqual(ids("Gatumba"),[]);
+  for(const a of AREAS)assert.ok(!("peakM" in a)&&!("depthM" in a),a.id);
+});
+test("the camera stands back far enough to show an area on a wide and on a narrow screen",()=>{
+  const gatumba=AREAS[0], wide=areaDistance(gatumba,1.6,45,.85), narrow=areaDistance(gatumba,.5,45,.85);
+  assert.ok(narrow>wide&&wide>1000);
+  assert.ok(2*wide*Math.tan(Math.PI/8)*1.6>=gatumba.widthM&&2*narrow*Math.tan(Math.PI/8)*.5>=gatumba.widthM);
 });

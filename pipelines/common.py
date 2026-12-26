@@ -29,6 +29,10 @@ MODEL_BOUNDS = (744000, 9620000, 772000, 9640000)
 # Buildings: OpenStreetMap footprints (source google_vrt / default_3.5m) + Google Open Buildings 2.5D
 # (google_ai_extracted), with the satellite-traced parcels already removed. The lab's flood model used this layer.
 BUILDINGS = LAB / "02_processed/buildings/bujumbura_buildings_3d_no_satai.shp"
+# Later open layer (twin scripts/build_open_buildings.py): OpenStreetMap, Google Open Buildings v3, Microsoft Global ML
+# Building Footprints and Google 2.5D, no satellite-traced footprint. Only the 3D city view reads it, to fill gaps on the
+# Gatumba plain (city_scene.py). load_buildings(), the exposure and the data release do not.
+BUILDINGS_OPEN = TWIN / "02_processed/buildings/bujumbura_buildings_open_v1.gpkg"
 OPEN_SOURCES = {"google_ai_extracted", "google_vrt", "default_3.5m"}
 AOI = (744000, 9607000, 772000, 9640000)  # building area, EPSG:32735 (minx, miny, maxx, maxy); west edge 751 km before v20261202
 

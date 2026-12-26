@@ -59,6 +59,7 @@ h1{font-size:24px;line-height:1.23;letter-spacing:-.6px;font-weight:720;text-wra
 .site span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .site b{font:500 12px var(--mono);color:#f5f8fa}
 .site i,.depth i,#legend i,.evidence i{display:inline-block;width:9px;height:9px;flex-shrink:0}
+.site i.area{border:1px solid #b4c4d3;border-radius:50%}
 .yellow{background:#f2cf43}.orange{background:#f28b32}.red{background:#e54d3f}.low{background:#829cb1}.missing{border:1px dashed #b4c4d3}
 .decrease{background:#5fb3a4}.increase,.change{background:#f2a65a}
 #legend{bottom:var(--inset);left:var(--inset);gap:17px;padding:12px 16px;font-size:12px}

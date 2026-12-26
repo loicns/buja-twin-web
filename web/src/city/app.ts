@@ -3,7 +3,7 @@ import { normalizeQuery } from "../place-model";
 import { SUPPORT_EMAIL } from "../contact";
 import { shell, lang, button, icon, desktop, simulator, t, num, dialog, notify } from "./interface";
 import { AHEAD, band, catalog, checkCompatibility, scenarioId, SCENARIOS, SCENARIO_IDS, type ScenarioId, type Catalog, Published, time, delta, site, publishedSeries, publishedValue, reading, siteReading, withSites, flowAt, type Probe, type Place } from "./records";
-import { overview, details, placeValue, depthText, locationRow, shortName, siteNote, validProbe, type View, type HistoryPoint } from "./inspect";
+import { overview, details, placeValue, depthText, areaRow, locationRow, shortName, siteNote, validProbe, type View, type HistoryPoint } from "./inspect";
 import { Experiment } from "./history";
 import type { Engine, Frame, Settings } from "../simulation/engine";
 import type { Report } from "./report";
@@ -13,7 +13,8 @@ import { reviewScenarios } from "./scenarioReview";
 import { planningPreview } from "./planning";
 import { measuresPane } from "./measures";
 import { oldMeasureLink, type OldLink } from "./measureModel";
-import { searchPlaces, type Intent } from "./search";
+import { AREAS, type Area } from "./areas";
+import { searchAreas, searchPlaces, type Intent } from "./search";
 import "./style.css";
 import "./scenarios.css";
 
@@ -168,6 +169,12 @@ async function boot(){
     closeSearch();
     scene?.focus(p.e,p.n);
     select(site(p));
+  }
+  function showArea(a:Area){
+    closeSearch();
+    scene?.frame(a);
+    resetProbe();
+    inspect();
   }
   function inspect(){
     upper.hidden=tour.active;
@@ -513,17 +520,22 @@ async function boot(){
   function search(){
     tour.exit();menu.hidden=false;$("search").classList.add("open");
     const {intent,places:items}=searchPlaces(meta.places,query.value,p=>placeValue(p,view),shortName);
+    const areas=intent?[]:searchAreas(AREAS,query.value);
     const noCity=/\b(kigali|gitega|kinshasa|nairobi|dar es salaam|kampala|london|paris)\b/.test(normalizeQuery(query.value));
     const close=button("stop-search",t("Fermer","Close"),"close");close.onclick=closeSearch;
-    menu.replaceChildren(h("div",{class:"row"},h("b",{},t("Sites de Bujumbura","Bujumbura sites")),close));
+    menu.replaceChildren(h("div",{class:"row"},h("b",{},t("Lieux","Places")),close));
     if(intent){
       menu.append(h("p",{role:"status"},answers[intent]));
       if(intent==="change"){
         const go=button("search-measures",t("Voir les mesures déjà simulées","See the measures already simulated"));
         go.className="search-link";go.onclick=()=>planning("measures");menu.append(go);
       }
-    }else if(!items.length||noCity)menu.append(h("p",{role:"status"},t("Aucun lieu trouvé. ","No place found. ")+(noCity?unsupported+" ":""),unsupportedEmail));
-    else menu.append(...items.map(p=>{
+    }else if((!items.length&&!areas.length)||noCity)menu.append(h("p",{role:"status"},t("Aucun lieu trouvé. ","No place found. ")+(noCity?unsupported+" ":""),unsupportedEmail));
+    else menu.append(...areas.map(a=>{
+      const row=areaRow(a,showArea);
+      row.dataset.area=a.id;
+      return row;
+    }),...items.map(p=>{
       const row=locationRow(p,view,focus);
       row.dataset.place=p.id;
       return row;

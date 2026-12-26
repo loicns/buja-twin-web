@@ -7,12 +7,14 @@ import {
 import { packWater } from "./water";
 import { waterMesh } from "./waterMesh";
 import type {Pose} from "./tourPath";
+import {areaDistance, type Area} from "./areas";
 import { floatImage, materials } from "./sceneMaterials";
 
 export interface CityScene {
   setFrame(depth: Float32Array, u?: Float32Array, v?: Float32Array, difference?: boolean, peak?:boolean): void;
   camera(pose:Pose):void;
   focus(east: number, north: number): void;
+  frame(area: Area): void;
   focusBuilding(id: number): void;
   buildingChanges(before: Float32Array, after: Float32Array, threshold: number): Crossing[];
   home(): void;
@@ -232,6 +234,13 @@ export async function createScene(host: HTMLElement, base: string, bed:Float32Ar
       marker.visible=true;
       place(x,z,Math.min(1200,navigation.getDistance()),navigation.getAzimuthalAngle(),.85);
     };
+    /** Show a whole area, from the south. No marker: an area is not a sampled point. */
+    const frameArea=(area:Area)=>{
+      const x=area.e-X0, z=N0-area.n, tilt=.85;
+      if (!terrain.active(indexAt(x,z))) return;
+      marker.visible=false;
+      place(x,z,Math.min(navigation.maxDistance,areaDistance(area,camera.aspect,camera.fov,tilt)),0,tilt);
+    };
     const zoom=(factor:number)=>{
       if (!Number.isFinite(factor) || factor<=0) return;
       const distance=THREE.MathUtils.clamp(navigation.getDistance()/factor,navigation.minDistance,navigation.maxDistance);
@@ -295,7 +304,7 @@ export async function createScene(host: HTMLElement, base: string, bed:Float32Ar
     canvas.addEventListener("webglcontextrestored",recover,{signal});
     document.addEventListener("visibilitychange",recover,{signal});
     return {
-      home,focus,zoom,
+      home,focus,zoom,frame:frameArea,
       camera(pose){
         const x=pose.east-X0,z=N0-pose.north;
         if(!terrain.active(indexAt(x,z))||!Number.isFinite(pose.distance+pose.tilt+pose.yaw))return;

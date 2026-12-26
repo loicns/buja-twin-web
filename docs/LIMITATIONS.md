@@ -36,6 +36,14 @@ Read this before quoting any number from the map.
   buildings in dense blocks, so building counts are a lower bound while flooded areas are an upper bound. People
   (WorldPop) are shared among fewer buildings, so the people totals barely change (1.29 million allocated).
   Releases up to v20261127 showed 254,532 buildings including 48,061 of those parcels; release v20261217 shows 210,956.
+- **The 3D city view draws more buildings on the Gatumba plain than the release counts.** Its scene adds 6,087 open
+  footprints there (4,744 Google Open Buildings v3, 1,343 Microsoft) that the release's layer misses: 15,919 on the plain
+  instead of 9,832. They are display only. The release total (210,956), the exposure, people, neighbourhood and priority
+  figures do not count them, and the runs did not give them building roughness. A roof there takes the modelled depth
+  of the 20 m cells under it, like any other, but its number (210,957 and up) is in no published table.
+- **The Gatumba plain is still not complete.** Google v3 footprints stop near x = 750 km; west of it only Microsoft and the
+  coarse 2.5D shapes fill gaps. Some of those shapes join several houses into one block, and the smaller footprints under
+  them are not added. No open layer used here has a building in the Gasho cell. An empty spot is not proof that nobody lives there.
 - **S3 is not the worst case everywhere.** It floods the largest area, but its rain is spread evenly over 8 h while S2's is
   concentrated around hours 2 and 3. Some places are deeper in S2, even at their peak. Read all three for each place.
 - **One depth cannot describe a large site.** For sites and campuses of at least 10 model cells, the city view shows the
@@ -65,6 +73,7 @@ Read this before quoting any number from the map.
   maps no commune boundary, so the three cells are large (Gatumba's is 51 km2). Canopy and detected trees stop at
   x = 752 km; those cells show no canopy value. The lab's Google Open Buildings tiles stop at x = 747.6 km and
   OpenStreetMap maps 3 buildings west of 748.3 km, so counts on the border strip are a lower bound.
+  The search of the 3D city view opens these three areas without a depth: they are not sampled sites.
 - **Drainage is approximate.** Rivers, canals and OpenStreetMap drains are cut into the ground with assumed widths and
   depths; main roads get assumed side drains (caniveaux); eight central quarters get assumed underground collectors
   (coefficient from a 30 mm/h rain, a rate reached only at 1 m of head) that empty into a river or the lake. None of

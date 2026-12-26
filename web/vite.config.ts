@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 
 // Keep the large versioned scientific packages outside the JavaScript build.
 // A deployment must explicitly supply the reviewed package before switching views.
-const folder = fileURLToPath(new URL("../dist/v20261217/city/", import.meta.url));
+// CITY_DIST names another local release folder, to look at a package before it is published.
+const release = process.env.CITY_DIST || fileURLToPath(new URL("../dist/v20261217/", import.meta.url));
+const folder = join(release, "city/");
 // Zones of the design studio live apart: a published city folder never changes.
 const zones = fileURLToPath(new URL("../dist/zones/", import.meta.url));
 const studio = process.env.VITE_STUDIO === "1";

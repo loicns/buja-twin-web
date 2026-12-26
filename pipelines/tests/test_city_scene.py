@@ -15,6 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import city_scene as cs
+from common import burundi
 
 
 def test_support_excludes_edge_contact_and_invalid_cells() -> None:
@@ -148,3 +149,107 @@ def test_staged_road_texture_and_static_view() -> None:
     with Image.open(path / "scene-base.webp") as plan:
         red, green, blue = plan.getpixel(rn5(plan))
         assert red < blue and max(red, green, blue) < 85
+
+
+def footprints(rows: list[tuple[str, shapely.Geometry]]) -> gpd.GeoDataFrame:
+    source, geometry = zip(*rows, strict=True)
+    return gpd.GeoDataFrame(
+        {"source": source, "height_m": 3.0}, geometry=list(geometry), crs=32735
+    )
+
+
+def test_gap_fill_ids_priority_overlap_and_region() -> None:
+    registry = footprints([("google_vrt", shapely.box(0, 0, 10, 10))])
+    registry.insert(0, "bid", [41])
+    box = shapely.box
+    candidates = footprints(
+        [
+            ("microsoft", box(50, 0, 60, 10)),  # 0: loses to the Google one below
+            ("microsoft", box(8, 0, 18, 10)),  # 1: 20 % on the registry
+            ("google_v3", box(7, 20, 17, 30)),  # 2: free
+            ("google_v3", box(52, 0, 62, 10)),  # 3: free, and before Microsoft
+            ("google_v3", box(7, 0, 17, 10)),  # 4: exactly 30 % is too much
+            ("google_v3", box(195, 0, 215, 10)),  # 5: centre outside the region
+            ("osm", box(80, 0, 90, 10)),  # 6: not a gap source
+            ("google_2p5d_raster", box(80, 20, 90, 30)),  # 7: not a gap source
+            ("microsoft", shapely.MultiPolygon([box(16, 0, 26, 10)])),  # 8: 20 % on 1
+            ("microsoft", box(24.2, 0, 34.2, 10)),  # 9: 18 % on 8
+            ("microsoft", box(14, 5, 24, 15)),  # 10: 20 % on 1 and 40 % on 8
+        ]
+    )
+    added = cs.gap_fill(registry, candidates, box(-10, -10, 200, 200))
+    assert added.source.tolist() == ["google_v3"] * 2 + ["microsoft"] * 3
+    assert added.geometry.bounds.minx.tolist() == [7, 52, 8, 16, 24.2]
+    assert added.bid.tolist() == [42, 43, 44, 45, 46]
+    assert set(added.geometry.geom_type) == {"Polygon"}
+    assert registry.bid.tolist() == [41]
+
+
+def test_gap_fill_adds_partial_overlaps_together() -> None:
+    registry = footprints(
+        [("osm", shapely.box(0, 0, 2, 10)), ("osm", shapely.box(8, 0, 10, 10))]
+    )
+    registry.insert(0, "bid", [1, 2])
+    candidate = footprints([("google_v3", shapely.box(0, 0, 10, 10))])
+    region = shapely.box(-5, -5, 20, 20)
+    assert cs.gap_fill(registry, candidate, region).empty
+    assert len(cs.gap_fill(registry.iloc[:1], candidate, region)) == 1
+
+
+@pytest.fixture(scope="module")
+def registry() -> gpd.GeoDataFrame:
+    if not (cs.BUILDINGS_OPEN.exists() and cs.DEM.exists()):
+        pytest.skip("No research folders")
+    return cs.load_buildings()
+
+
+@pytest.fixture(scope="module")
+def drawn(registry: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    # Reading the registry takes most of the time: do it once.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cs, "load_buildings", registry.copy)
+        return cs.scene_buildings()
+
+
+def test_scene_keeps_the_registry_and_fills_only_the_plain(
+    registry: gpd.GeoDataFrame,
+    drawn: gpd.GeoDataFrame,
+) -> None:
+    held, added = drawn[~drawn.added], drawn[drawn.added]
+    assert held.bid.tolist() == registry.bid.tolist()
+    assert (held.geometry.to_numpy() == registry.geometry.to_numpy()).all()
+    first = registry.bid.max() + 1
+    assert added.bid.tolist() == list(range(first, first + len(added)))
+    assert set(added.source) == set(cs.GAP_SOURCES)
+    points = added.geometry.representative_point()
+    assert points.within(cs.gatumba_plain()).all()
+    assert points.within(burundi()).all()
+    assert added.height_m.between(2, 120).all()
+
+
+def test_added_footprints_respect_the_overlap_rule(drawn: gpd.GeoDataFrame) -> None:
+    geometry = drawn.geometry.to_numpy()
+    rows = np.flatnonzero(drawn.added)
+    a, b = shapely.STRtree(geometry).query(geometry[rows], predicate="intersects")
+    a = rows[a]
+    # Rows are in order of acceptance: only what came before an added footprint counts.
+    a, b = a[b < a], b[b < a]
+    shared = shapely.area(shapely.intersection(geometry[a], geometry[b]))
+    share = np.bincount(a, shared, minlength=len(geometry)) / shapely.area(geometry)
+    assert share.max() < cs.MAX_OVERLAP
+
+
+def test_staged_scene_draws_the_gap_fill(drawn: gpd.GeoDataFrame) -> None:
+    path = Path(os.getenv("DIST", "dist/v20261217")) / "city"
+    if not (path / "scene-index.json").exists():
+        pytest.skip("No local scene staged")
+    index = json.loads((path / "scene-index.json").read_text())
+    if "buildingsAdded" not in index:
+        pytest.skip("Scene built before the gap fill")
+    added = drawn[drawn.added]
+    assert index["buildingsAdded"] == added.source.value_counts().to_dict()
+    assert any("CDLA-Permissive-2.0" in source for source in index["sources"])
+    raw = gzip.decompress((path / "scene-buildings.gz").read_bytes())
+    mesh = np.frombuffer(raw, dtype="<u4")
+    ids = mesh[5 + mesh[1] : 5 + 2 * mesh[1]]
+    assert set(ids[ids > drawn.bid[~drawn.added].max()]) == set(added.bid)

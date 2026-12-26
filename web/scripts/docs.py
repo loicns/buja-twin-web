@@ -157,6 +157,8 @@ def guide(lang):
            "The published flood layers are under CC BY 4.0 (“Bujumbura Flood Twin”)."))
     part["sources"] = (
          ul(T("Bâtiments : Google Open Buildings (CC BY 4.0) et © les contributeurs d’OpenStreetMap (ODbL).", "Buildings: Google Open Buildings (CC BY 4.0) and © OpenStreetMap contributors (ODbL)."),
+              T("Bâtiments ajoutés dans la plaine de Gatumba (vue 3D seulement) : Google Open Buildings v3 (CC BY 4.0) et Microsoft Building Footprints (CDLA-Permissive 2.0).",
+                "Buildings added on the Gatumba plain (3D view only): Google Open Buildings v3 (CC BY 4.0) and Microsoft Building Footprints (CDLA-Permissive 2.0)."),
               T("Rivières, ponts, lieux et frontière : © les contributeurs d’OpenStreetMap (ODbL).", "Rivers, bridges, places and border: © OpenStreetMap contributors (ODbL)."),
               T("Arbres : Meta & WRI High Resolution Canopy Height (CC BY 4.0).", "Trees: Meta & WRI High Resolution Canopy Height (CC BY 4.0)."),
               T("Habitants : WorldPop, University of Southampton (CC BY 4.0).", "People: WorldPop, University of Southampton (CC BY 4.0)."),

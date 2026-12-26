@@ -17,7 +17,7 @@ BUJA_VIEW=city npm run preview -- --host 127.0.0.1 --port 5174
 ```
 
 The web build and the scientific archives are separate. The Vite server reads the latter under
-`/city-data`. The scenario selector requires the three manifests and all their grids. From the repo
+`/city-data`. `CITY_DIST=/path/to/release` serves another local release folder. The scenario selector requires the three manifests and all their grids. From the repo
 root, rebuild S1 or S3 with `.venv/bin/python pipelines/city_results.py --dist dist/v20261217 --scenario s1`
 or the same command with `--scenario s3`. To retain S2 currents, pass `--scenario s2 --velocity-job`
 followed by the verified S2 job directory described in [local jobs](../tools/README.md).
@@ -42,7 +42,7 @@ release and shows extended and half-blocked drains, for both storms, on the nort
 neighbourhood. Drains are assumed. Its baseline uses a higher Rusizi flow than S1 and S2, so do not mix the figures.
 Links from the former map (`lab`, `xp`, `rs`, `cmp`) open this tab.
 
-**Search** finds places by name or category. It is not AI: questions get a plain refusal, never a loosely matching place.
+**Search** finds places by name or category, and three areas of the Gatumba plain (`src/city/areas.ts`), which show no depth. It is not AI: questions get a plain refusal, never a loosely matching place.
 **Compare** shows each scenario's peak first, then the displayed hour on request.
 **Exports** are labelled experimental and not calibrated.
 
@@ -101,7 +101,7 @@ release. The key is only ever read on the server.
 The existing `buja-flood-twin` project uses `web` as its root directory. For the
 city viewer deployment, set `BUJA_VIEW=city` and pass a versioned `VITE_CITY_URL`
 as build environment values. The reviewed demo package is at
-`https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev/v20261217/city-20261223`.
+`https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev/v20261217/city-20261225`.
 Its city assets are independent of the map pilot's `current.json` pointer.
 
 Stage future packages under a fresh prefix. Verify scenario, terrain and solver
