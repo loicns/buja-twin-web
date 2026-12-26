@@ -167,5 +167,5 @@ def lab_run(variant: str, storm: str) -> str:
 
 
 def round_people(n: float) -> int:
-    """People are published rounded: to ten below 1,000, to a hundred above (HANDOFF rules)."""
+    """People are published rounded: to ten below 1,000, to a hundred above."""
     return int(round(n, -1)) if n < 1000 else int(round(n, -2))

@@ -1,4 +1,4 @@
-"""The architecture page of the documentation. Facts: docs/HANDOFF.md, web/README.md, web/src/city/ and the headers of the
+"""The architecture page of the documentation. Facts: web/README.md, web/src/city/ and the headers of the
 published package v20261217/city-20261223. tests/docs.test.ts checks that every path of the repository tree exists."""
 from html import escape
 
@@ -40,8 +40,8 @@ REPO = ("buja-twin-web", T("Le dépôt public, sur GitHub.", "The public reposit
         ("pipelines/method", T("Les figures de la méthode et l’exemple à refaire.", "The method figures and the worked example."), []),
         ("pipelines/tests", T("Les contrôles d’une version avant publication.", "The checks on a release before publication."), []),
     ]),
-    ("tools", T("Démonstration locale et calculs de l’atelier.", "Local demonstration and studio runs."), []),
-    ("docs", T("Méthode, limites, licences et notes de reprise.", "Methods, limits, licences and handover notes."), []),
+    ("tools", T("Calculs de l’atelier et contrôles du solveur.", "Studio runs and solver checks."), []),
+    ("docs", T("Méthode, limites et licences.", "Methods, limits and licences."), []),
     ("infra", T("Les sites autorisés à lire le stockage.", "The sites allowed to read the storage."), []),
 ])
 

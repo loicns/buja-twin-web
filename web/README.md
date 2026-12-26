@@ -1,14 +1,8 @@
 # Buja Flood Twin
 
-## Local city demo
+## City view
 
-On the presentation Mac, double-click [bujumbura-demo.command](../tools/bujumbura-demo.command).
-It reuses the viewer on port 5174 or starts a loopback-only preview of the compiled city. Keep its
-terminal open. [Launch the guide in French](http://127.0.0.1:5174/?lang=fr) or
-[open the RN5 approaches at hour four](http://127.0.0.1:5174/?lang=en&scenario=s2&minute=240&place=bridge-ntahangwa-rn5).
-The guide appears once per session and can be reopened in the header.
-
-From this directory, use the installed dependencies and the staged `../dist/v20261217/city` data.
+From this directory, with the dependencies installed and a data release built in `../dist/v20261217/city`:
 
 ```sh
 LIVE_DATA=../dist/v20261217/city LAB_JSON=../dist/v20261217/lab/lab.json npm test
@@ -20,7 +14,7 @@ The web build and the scientific archives are separate. The Vite server reads th
 `/city-data`. The scenario selector requires the three manifests and all their grids. From the repo
 root, rebuild S1 or S3 with `.venv/bin/python pipelines/city_results.py --dist dist/v20261217 --scenario s1`
 or the same command with `--scenario s3`. To retain S2 currents, pass `--scenario s2 --velocity-job`
-followed by the verified S2 job directory described in [local jobs](../tools/README.md).
+followed by the directory of a completed S2 run with time-varying velocity output.
 
 Then run `.venv/bin/python pipelines/site_depths.py --dist dist/v20261217`. It adds `sites.json`: for large sites, the depth
 reached on a tenth of the area. Without this file the viewer shows every site's deepest sample.
@@ -44,7 +38,7 @@ Links from the former map (`lab`, `xp`, `rs`, `cmp`) open this tab.
 
 **Search** finds places by name or category. It is not AI: questions get a plain refusal, never a loosely matching place.
 **Compare** shows each scenario's peak first, then the displayed hour on request.
-**Exports** are labelled experimental and not calibrated.
+**Exports** name the scenario, say it is not an official warning and link to the method and limits.
 
 **Browser simulator (Advanced): local only.** It does not agree with SFINCS yet, so the public build leaves it out.
 Run it with `VITE_SIMULATOR=1 BUJA_VIEW=city npm run dev`. Never set that variable on a public build. Comparisons with
@@ -55,14 +49,17 @@ an archive include differences between the two solvers.
 ```bash
 .venv/bin/python pipelines/zones.py --out dist/zones   # once: cut the zones from the finished city runs
 npm --prefix web run build:demo                        # city view and studio, into dist/demo-app
-open tools/bujumbura-demo.command                      # viewer on 5174, and the SFINCS runner on 5190 if Docker is on
+.venv/bin/python tools/zone_runner.py                  # optional, needs Docker: the SFINCS runner on 5190
+cd web && BUJA_VIEW=city VITE_STUDIO=1 npx vite preview --outDir ../dist/demo-app --host 127.0.0.1 --port 5174   # in a second terminal
 ```
 
 For development: `VITE_STUDIO=1 BUJA_VIEW=city npm run dev`, then `/studio.html`. `/zone-check.html` checks the engine against
 known answers. `VITE_STUDIO` adds the studio to a build: leave it unset for the public site. The runner accepts requests from this
 computer only, one job at a time, and reuses finished jobs. See "Design studio" in [METHODS.md](../docs/METHODS.md).
 
-## Map pilot
+## Earlier 2D/3D map
+
+Still built when `BUJA_VIEW` is not set.
 
 Vite + TypeScript + MapLibre GL 5 + PMTiles. No framework and no backend: the app reads the data release
 that `current.json` points to on R2.
@@ -100,9 +97,9 @@ release. The key is only ever read on the server.
 
 The existing `buja-flood-twin` project uses `web` as its root directory. For the
 city viewer deployment, set `BUJA_VIEW=city` and pass a versioned `VITE_CITY_URL`
-as build environment values. The reviewed demo package is at
+as build environment values. The current package is at
 `https://pub-7368a1bf7f2b44898e1f5028f7fdb733.r2.dev/v20261217/city-20261223`.
-Its city assets are independent of the map pilot's `current.json` pointer.
+Its city assets are independent of the earlier map's `current.json` pointer.
 
 Stage future packages under a fresh prefix. Verify scenario, terrain and solver
 files before deployment. Keep the R2 origin in the image and connection sources
@@ -132,7 +129,8 @@ in metres; building colours describe depth bands gained or lost. Building counts
 footprints; population figures are rounded estimates. The assistant supports city scenarios and is unavailable
 inside the experimental lab.
 
-Use the `web-lab` launch configuration to serve `dist/lablocal` on 5183 and Vite on 5175. A reproducible link is
+From the repo root, serve the data with `python3 pipelines/serve_dist.py dist/lablocal 5183`, then run
+`VITE_DATA_URL=http://127.0.0.1:5183 npm --prefix web run dev -- --port 5175`. A reproducible link is
 `http://localhost:5175/?release=v20261216&lab=z5&xp=x_drains&rs=r100&cmp=diff&intro=0`.
 The local `v20261212` fixture currently contains ten completed runs: baseline, no hill inflows, no city rain,
 half-blocked drains and extended drains, each at both storms. Other interventions require completed model runs.

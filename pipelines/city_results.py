@@ -1,7 +1,7 @@
 """Export an archived headline run for city playback on the release grids.
 
 Run with .venv/bin/python pipelines/city_results.py --dist dist/v20261217 --scenario s1
-Optionally pass --velocity-job with a completed tools/restartable.py S2 job directory.
+Optionally pass --velocity-job with the directory of a completed S2 run that kept its velocities.
 The reference is read only. Neither velocity maxima nor a different storm supply currents.
 """
 
