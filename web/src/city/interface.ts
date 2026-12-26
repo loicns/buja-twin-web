@@ -75,7 +75,8 @@ export function shell(base:string){
     h("div",{id:"legend",class:"box"}),h("div",{id:"live",class:"box",hidden:true}),
     h("div",{id:"message",role:"status",hidden:true}),
     h("div",{id:"loading"},h("span",{},t("Chargement de Bujumbura","Loading Bujumbura")),h("progress",{})));
-  stage.style.backgroundImage="url("+JSON.stringify(base+"/orbit-reference.jpg")+")";
+  // Same viewpoint as the opening camera, so the city does not jump when the 3D view is ready.
+  stage.style.backgroundImage="url(/city-opening.jpg)";
   const slider=h("input",{id:"timeline",type:"range",min:0,max:2160,step:30,value:0,"aria-label":t("Temps simulé","Storm time")});
   const timeline=h("div",{id:"track"},h("div",{id:"rainbars","aria-hidden":true}),slider,
     h("div",{id:"ticks"},...[0,6,12,18,24,30,36].map(n=>h("span",{},n+" h"))));

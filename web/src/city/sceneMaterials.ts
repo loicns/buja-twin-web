@@ -34,7 +34,7 @@ vec3 band(float d){
 vec3 atmosphere(vec3 c){
   float dist=length(cameraPosition-world);
   float far=dist-distanceToCity*.55;
-  float mist=0.018 + 0.966*smoothstep(1400.,17400.,far);
+  float mist=0.018 + 0.966*smoothstep(1400.,30000.,far);
   vec3 base=mix(c,sky,mist);
   return mix(base,vec3(.41,.568,.68),0.095*smoothstep(0.,13000.,far));
 }

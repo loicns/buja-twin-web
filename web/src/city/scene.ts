@@ -114,7 +114,7 @@ export async function createScene(host: HTMLElement, base: string, bed:Float32Ar
     canvas.style.cssText="width:100%;height:100%;display:block;touch-action:none;cursor:grab";
     host.append(canvas);
     const navigation = new OrbitControls(camera,canvas);
-    navigation.maxDistance=14500;
+    navigation.maxDistance=18000;
     navigation.minDistance=92;
     navigation.minPolarAngle=.12;
     navigation.maxPolarAngle=1.22;
@@ -218,9 +218,11 @@ export async function createScene(host: HTMLElement, base: string, bed:Float32Ar
     };
     const home=()=>{
       marker.visible=false;
-      const x = 1550, z = 2300;
+      // The whole city from above the lake, looking east to the hills. On a tall phone screen the aim is further
+      // inland and the camera further back, so that the city and the hills stay below the panel.
+      const tall=camera.aspect<1, x=tall?7000:3500, z=2800;
       lastTarget.set(x,terrain.height(x,z),z);
-      place(x,z,compact ? 6500 : 7100,-.245,1.032);
+      place(x,z,tall?navigation.maxDistance:13000,-1.5,navigation.maxPolarAngle);
     };
     const focus=(east:number,north:number)=>{
       const x=east-X0, z=N0-north;

@@ -598,10 +598,7 @@ async function boot(){
   else if(invalidLink||(!place&&params.has("place")))dialog(t("Lien indisponible","Unavailable link"),
     h("p",{},t("Scénario affiché · ","Showing scenario · ")+label()+". "+unsupported),unsupportedEmail.cloneNode(true));
   else if(place)focus(place);
-  else if(welcome&&scene){
-    scene.camera({east:760690,north:9626580,distance:1060,yaw:-.83,tilt:1.08});
-    if(firstVisit())tour.start();
-  }
+  else if(welcome&&scene&&firstVisit())tour.start();
   window.addEventListener("pagehide",e=>{if(!e.persisted){engine?.dispose();scene?.dispose();}});
 }
 boot().catch(error=>{
